@@ -44,6 +44,9 @@ no build step. Put the folder on any web host and it runs.
   the lifts that train it). "This week" shades each muscle by its sets this
   week in four steps (`heatStep` in `app/muscles.js`, colors `--heat-1` to
   `--heat-4` in `content/colors.css`). The look is in `styles/map.css`.
+- `app/pages/meet.js` is Meet day: three attempts for each of the Big Three
+  from your maxes (`PLANS` holds the shares for each plan), with plates and
+  warm-ups to the opener.
 - `app/units.js` turns pounds into kilograms and back; everything is worked
   out in pounds.
 - `app/store.js` saves to the device and makes backups.
@@ -107,7 +110,8 @@ drew the art. See `tools/README.md`.
    calculator, charts, weigh-ins, the training calendar, records. (done)
 6. Polish: lb and kg, the dim garage look, logging maxes directly, the Big Three
    redesign, a home-screen icon, working offline. (done)
-7. New sections: muscle map first, then programs, food log, lessons, meet day.
+7. New sections: muscle map first (This week shading done), then programs, food log,
+   lessons, meet day (attempt planner done).
 8. Launch: accounts and sync, privacy page, app stores.
 
 ## Ideas for later

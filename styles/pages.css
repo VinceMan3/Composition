@@ -809,3 +809,14 @@ button.big:active { transform: translateY(2px); }
 .warm-plates { flex: none; }
 .warm-bar { font-family: var(--f-type); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .warm-note { font-size: 12px; }
+
+/* meet day */
+.meet-out { display: contents; }
+.meet-attempts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.meet-attempt { display: grid; grid-template-columns: 70px 92px 1fr; align-items: center; gap: 8px; }
+.meet-which { font-size: 11px; }
+.meet-n { font-family: var(--f-head); font-size: 26px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.meet-plates { flex: none; }
+.meet-warm { margin-top: 10px; }
+.meet-warm summary { cursor: pointer; padding: 6px 0; }
+.meet-warm .warm-steps { margin-top: 4px; }

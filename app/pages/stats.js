@@ -296,6 +296,7 @@ export function render(el, ctx) {
     h('p', { class: 'quiet' }, w.tapToLog),
     h('div', { class: 'wrap' },
       h('a', { class: 'btn btn-line btn-small', href: '#calc' }, w.calcButton),
+      h('a', { class: 'btn btn-line btn-small', href: '#meet' }, words.meet.button),
     ),
 
     h('section', { class: 'stats-part' },

@@ -1077,6 +1077,31 @@ with sync_playwright() as p:
     check('tape measure: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
+    # ---------- meet day ----------
+    ctx, page, errors = open_app(browser)
+    page.evaluate("""() => localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb', sex: 'men' }, pages: [],
+      weighins: [{ date: '2026-11-01', w: 181 }],
+      maxes: [{ id: 'm1', liftId: 'squat', w: 400, unit: 'lb', date: '2026-11-01' }, { id: 'm2', liftId: 'bench-press', w: 300, unit: 'lb', date: '2026-11-01' }, { id: 'm3', liftId: 'deadlift', w: 500, unit: 'lb', date: '2026-11-01' }] }))""")
+    page.reload(); page.wait_for_selector('.page'); go(page, 'stats')
+    page.click('a[href="#meet"]'); settle(page, 'meet'); page.wait_for_selector('.meet-lift')
+    tries = lambda: page.evaluate("Object.fromEntries([...document.querySelectorAll('.meet-lift')].map(s => [s.dataset.lift, [...s.querySelectorAll('.meet-n')].map(n => n.textContent.trim())]))")
+    t = tries()
+    check('meet day: three attempts each from your maxes, rounded down to 5 lb', t == {'squat': ['360 lb', '380 lb', '400 lb'], 'bench-press': ['270 lb', '285 lb', '300 lb'], 'deadlift': ['450 lb', '480 lb', '505 lb']}, str(t))
+    tot = page.inner_text('.meet-totals')
+    check('meet day: the openers total and the total if every third goes, with its scores', '1080' in tot and '1205' in tot and 'Wilks' in tot, tot)
+    page.click('.chip[data-plan="bold"]'); page.wait_for_timeout(100)
+    check('meet day: a bolder plan raises every attempt', tries()['squat'] == ['365 lb', '390 lb', '410 lb'], str(tries()['squat']))
+    page.locator('.calc-in').nth(1).fill('')
+    page.wait_for_timeout(100)
+    check('meet day: a lift with no max asks for one, and the total waits', 'Put in a max' in page.inner_text('.meet-lift[data-lift="bench-press"]') and 'Put in all three maxes' in page.inner_text('.meet-totals'))
+    page.click('text=Use my numbers'); page.wait_for_timeout(100)
+    check('meet day: "Use my numbers" puts your maxes back', page.locator('.calc-in').nth(1).input_value() == '300')
+    page.click('.meet-lift[data-lift="squat"] summary'); page.wait_for_timeout(100)
+    warm = page.evaluate("[...document.querySelectorAll('.meet-lift[data-lift=squat] .warm-n')].map(n => n.textContent)")
+    check('meet day: warm-ups up to the opener', warm[0] == '45 × 10' and len(warm) == 5, str(warm))
+    check('meet day: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
     # ---------- reduced motion and keyboard ----------
     ctx, page, errors = open_app(browser, reduced_motion='reduce')
     tab(page, 'today'); check('reduced motion: no flip, page still changes', page.locator('.sheet').count() == 0)
