@@ -217,7 +217,7 @@ flexBtn.onclick = () => {
   poser.go(spec, { dur: 650, onFrame: faceTo(spec, 650), after: () => setTimeout(() => { if (!current) poser.relax(); }, 900) });
   renderSheet();
 };
-window.poser = poser; window.POSES = POSES; window.colorsNow = colors;
+window.poser = poser; window.POSES = POSES; window.colorsNow = colors; window.FLEX_MOVES = FLEX_MOVES;
 if (params.get('pose')) {
   const spec = POSES.find(p => p.id === params.get('pose'));
   if (spec) poser.snap(spec);
