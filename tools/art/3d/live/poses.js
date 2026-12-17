@@ -78,7 +78,7 @@ export const POSES = [
     flex: { abs: 1, obliques: 1, serratus: 1, quads: 1, adductors: 0.8, calves: 0.6, triceps: 0.4 },
   },
   {
-    id: 'arnold-back-double-biceps', name: 'Three-quarter back double biceps', set: 'Golden Era', face: 145,
+    id: 'arnold-back-double-biceps', name: 'Three-quarter back double biceps', set: 'Golden Era', face: 118,
     body: { pelvis: { twist: -10 }, spine: { twist: -16, bend: -5 }, head: { twist: -45, bend: 4 } },
     arm: { '*': { ...DB_ARM, elbow: 95 }, l: { swing: -12 }, r: { swing: 4 } },
     leg: { l: { flex: 16, knee: 22, rot: 12, ankle: -4 }, r: { flex: -12, knee: 10, ankle: 34, toes: 45, rot: 4 } },
@@ -107,7 +107,7 @@ export const POSES = [
   {
     id: 'victory', name: 'Victory', set: 'Golden Era', face: 0,
     body: { spine: { bend: -6 }, head: { bend: -16 } },
-    arm: { '*': { abd: 164, swing: 6, rot: 85, elbow: 28, pron: -20, wrist: 20, fist: 0.95 } },
+    arm: { '*': { abd: 128, swing: 6, rot: 85, elbow: 55, pron: -20, wrist: 20, fist: 0.95 } },
     leg: { '*': { abd: 2, rot: 6 } },
     flex: { lats: 1, 'side-delts': 0.9, biceps: 0.8, triceps: 0.6, abs: 1, obliques: 0.7, serratus: 0.8, chest: 0.6, ...LEGS_TIGHT },
   },
