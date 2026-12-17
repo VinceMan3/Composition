@@ -7,7 +7,7 @@ const LEGS_TIGHT = { quads: 0.9, adductors: 0.6, calves: 0.6 };
 // arms flexed up, as in a double biceps
 const DB_ARM = { abd: 100, rot: 88, elbow: 95, pron: -30, wrist: 25, fist: 0.95, shrug: 6 };
 // hands behind the head, elbows up and out
-const HEAD_ARM = { abd: 166, swing: 30, rot: 80, elbow: 150, pron: 10, wrist: 10, fist: 0.4 };
+const HEAD_ARM = { abd: 142, swing: 62, rot: 85, elbow: 155, pron: 10, wrist: 10, fist: 0.4 };
 // fists on the waist, elbows flared: the lat spread
 const LAT_ARM = { abd: 44, swing: 24, rot: -70, elbow: 95, pron: 60, wrist: 25, fist: 0.9, reach: 14 };
 // one heel up behind, as in the back poses
@@ -17,7 +17,7 @@ export const POSES = [
   {
     id: 'front-double-biceps', name: 'Front double biceps', set: 'Classic', face: 0,
     body: { spine: { bend: -4 }, head: { bend: -3 } },
-    arm: { '*': { ...DB_ARM, swing: 8 } },
+    arm: { '*': { ...DB_ARM, abd: 93, elbow: 108, swing: 6, wrist: 30 } },
     leg: { l: { abd: 7, rot: 14 }, r: { abd: 6, rot: 10, flex: 4, knee: 6 } },
     flex: { biceps: 1, 'front-delts': 0.8, 'side-delts': 0.9, forearms: 0.8, abs: 0.7, lats: 0.5, chest: 0.4, ...LEGS_TIGHT },
   },
@@ -30,12 +30,12 @@ export const POSES = [
   },
   {
     id: 'side-chest', name: 'Side chest', set: 'Classic', face: 70,
-    body: { pelvis: { twist: 12 }, spine: { twist: 30, bend: -5 }, head: { twist: 22 } },
+    body: { pelvis: { twist: 14 }, spine: { twist: 32, bend: -9 }, head: { twist: 24 } },
     arm: {
-      l: { abd: 16, raise: 8, rot: -55, elbow: 96, pron: 20, wrist: 10, fist: 0.9, reach: 8 },
-      r: { abd: 6, raise: 26, rot: -55, elbow: 72, pron: 30, wrist: 5, fist: 0.75, reach: 12 },
+      l: { abd: 10, raise: 2, rot: -72, elbow: 100, pron: 20, wrist: 10, fist: 0.9, reach: 8 },
+      r: { abd: 4, raise: 18, rot: -62, elbow: 88, pron: 30, wrist: 5, fist: 0.75, reach: 12 },
     },
-    leg: { l: { flex: 14, knee: 28, ankle: 32, toes: 40, rot: -12, abd: -2 }, r: { rot: 10, abd: 3 } },
+    leg: { l: { flex: 20, knee: 40, ankle: 34, toes: 45, rot: -14, abd: -6 }, r: { rot: 10, abd: 3 } },
     flex: { chest: 1, biceps: 0.8, 'front-delts': 0.8, 'side-delts': 0.6, forearms: 0.6, abs: 0.5, obliques: 0.5, quads: 0.9, hamstrings: 0.7, calves: 1 },
   },
   {
@@ -55,7 +55,7 @@ export const POSES = [
   },
   {
     id: 'side-triceps', name: 'Side triceps', set: 'Classic', face: 75,
-    body: { pelvis: { twist: 14 }, spine: { twist: 34, bend: -3 }, head: { twist: 25 } },
+    body: { pelvis: { twist: 20 }, spine: { twist: 44, bend: -4 }, head: { twist: 22 } },
     arm: {
       l: { abd: 4, raise: -6, rot: -10, elbow: 2, pron: 40, wrist: -10, fist: 0.5, reach: -6 },
       r: { abd: 20, raise: -40, rot: -60, elbow: 95, pron: 10, wrist: 10, fist: 0.5, reach: -10 },
