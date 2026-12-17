@@ -97,6 +97,17 @@ function writing(el, ctx) {
   const weightWord = h('span', { class: 'stepper-word' }, unit);
   const repsWord = h('span', { class: 'stepper-word' }, w.cols.reps);
   const plateLine = h('div', { class: 'plates' });
+  // warm-ups up to the set you are on (barbell lifts only)
+  const warmList = h('div', { class: 'warmups', hidden: true });
+  const warmButton = h('button', {
+    class: 'btn btn-line btn-small warm-btn',
+    type: 'button',
+    'aria-expanded': 'false',
+    onClick() {
+      ctx.state.warmOpen = !ctx.state.warmOpen;
+      showPlates();
+    },
+  }, w.warmups);
   const stepButton = (label, name, field, sign) =>
     h('button', { type: 'button', 'aria-label': name, onClick: () => nudge(field, sign) }, label);
   const weightMinus = stepButton(`−${log.STEP[unit]}`, 'Less weight', 'w', -1);
@@ -107,11 +118,13 @@ function writing(el, ctx) {
     h('div', { class: 'stepper' }, weightMinus, weightWord, weightPlus),
     h('div', { class: 'stepper' }, repsMinus, repsWord, repsPlus),
     plateLine,
+    warmButton,
     h('button', {
       class: 'btn btn-small rest-btn',
       type: 'button',
       onClick: () => ctx.rest.start(store.get().settings.restSeconds),
     }, `${w.rest} ${clock(data.settings.restSeconds)}`),
+    warmList,
   );
 
   function nudge(field, sign) {
@@ -134,6 +147,8 @@ function writing(el, ctx) {
 
   function showPlates() {
     plateLine.replaceChildren();
+    warmButton.hidden = true;
+    warmList.hidden = true;
     if (!active) return;
     const { li, si } = active;
     const lift = liftOf(li);
@@ -146,12 +161,31 @@ function writing(el, ctx) {
     const entry = page.lifts[li];
     const total = entry.sets[si].w || log.ghost(entry, si, prevOf(li)).w;
     const load = log.plates(total, unit);
+    showWarmups(total);
     if (!load) return;
     if (!load.list.length) {
       plateLine.append(`${w.barOnly}: ${load.bar} ${unit}`);
       return;
     }
     plateLine.append(w.eachSide, ...load.list.map(p => h('span', { class: 'plate' }, log.tidy(p))), `${w.onA} ${load.bar} ${unit} ${w.bar}`);
+  }
+
+  function showWarmups(total) {
+    const steps = log.warmups(total, unit);
+    warmButton.hidden = !steps.length;
+    const open = !!ctx.state.warmOpen && steps.length > 0;
+    warmButton.textContent = open ? w.warmupsHide : w.warmups;
+    warmButton.setAttribute('aria-expanded', String(open));
+    warmList.hidden = !open;
+    if (!open) return;
+    const plateText = p => (p && p.list.length ? p.list.map(x => h('span', { class: 'plate' }, log.tidy(x))) : [h('span', { class: 'warm-bar' }, w.barOnly)]);
+    warmList.replaceChildren(
+      h('p', { class: 'label warm-title' }, w.warmupFor.replace('{w}', `${log.tidy(log.num(total))} ${unit}`)),
+      h('ol', { class: 'warm-steps' }, steps.map(x => h('li', { class: 'warm-step' },
+        h('span', { class: 'warm-n' }, `${log.tidy(x.w)} × ${x.r}`),
+        h('span', { class: 'plates warm-plates' }, plateText(x.plates))))),
+      h('p', { class: 'quiet warm-note' }, w.warmupNote),
+    );
   }
 
   function placeTools() {
