@@ -154,7 +154,12 @@ BADGES = {
     'badge-bw-bench': shield(15, MAROON, 'BODYWEIGHT', '1.5X', 'BENCH'),
     'badge-bw-squat': shield(16, '#2F6EA5', 'BODYWEIGHT', '2X', 'SQUAT'),
     'badge-bw-dead': shield(17, GREEN, 'BODYWEIGHT', '2.5X', 'DEADLIFT'),
+    'badge-elite-squat': seal(18, '#2F6EA5', INK, 'STRENGTH CLASS', 'ELITE', 'SQUAT', size=68),
+    'badge-elite-bench': seal(19, RED, INK, 'STRENGTH CLASS', 'ELITE', 'BENCH PRESS', size=68),
+    'badge-elite-dead': seal(20, GREEN, INK, 'STRENGTH CLASS', 'ELITE', 'DEADLIFT', size=68),
 }
+# ONLY=badge-a,badge-b writes just those pictures (the rest stay as they are)
+ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
 
 html = f'<!doctype html><style>{CSS} body{{margin:0;background:transparent}} svg{{display:block}}</style>' + ''.join(BADGES.values())
 with sync_playwright() as p:
@@ -167,10 +172,11 @@ with sync_playwright() as p:
 
 from PIL import Image
 names = list(BADGES)
-sheet = Image.new('RGB', (230 * 6, 230 * 3), '#A9CBE0')
+sheet = Image.new('RGB', (230 * 6, 230 * 4), '#A9CBE0')
 for i, n in enumerate(names):
     im = Image.open('/tmp/' + n + '.png').convert('RGBA')
-    box = im.getbbox(); im = im.crop(box); im.save(OUT + n + '.webp', quality=84, alpha_quality=90, method=6)
+    box = im.getbbox(); im = im.crop(box)
+    if not ONLY or n in ONLY: im.save(OUT + n + '.webp', quality=84, alpha_quality=90, method=6)
     t = im.copy(); t.thumbnail((220, 220)); sheet.paste(t, (230 * (i % 6) + 5, 230 * (i // 6) + 5), t)
     print(n, im.size, os.path.getsize(OUT + n + '.webp') // 1024, 'KB')
 sheet.save(os.path.join(REPO, 'tools/test/badges.png'))

@@ -7,6 +7,7 @@
 //   how   what the sticker book says before you have it
 
 import { doneSets, doneCardio, findCardio, num, dateKey } from './log.js';
+import { level } from './strength.js';
 
 const IN_POUNDS = { lb: 1, kg: 2.20462 };
 
@@ -47,6 +48,13 @@ function totalMoved(data) {
 function bodyweight(data) {
   const list = data.weighins || [];
   return list.length ? num([...list].sort((a, b) => (a.date < b.date ? -1 : 1))[list.length - 1].w) : 0;
+}
+
+// The Elite strength class for a lift, from the heaviest weight actually
+// lifted, the latest weigh-in and the standards picked on the Stats page.
+function elite(data, liftId) {
+  const lv = level(liftId, heaviest(data, liftId), bodyweight(data), data.settings && data.settings.sex);
+  return !!lv && lv.index >= 4;
 }
 
 function cardioEntries(data) {
@@ -107,6 +115,15 @@ export const STICKERS = [
   { id: 'bw-dead', name: 'Bodyweight Deadlift', art: 'badge-bw-dead.webp', size: 0.27, turn: 3,
     how: 'Deadlift 2.5 times your bodyweight. Weigh in on the Stats page.',
     earned: data => bodyweight(data) >= 50 && heaviest(data, 'deadlift') >= 2.5 * bodyweight(data) },
+  { id: 'elite-squat', name: 'Elite Squat', art: 'badge-elite-squat.webp', size: 0.29, turn: -5,
+    how: 'Squat at the Elite level for your bodyweight. Real lifts, not estimates. Weigh in and pick your standards on the Stats page.',
+    earned: data => elite(data, 'squat') },
+  { id: 'elite-bench', name: 'Elite Bench', art: 'badge-elite-bench.webp', size: 0.29, turn: 4,
+    how: 'Bench press at the Elite level for your bodyweight. Real lifts, not estimates. Weigh in and pick your standards on the Stats page.',
+    earned: data => elite(data, 'bench-press') },
+  { id: 'elite-dead', name: 'Elite Deadlift', art: 'badge-elite-dead.webp', size: 0.29, turn: -3,
+    how: 'Deadlift at the Elite level for your bodyweight. Real lifts, not estimates. Weigh in and pick your standards on the Stats page.',
+    earned: data => elite(data, 'deadlift') },
   { id: 'million', name: 'Million Pound Mover', art: 'badge-million.webp', size: 0.31, turn: -3,
     how: 'Move 1,000,000 lb in total: every weight times every rep, added up for good.',
     earned: data => totalMoved(data) >= 1000000 },

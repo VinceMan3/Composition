@@ -334,9 +334,9 @@ with sync_playwright() as p:
     b3 = page.locator('.sticker[aria-label="Hanging Gloves sticker"]').bounding_box()
     check('place survives a page flip', abs(b3['x'] - b1['x']) < 3 and abs(b3['y'] - b1['y']) < 3)
     # the sticker book
-    tab(page, 'more'); check('more shows the sticker count', '4 of 21 earned' in page.inner_text('.panel >> nth=0'))
+    tab(page, 'more'); check('more shows the sticker count', '4 of 24 earned' in page.inner_text('.panel >> nth=0'))
     page.click('a[href="#stickers"]'); settle(page, 'stickers')
-    check('book lists every sticker, most still locked', page.locator('.book-card').count() == 21 and page.locator('.book-card.is-locked').count() == 17)
+    check('book lists every sticker, most still locked', page.locator('.book-card').count() == 24 and page.locator('.book-card.is-locked').count() == 20)
     check('locked stickers say how to earn them', 'Bench press 225 lb.' in page.inner_text('.book'))
     page.click('.book-card >> nth=0')
     check('a sticker can be peeled off the cover', saved(page)['stickers']['gloves'].get('off') is True and 'peeled off' in page.inner_text('.book-card >> nth=0'))
@@ -476,6 +476,11 @@ with sync_playwright() as p:
     e = saved(page)['earned']
     check('weighing in earns the ones already lifted', 'bw-bench' in e and 'bw-squat' in e and 'bw-dead' in e and saved(page)['weighins'][-1]['w'] == 180, str(sorted(e)))
     check('and says so', 'New sticker' in toast(page))
+    check('no Elite stickers until the standards are picked', not any(k.startswith('elite-') for k in saved(page)['earned']))
+    page.click('.chip:text-is("Men")'); page.wait_for_timeout(300)
+    page.fill('.weigh-in', '180'); page.click('.weigh-row .btn'); page.wait_for_timeout(250)
+    e = saved(page)['earned']
+    check('Elite stickers go by the standards: a 500 deadlift at 180 lb is Elite, a 405 squat and 275 bench are not yet', 'elite-dead' in e and 'elite-squat' not in e and 'elite-bench' not in e, str(sorted(e)))
     page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1'));
       d.pages[0].lifts[1].sets.push({ w: '225', r: '12', rpe: '', done: true });
       localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
