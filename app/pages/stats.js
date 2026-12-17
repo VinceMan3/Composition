@@ -11,6 +11,7 @@ import { collect, findSticker } from '../awards.js';
 import { dateKey, niceDate, findCardio, num, tidy } from '../log.js';
 import { BIG_THREE, bests, history, weighins, bodyweight, scores, level, monthChange } from '../strength.js';
 import { unitOf, fromLb, toLbFrom, show } from '../units.js';
+import { addPhoto, listPhotos, photoUrl, removePhoto } from '../photos.js';
 import { MEASURES, lengthUnit, fromIn, toInFrom, showLength, measured, latestOf, addMeasure } from '../measures.js';
 
 export function render(el, ctx) {
@@ -193,7 +194,7 @@ export function render(el, ctx) {
       chartBox.innerHTML = chart(pts, len, { chartLabel: `${m.name} ${w.tapeChart}`, minSpan: unit === 'kg' ? 5 : 2, step: unit === 'kg' ? 1 : 0.5, ring: false }, 'tape');
     }
     const ch = last && last.change;
-    tapeArea.replaceChildren(
+    tapeArea.replaceChildren(...[
       h('p', { class: 'quiet tape-how' }, m.how),
       last
         ? h('div', { class: 'row' },
@@ -211,9 +212,78 @@ export function render(el, ctx) {
           ctx.refresh();
         }),
       ))),
-    );
+    ].filter(Boolean));
   }
   drawTape();
+
+  // ---------- progress photos (kept on this phone only) ----------
+  const shelf = h('div', { class: 'photo-shelf' });
+  const urls = [];
+  const keepUrl = u => { urls.push(u); return u; };
+  const picker = h('input', {
+    class: 'photo-pick',
+    type: 'file',
+    accept: 'image/*',
+    onChange: async () => {
+      const file = picker.files && picker.files[0];
+      picker.value = '';
+      if (!file) return;
+      try {
+        await addPhoto(file);
+        sound.play('pencil');
+        toast(w.photosSaved);
+      } catch {
+        sound.play('tap');
+        toast(w.photosFailed);
+      }
+      drawShelf();
+    },
+  });
+  async function drawShelf() {
+    let list = [];
+    try { list = await listPhotos(); } catch { list = []; }
+    if (!list.length) { shelf.replaceChildren(h('p', { class: 'hand' }, w.photosNone)); return; }
+    const tiles = await Promise.all([...list].reverse().map(async p => {
+      const src = keepUrl(await photoUrl(p.id));
+      return h('button', { class: 'photo-tile', type: 'button', 'data-id': p.id, 'aria-label': `${w.photosOpen} ${niceDate(p.date)}`, onClick: () => view(p, list) },
+        h('img', { src, alt: '', loading: 'lazy' }),
+        h('span', { class: 'photo-date' }, niceDate(p.date)));
+    }));
+    shelf.replaceChildren(...tiles);
+  }
+  // One photo, big, with the first one beside it if asked.
+  async function view(p, list) {
+    const first = list[0];
+    const src = keepUrl(await photoUrl(p.id));
+    const firstSrc = first && first.id !== p.id ? keepUrl(await photoUrl(first.id)) : '';
+    let side = false;
+    const pics = h('div', { class: 'photo-pics' });
+    const draw = () => {
+      pics.classList.toggle('is-pair', side);
+      pics.replaceChildren(...[
+        ...(side ? [h('figure', null, h('img', { src: firstSrc, alt: '' }), h('figcaption', null, `${w.photosFirst} · ${niceDate(first.date)}`))] : []),
+        h('figure', null, h('img', { src, alt: '' }), h('figcaption', null, niceDate(p.date))),
+      ]);
+      if (compare) compare.textContent = side ? w.photosAlone : w.photosCompare;
+    };
+    const compare = firstSrc ? h('button', { class: 'btn btn-line btn-small', type: 'button', onClick() { side = !side; draw(); } }) : null;
+    const close = () => { box.remove(); window.removeEventListener('hashchange', close); };
+    window.addEventListener('hashchange', close);
+    const box = h('div', { class: 'photo-view', role: 'dialog', 'aria-modal': 'true' },
+      pics,
+      h('div', { class: 'photo-actions' },
+        compare,
+        twoTap(h('button', { class: 'lift-remove', type: 'button' }, w.remove), w.removeConfirm, async () => {
+          await removePhoto(p.id);
+          close();
+          drawShelf();
+        }),
+        h('button', { class: 'btn btn-small', type: 'button', onClick: close }, w.photosClose),
+      ));
+    draw();
+    document.body.append(box);
+  }
+  drawShelf();
 
   // ---------- the training calendar ----------
   const calBox = h('div', { class: 'cal-box' });
@@ -328,6 +398,15 @@ export function render(el, ctx) {
         h('p', { class: 'quiet' }, w.tapeNote),
         h('div', { class: 'chips tape-chips' }, siteChips),
         tapeArea,
+      ),
+    ),
+
+    h('section', { class: 'stats-part photos' },
+      h('h2', { class: 'part-title' }, w.photosLabel),
+      h('div', { class: 'panel' },
+        h('p', { class: 'quiet' }, w.photosNote),
+        h('label', { class: 'btn btn-line btn-small photo-add' }, w.photosAdd, picker),
+        shelf,
       ),
     ),
 

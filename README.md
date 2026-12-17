@@ -30,7 +30,9 @@ no build step. Put the folder on any web host and it runs.
 - `app/awards.js` lists every sticker and the test that earns it.
 - `app/strength.js` is the Stats arithmetic: weigh-ins, best lifts, Wilks,
   DOTS and strength levels. `app/measures.js` is the tape measure
-  (measurements kept in inches, shown in centimeters with kilograms). `app/chart.js` draws the hand-plotted charts.
+  (measurements kept in inches, shown in centimeters with kilograms).
+  `app/photos.js` keeps progress photos in the phone's own picture store
+  (IndexedDB), shrunk to 1400 px; they are not part of backups. `app/chart.js` draws the hand-plotted charts.
 - `app/rest.js` is the rest timer above the tabs.
 - `app/muscles.js` is the muscle map's lookups: which parts a lift trains
   and which lifts train a part. `app/musclepick.js` is the "Muscles it works"
