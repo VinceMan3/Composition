@@ -30,6 +30,7 @@
   --maroon-ink: #7A2233;    /* maroon writing: kickers, labels, records */
   --mustard: #E9B42C;       /* highlights and the shadow behind headings */
   --mustard-light: #F0C64E;
+  --on-maroon-label: #F0C64E; /* small labels on maroon, like TOTAL */
   --green: #2F5D3A;         /* done, up, selected */
   --green-ink: #2F5D3A;     /* green writing: lift names, gains */
   --purple: #5B3F7A;        /* boxing and bag work */
@@ -91,6 +92,7 @@
   --on-color: #F5F0E8;
   --mustard: #9C2236;
   --mustard-light: #B8384C;
+  --on-maroon-label: #F4CDD4;
   --green: #3D7553;
   --green-ink: #8CCB9D;
   --purple: #8A68C2;

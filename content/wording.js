@@ -306,6 +306,7 @@ export const WORDS = {
     logSaved: 'Max logged.',
     logRecord: 'New record:',
     scoresNeed: 'Weigh in for Wilks and DOTS.',
+    scoresNeedStandards: 'Pick Men or Women for Wilks and DOTS.',
     names: { squat: 'Squat', 'bench-press': 'Bench Press', deadlift: 'Deadlift' },
     estMax: 'estimated max',
     heaviest: 'heaviest lifted',

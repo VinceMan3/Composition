@@ -72,7 +72,7 @@ export function render(el, ctx) {
   const banner = h('div', { class: 'b3-total' },
     h('span', { class: 'b3-total-label' }, w.totalLabel),
     h('span', { class: 'b3-total-n' }, show(total, unit), h('span', { class: 'total-unit' }, ` ${unit}`)),
-    h('span', { class: 'b3-scores' }, sc ? `${w.wilks} ${sc.wilks} · ${w.dots} ${sc.dots}` : w.scoresNeed),
+    h('span', { class: 'b3-scores' }, sc ? `${w.wilks} ${sc.wilks} · ${w.dots} ${sc.dots}` : bw > 0 ? w.scoresNeedStandards : w.scoresNeed),
   );
 
   // ---------- one lift over time ----------
