@@ -40,7 +40,9 @@ no build step. Put the folder on any web host and it runs.
   the shading and pencil lines as pictures colored by the look, and the sheen; it colors a
   picked muscle and makes a card's close-up; `app/musclecard.js` builds a muscle's trading card (front:
   what it does and a "Did you know?"; back: sets this week, last trained and
-  the lifts that train it). The look is in `styles/map.css`.
+  the lifts that train it). "This week" shades each muscle by its sets this
+  week in four steps (`heatStep` in `app/muscles.js`, colors `--heat-1` to
+  `--heat-4` in `content/colors.css`). The look is in `styles/map.css`.
 - `app/units.js` turns pounds into kilograms and back; everything is worked
   out in pounds.
 - `app/store.js` saves to the device and makes backups.

@@ -94,3 +94,11 @@ export function training(data, today = new Date()) {
   }
   return out;
 }
+
+// The This week shade for a number of sets: 0 untrained, then 1 to 3, 4 to 6,
+// 7 to 9, and 10 or more (a fully trained week).
+export const HEAT_STEPS = [4, 7, 10];
+export function heatStep(sets) {
+  if (!(sets > 0)) return 0;
+  return 1 + HEAT_STEPS.filter(n => sets >= n).length;
+}

@@ -46,6 +46,10 @@
   --map-tone: 1;            /* how strong the shading is (0 to 1) */
   --map-red: #C9302C;       /* a picked muscle */
   --map-light: transparent; /* the lit side of the figure (only the garage uses it) */
+  --heat-1: #D3E4F0;        /* This week: 1 to 3 sets */
+  --heat-2: #9CC2DE;        /* 4 to 6 sets */
+  --heat-3: #5B8CC4;        /* 7 to 9 sets */
+  --heat-4: #2C4B95;        /* 10 or more sets: a fully trained week */
   --tc-stock: #FBF7EA;      /* trading card: the white card stock border */
   --tc-back: #D9C7A0;       /* trading card: the grey-brown cardboard back */
   --tc-back-ink: #3A2E22;   /* trading card: printing on the back */
@@ -102,6 +106,10 @@
   --map-tone: .6;
   --map-red: #D8463B;
   --map-light: rgba(196, 186, 220, .5);
+  --heat-1: #463A63;
+  --heat-2: #67539A;
+  --heat-3: #9479CC;
+  --heat-4: #C7AAF5;
   --tc-stock: #4A4D54;
   --tc-back: #2A2C31;
   --tc-back-ink: #DCD6CC;

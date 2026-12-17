@@ -15,9 +15,14 @@ def tab(page, name):
     # The cover has no tab: the "Composition" name at the top opens it.
     page.click('#wordmark' if name == 'cover' else f'.tab[data-tab={name}]'); settle(page, name)
 
+TODAY = '2026-11-13T12:00:00'
+
 def open_app(browser, w=390, h=844, **kw):
     ctx = browser.new_context(service_workers='block', viewport={'width': w, 'height': h}, **kw)
     page = ctx.new_page(); errors = []; wire(page, errors)
+    # The checks' saved pages are dated around this day, so the calendar and
+    # "this week" read the same whatever day the checks run.
+    page.clock.set_system_time(TODAY)
     page.goto(BASE); page.wait_for_selector('.page'); page.evaluate('document.fonts.ready'); page.wait_for_timeout(250)
     return ctx, page, errors
 
@@ -968,7 +973,36 @@ with sync_playwright() as p:
       const t0 = performance.now(); el.dispatchEvent(new MouseEvent('click', { bubbles: true })); const ms = performance.now() - t0;
       return [!!el.style.getPropertyValue('--mm-fill'), ms]; }""")
     check('a tapped muscle turns red straight away, before its card is built', sync[0] and sync[1] < 40, str(sync))
+    # This week: each muscle shaded by its sets, with a legend
+    page.evaluate("document.querySelector('.tc-close') && document.querySelector('.tc-close').click()"); page.wait_for_timeout(350)
+    page.click('.map-mode:text-is("This week")'); page.wait_for_timeout(300)
+    shade = page.evaluate("""() => { const f = p => { const e = document.querySelector('.mm-front .mm-muscle[data-part="' + p + '"]'); return e ? e.style.getPropertyValue('--mm-fill') : ''; };
+      return { upper: f('chest-upper'), middle: f('chest-middle'), calves: f('gastroc-medial'), legend: getComputedStyle(document.querySelector('.map-legend')).display,
+        hint: getComputedStyle(document.querySelector('.map-hint')).display, steps: [...document.querySelectorAll('.map-legend-step')].map(s => s.textContent) }; }""")
+    check('This week: trained muscles are shaded by their sets, untrained ones are not', shade['upper'] == 'var(--heat-2)' and shade['middle'] and not shade['calves'], str(shade))
+    check('This week: the legend shows the four steps in place of the hint', shade['legend'] == 'flex' and shade['hint'] == 'none' and shade['steps'] == ['1 to 3', '4 to 6', '7 to 9', '10 or more'], str(shade))
+    page.evaluate("document.querySelector('.mm-front .mm-muscle[data-part=chest-upper]').dispatchEvent(new MouseEvent('click', { bubbles: true }))"); page.wait_for_timeout(400)
+    picked = page.evaluate("document.querySelector('.mm-front .mm-muscle[data-part=chest-upper]').style.getPropertyValue('--mm-fill')")
+    check('This week: a tapped muscle still turns red', picked == 'var(--map-red)', picked)
+    page.click('.tc-close'); page.wait_for_timeout(350)
+    back = page.evaluate("document.querySelector('.mm-front .mm-muscle[data-part=chest-upper]').style.getPropertyValue('--mm-fill')")
+    check('This week: a muscle picked and put away goes back to its shade, not blank', back == 'var(--heat-2)', back)
+    page.click('.map-list-btn'); page.wait_for_timeout(200)
+    chip = page.inner_text('.map-part[data-part="chest-upper"]')
+    check('This week: the list shows each muscle\'s sets', '4 sets' in chip and page.get_attribute('.map-part[data-part="chest-upper"]', 'data-heat') == '2', chip)
+    page.click('.map-list-btn'); page.wait_for_timeout(200)
+    page.click('.map-mode:text-is("Explore")'); page.wait_for_timeout(200)
+    clear = page.evaluate("![...document.querySelectorAll('.map-fig .mm-muscle')].some(e => e.style.getPropertyValue('--mm-fill'))")
+    check('Explore takes the shading off again', clear)
     check('muscle map tab: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
+    # This week with nothing logged: the hint says so, no legend
+    ctx, page, errors = open_app(browser, 390, 844)
+    tab(page, 'map'); page.wait_for_selector('.map-stage.is-ready')
+    page.click('.map-mode:text-is("This week")'); page.wait_for_timeout(300)
+    empty = page.evaluate("[getComputedStyle(document.querySelector('.map-legend')).display, document.querySelector('.map-hint').textContent, [...document.querySelectorAll('.map-fig .mm-muscle')].some(e => e.style.getPropertyValue('--mm-fill'))]")
+    check('This week, new notebook: no shading, no legend, and a note on how it fills in', empty[0] == 'none' and 'Nothing logged this week' in empty[1] and not empty[2], str(empty))
     ctx.close()
 
     # Every muscle on both sides: its card never covers it.

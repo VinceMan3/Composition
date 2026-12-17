@@ -72,13 +72,19 @@ export function loadFigure(view) {
       el.append(layer('mm-light', view, 'light'), taps, layer('mm-shade', view, 'shade'), layer('mm-ink', view, 'ink'), sheen);
 
       let picked = [];
+      let heat = new Map(); // part -> its This week shade, 1 to 4
+      const restFill = p => {
+        const step = heat.get(p.dataset.part);
+        if (step) p.style.setProperty('--mm-fill', `var(--heat-${step})`);
+        else p.style.removeProperty('--mm-fill');
+      };
       const fig = {
         el,
         view,
         // Color one part red with its sheen; '' clears it.
         pick(partId) {
           for (const p of picked) {
-            if (p.classList.contains('mm-muscle')) p.style.removeProperty('--mm-fill');
+            if (p.classList.contains('mm-muscle')) restFill(p);
             else p.style.opacity = '';
           }
           picked = partId
@@ -88,6 +94,13 @@ export function loadFigure(view) {
             if (p.classList.contains('mm-muscle')) p.style.setProperty('--mm-fill', 'var(--map-red)');
             else p.style.opacity = '1';
           }
+        },
+        // Shade each part by how much it was trained this week: steps is a Map
+        // of part to 1 to 4 (missing or 0 is untrained); an empty Map clears it.
+        heat(steps) {
+          heat = steps || new Map();
+          const red = new Set(picked);
+          for (const p of taps.querySelectorAll('.mm-muscle')) if (!red.has(p)) restFill(p);
         },
         // The box around a part in drawing units; a part on both sides of the
         // body gives the one on the viewer's left.

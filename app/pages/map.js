@@ -3,10 +3,11 @@
 // The figure slides up out of the card's way so the muscle stays in sight.
 // Pinch or double-tap to zoom in on small muscles, drag to look around.
 // "Turn around" (or a swipe sideways) shows the other side; "List" shows
-// every muscle as a list instead.
+// every muscle as a list instead. "This week" shades each muscle by how many
+// sets it got this week, in four steps, with a legend.
 
 import { h, count } from '../ui.js';
-import { GROUPS, PARTS, partById, groupById, partsFor, training } from '../muscles.js';
+import { GROUPS, PARTS, partById, groupById, partsFor, training, heatStep } from '../muscles.js';
 import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
@@ -20,7 +21,7 @@ export function render(el, ctx) {
   const w = words.map;
   // Where things were left, so coming back from a lift page finds the same card.
   const kept = ctx.state.map || {};
-  const state = { view: kept.view === 'back' ? 'back' : 'front', part: kept.part || '', flipped: !!kept.flipped, list: !!kept.list };
+  const state = { view: kept.view === 'back' ? 'back' : 'front', part: kept.part || '', flipped: !!kept.flipped, list: !!kept.list, week: !!kept.week };
   const save = () => { ctx.state.map = { ...state }; };
   const figures = {};
   let card = null;
@@ -60,7 +61,37 @@ export function render(el, ctx) {
   const listEl = h('div', { class: 'map-listview', hidden: true });
   const tabs = h('div', { class: 'map-tabs', role: 'group' });
   const dock = h('div', { class: 'map-dock', 'aria-live': 'polite' });
-  const stage = h('div', { class: 'map-stage' }, fig, hint, zoomOut, listEl, dock);
+  // This week: the shading legend, and the switch between the two modes
+  const steps = new Map(PARTS.map(p => [p.id, heatStep(info.train.get(p.id).week)]));
+  const trainedAny = [...steps.values()].some(Boolean);
+  const legend = h('div', { class: 'map-legend' },
+    h('p', { class: 'label map-legend-title' }, w.legendTitle),
+    h('ol', { class: 'map-legend-steps' }, w.legendSteps.map((text, i) => h('li', { class: 'map-legend-step' },
+      h('span', { class: 'map-swatch', style: `background: var(--heat-${i + 1})`, 'aria-hidden': 'true' }), text))));
+  const modeButton = (on, text) => h('button', {
+    class: 'map-mode', type: 'button', 'aria-pressed': String(state.week === on),
+    onClick() { if (state.week !== on) showWeek(on); },
+  }, text);
+  const modes = h('div', { class: 'map-modes', role: 'group', 'aria-label': w.modeLabel }, modeButton(false, w.explore), modeButton(true, w.week));
+  const stage = h('div', { class: 'map-stage' }, fig, legend, hint, zoomOut, listEl, dock);
+
+  function showWeek(on) {
+    state.week = on;
+    for (const b of modes.children) b.setAttribute('aria-pressed', String((b === modes.children[1]) === on));
+    for (const f of Object.values(figures)) f.heat(on ? steps : null);
+    stage.classList.toggle('is-week', on);
+    // the legend stands in for the hint; with nothing logged, the hint says so
+    stage.classList.toggle('has-legend', on && trainedAny);
+    hint.textContent = on && !trainedAny ? w.weekEmpty : w.hint;
+    // in the list, each muscle shows its sets and its shade
+    for (const b of listEl.querySelectorAll('.map-part')) {
+      const step = on ? steps.get(b.dataset.part) : 0;
+      if (step) b.dataset.heat = String(step); else delete b.dataset.heat;
+      b.querySelector('.map-part-sets')?.remove();
+      if (on) b.append(h('span', { class: 'map-part-sets' }, ` · ${count(Math.round(info.train.get(b.dataset.part).week * 10) / 10, w.sets)}`));
+    }
+    save();
+  }
 
   function drawHeader() {
     heading.textContent = state.list ? w.listTitle : state.view === 'front' ? w.front : w.back;
@@ -375,6 +406,7 @@ export function render(el, ctx) {
     const part = state.part && partById.get(state.part);
     if (!on && part && !shows(part, state.view)) showView(part.view);
     listEl.hidden = !on;
+    stage.classList.toggle('is-list', on);
     fig.classList.toggle('is-away', on);
     hint.hidden = on || !!state.part;
     drawHeader();
@@ -389,6 +421,7 @@ export function render(el, ctx) {
       h('p', { class: 'kicker map-kicker' }, w.kicker),
       heading,
       h('div', { class: 'map-buttons' }, turnButton, listButton),
+      h('div', { class: 'map-modes-row' }, modes),
     ),
     stage,
   );
@@ -406,6 +439,7 @@ export function render(el, ctx) {
     showView(state.view);
     if (state.part) openCard(state.part, { flipped: state.flipped, quiet: true, now: true });
     else for (const f of [front, back]) f.pick('');
+    showWeek(state.week);
     stage.classList.add('is-ready');
     // Deal one card out of sight once, so the first real tap is quick too.
     if (!state.part) setTimeout(() => {

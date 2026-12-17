@@ -144,6 +144,14 @@ export const WORDS = {
     helps: 'Helps',
     logged: 'In your notebook',
     noLifts: 'No lifts in the library train this one yet.',
+    // the This week shading
+    modeLabel: 'What the figure shows',
+    explore: 'Explore',
+    week: 'This week',
+    legendTitle: 'Sets this week',
+    legendSteps: ['1 to 3', '4 to 6', '7 to 9', '10 or more'],
+    weekEmpty: 'Nothing logged this week yet. File a page and the muscles you trained shade in here.',
+    sets: ['set', 'sets'],
   },
 
   // Choosing the muscles a lift of your own works, so it counts on the muscle map
