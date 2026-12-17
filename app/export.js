@@ -42,7 +42,21 @@ export function spreadsheetText(data, heads) {
   return [heads.columns, ...rows].map(row => row.map(cell).join(',')).join('\r\n') + '\r\n';
 }
 
-export function download(name, text, type) {
+// Inside a Claude preview page, files go through the page's host instead
+// (a plain download link does nothing there). On the real site this is null.
+let host = null;
+function hostSaver() {
+  if (!host && window.claude && window.claude.use) host = window.claude.use('downloads').catch(() => null);
+  return host;
+}
+hostSaver();
+
+export async function download(name, text, type) {
+  const saver = await hostSaver();
+  if (saver) {
+    try { await saver.save({ filename: name, data: text }); } catch { /* the viewer said no */ }
+    return;
+  }
   const url = URL.createObjectURL(new Blob([text], { type }));
   const a = document.createElement('a');
   a.href = url;
