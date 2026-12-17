@@ -213,8 +213,8 @@ flexBtn.onclick = () => {
   if (!move) return;
   stopFling();
   const spec = { ...move, flex: { [g]: 1 } };
-  current = '';
-  poser.go(spec, { dur: 650, onFrame: faceTo(spec, 650), after: () => setTimeout(() => { if (!current) poser.relax(); }, 900) });
+  current = 'flex:' + g; // holds until another pose or Stand relaxed is picked
+  poser.go(spec, { dur: 650, onFrame: faceTo(spec, 650) });
   renderSheet();
 };
 window.poser = poser; window.POSES = POSES; window.colorsNow = colors; window.FLEX_MOVES = FLEX_MOVES;
