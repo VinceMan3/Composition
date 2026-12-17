@@ -34,6 +34,8 @@ no build step. Put the folder on any web host and it runs.
   `app/photos.js` keeps progress photos in the phone's own picture store
   (IndexedDB), shrunk to 1400 px; they are not part of backups. `app/chart.js` draws the hand-plotted charts.
 - `app/rest.js` is the rest timer above the tabs.
+- `app/export.js` makes the spreadsheet download (CSV of every set, cardio
+  entry, weigh-in and measurement) and hands files to the device.
 - `app/muscles.js` is the muscle map's lookups: which parts a lift trains
   and which lifts train a part. `app/musclepick.js` is the "Muscles it works"
   chooser for lifts you write in yourself.

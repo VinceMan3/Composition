@@ -841,3 +841,7 @@ button.big:active { transform: translateY(2px); }
 .photo-pics figcaption { color: #F5F0E8; font-family: var(--f-type); font-size: 12px; text-align: center; letter-spacing: .04em; }
 .photo-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: flex-end; }
 .photo-actions .lift-remove { color: #F5F0E8; margin-right: auto; }
+
+/* Restore from a file: the real file input hides inside the button */
+.restore-pick { position: relative; overflow: hidden; }
+.restore-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }

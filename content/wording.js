@@ -444,6 +444,20 @@ export const WORDS = {
     backupNote: 'Everything is saved on this device. A backup is a copy you can keep somewhere else.',
     backupButton: 'Make a backup',
     copyButton: 'Copy it',
+    backupFileButton: 'Save it as a file',
+    sheetLabel: 'Spreadsheet',
+    sheetNote: 'Every set, cardio entry, weigh-in and measurement in one file that opens in Excel, Numbers or Google Sheets. It can\'t be restored; a backup is for that.',
+    sheetButton: 'Save a spreadsheet',
+    // The spreadsheet's top row, and the words in its Kind column
+    sheet: {
+      columns: ['Date', 'Page', 'Kind', 'Name', 'Set', 'Weight', 'Unit', 'Reps', 'RPE', 'Detail'],
+      kindLift: 'Lift',
+      kindCardio: 'Cardio',
+      kindWeighin: 'Weigh-in',
+      kindTape: 'Tape',
+      bodyweight: 'Bodyweight',
+    },
+    restoreFile: 'Pick a backup file',
     restoreLabel: 'Restore',
     restoreNote: 'Paste a backup below to bring it back. This replaces what is on this device.',
     restoreButton: 'Restore from this backup',
@@ -463,5 +477,7 @@ export const WORDS = {
     restored: 'Backup restored.',
     restoreBad: 'That doesn\'t look like a Composition backup.',
     restoreEmpty: 'Paste a backup first.',
+    backupSaved: 'Backup file saved.',
+    sheetSaved: 'Spreadsheet saved.',
   },
 };
