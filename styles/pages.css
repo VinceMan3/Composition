@@ -798,3 +798,14 @@ button.big:active { transform: translateY(2px); }
 .tape-how { margin-bottom: 6px; }
 .tape-change { font-size: 16px; text-align: right; color: var(--pen); }
 .tape-area { display: grid; gap: 10px; }
+
+/* warm-ups under the set you are on */
+.warm-btn { min-height: 40px; }
+.warmups { flex-basis: 100%; display: grid; gap: 6px; padding: 6px 0 2px; }
+.warm-title { font-size: 11px; }
+.warm-steps { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
+.warm-step { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 8px; }
+.warm-n { font-family: var(--f-hand); font-size: 19px; line-height: 1; color: var(--pen); font-variant-numeric: tabular-nums; }
+.warm-plates { flex: none; }
+.warm-bar { font-family: var(--f-type); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+.warm-note { font-size: 12px; }

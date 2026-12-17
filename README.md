@@ -26,7 +26,7 @@ no build step. Put the folder on any web host and it runs.
 - `app/pages/` has one file per page. Each exports `render(el, ctx)` and
   draws itself into `el`.
 - `app/log.js` is the arithmetic behind a workout page: last time's numbers,
-  estimated maxes, plates, records, filing. It never touches the screen.
+  estimated maxes, plates, warm-ups, records, filing. It never touches the screen.
 - `app/awards.js` lists every sticker and the test that earns it.
 - `app/strength.js` is the Stats arithmetic: weigh-ins, best lifts, Wilks,
   DOTS and strength levels. `app/measures.js` is the tape measure

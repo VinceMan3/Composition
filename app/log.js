@@ -241,6 +241,25 @@ export function plates(total, unit = 'lb') {
   return { bar, list, left: Math.round(side * 100) / 100 };
 }
 
+// Warm-ups on the way up to a working weight on the bar: the empty bar, then
+// about 40, 60 and 80 percent (and 90 for heavy work), rounded to whole plates
+// of 5 lb (2.5 kg) or more a side. Each comes with its reps and plates. Light work gets fewer steps.
+export const WARMUP_STEPS = [[0.4, 5], [0.6, 3], [0.8, 2], [0.9, 1]];
+export function warmups(total, unit = 'lb') {
+  const work = num(total), bar = BAR[unit];
+  if (!(work > bar)) return [];
+  const out = [{ w: bar, r: 10 }];
+  for (const [share, reps] of WARMUP_STEPS) {
+    if (share === 0.9 && work < (unit === 'kg' ? 140 : 315)) continue;
+    // whole plates of 5 lb (2.5 kg) or more each side, so warm-ups load quickly
+    const side = unit === 'kg' ? 2.5 : 5;
+    const w = bar + Math.round((work * share - bar) / (2 * side)) * 2 * side;
+    if (w <= out[out.length - 1].w || w >= work) continue;
+    out.push({ w, r: reps });
+  }
+  return out.map(x => ({ ...x, plates: plates(x.w, unit) }));
+}
+
 // ---- filing ----
 
 // Best estimated max for a lift across every filed page.
