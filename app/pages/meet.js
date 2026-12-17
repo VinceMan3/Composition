@@ -107,7 +107,7 @@ export function render(el, ctx) {
           h('div', null, h('p', { class: 'label' }, w.openersTotal), h('p', { class: 'big-n' }, all ? tidy(openers) : '–', h('span', { class: 'total-unit' }, ` ${unit}`))),
           h('div', null, h('p', { class: 'label' }, w.thirdsTotal), h('p', { class: 'big-n' }, all ? tidy(thirds) : '–', h('span', { class: 'total-unit' }, ` ${unit}`))),
         ),
-        h('p', { class: 'quiet' }, sc ? `${sw.wilks} ${sc.wilks} · ${sw.dots} ${sc.dots} ${w.ifThirds}` : all ? sw.scoresNeed : w.needAll),
+        h('p', { class: 'quiet' }, sc ? `${sw.wilks} ${sc.wilks} · ${sw.dots} ${sc.dots} ${w.ifThirds}` : all ? (bw > 0 ? sw.scoresNeedStandards : sw.scoresNeed) : w.needAll),
       ),
     );
   }

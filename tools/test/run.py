@@ -585,6 +585,7 @@ with sync_playwright() as p:
     cards = page.locator('.b3-row').all_inner_texts()
     check('the Big Three show their maxes, marked as estimated', '369' in cards[0] and 'ESTIMATED' in cards[0].upper() and '263' in cards[1] and '446' in cards[2], str([c[:60] for c in cards]))
     check('levels wait for the standards to be picked', page.locator('.level').count() == 0 and 'Pick the standards' in page.inner_text('.page'))
+    check('with a weigh-in but no standards, the total asks for Men or Women', 'Pick Men or Women' in page.inner_text('.b3-total'))
     page.click('.standards-row .chip:text-is("Men")'); page.wait_for_selector('.level')
     check('picking standards saves and shows levels', saved(page)['settings']['sex'] == 'men' and page.locator('.level').count() == 3)
     lv = page.locator('.b3-row >> nth=1').inner_text()
