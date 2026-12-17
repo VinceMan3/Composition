@@ -95,11 +95,11 @@ export const POSES = [
     flex: { biceps: 0.9, triceps: 0.7, 'side-delts': 0.9, 'front-delts': 0.8, chest: 0.6, lats: 0.7, abs: 0.7, obliques: 0.6, ...LEGS_TIGHT },
   },
   {
-    id: 'mantis', name: 'Mantis', set: 'Golden Era', face: -20,
+    id: 'mantis', name: 'Mantis', set: 'Golden Era', face: -30,
     body: { pelvis: { twist: -6 }, spine: { twist: -16, bend: 4 }, head: { twist: -20 } },
     arm: {
       r: { abd: 52, swing: 40, rot: 10, elbow: 96, pron: 30, wrist: 10, fist: 0.95, reach: 10 },
-      l: { abd: 62, swing: 18, rot: 10, elbow: 92, pron: 30, wrist: 10, fist: 0.95 },
+      l: { abd: 84, swing: 2, rot: 0, elbow: 72, pron: 30, wrist: 10, fist: 0.95 },
     },
     leg: { l: { abd: 6, rot: 10 }, r: { abd: 8, rot: 16, knee: 8 } },
     flex: { chest: 1, biceps: 0.9, 'front-delts': 1, 'side-delts': 0.8, forearms: 0.9, abs: 0.7, obliques: 0.6, ...LEGS_TIGHT },
@@ -113,9 +113,9 @@ export const POSES = [
   },
   {
     id: 'atlas', name: 'Atlas', set: 'Golden Era', face: 0,
-    body: { pelvis: { bend: 12 }, spine: { bend: 26 }, head: { bend: 14 } },
-    arm: { '*': { abd: 78, swing: 18, rot: -10, elbow: 28, pron: 40, wrist: 15, fist: 0.95, reach: 12 } },
-    leg: { l: { abd: 62, rot: 35, knee: 2, ankle: 10 }, r: { flex: 62, abd: 32, rot: 32, knee: 105, ankle: -20 } },
+    body: { pelvis: { bend: 22 }, spine: { bend: 44 }, neck: { bend: 10 }, head: { bend: 26 } },
+    arm: { '*': { abd: 72, swing: 12, rot: -35, elbow: 30, pron: 40, wrist: 20, fist: 0.95, reach: 20, shrug: 8 } },
+    leg: { l: { abd: 70, rot: 35, knee: 0, ankle: 10 }, r: { flex: 66, abd: 34, rot: 32, knee: 115, ankle: -22 } },
     flex: { lats: 1, traps: 1, 'side-delts': 0.9, 'rear-delts': 0.8, biceps: 0.6, forearms: 0.8, quads: 1, adductors: 0.9, calves: 0.8 },
   },
   {
