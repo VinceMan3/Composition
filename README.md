@@ -50,7 +50,7 @@ no build step. Put the folder on any web host and it runs.
   `--heat-4` in `content/colors.css`). The look is in `styles/map.css`.
 - `app/pages/meet.js` is Meet day: three attempts for each of the Big Three
   from your maxes (`PLANS` holds the shares for each plan), with plates and
-  warm-ups to the opener.
+  warm-ups to the opener, and a countdown to the meet's date.
 - `app/units.js` turns pounds into kilograms and back; everything is worked
   out in pounds.
 - `app/store.js` saves to the device and makes backups.
@@ -74,6 +74,7 @@ One object, kept in the browser on the device (see `app/store.js`):
 - `maxes`: one-rep maxes logged straight in, with their unit and day
 - `liftNotes`: a standing note for each lift
 - `measures`: tape measurements in inches, by place and day
+- `meet`: the meet being counted down to, its date and name, or nothing
 
 ## The live app
 
@@ -115,7 +116,7 @@ drew the art. See `tools/README.md`.
 6. Polish: lb and kg, the dim garage look, logging maxes directly, the Big Three
    redesign, a home-screen icon, working offline. (done)
 7. New sections: muscle map first (This week shading done), then programs, food log,
-   lessons, meet day (attempt planner done).
+   lessons, meet day (attempt planner and countdown done).
 8. Launch: accounts and sync, privacy page, app stores.
 
 ## Ideas for later

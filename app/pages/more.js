@@ -255,7 +255,6 @@ export function render(el, ctx) {
     ),
 
     h('p', { class: 'version credits' }, w.credits),
-    h('p', { class: 'version' }, w.version),
   );
 
   return () => clearTimeout(disarm);

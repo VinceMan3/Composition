@@ -387,9 +387,23 @@ export const WORDS = {
   meet: {
     kicker: 'Meet day',
     title: 'Pick your attempts',
-    note: 'worked out from your best lifts; nothing here is saved',
+    note: 'worked out from your best lifts; only the date is saved',
     back: 'Back to Stats',
     button: 'Meet day',
+    // the countdown
+    dateLabel: 'Countdown',
+    dateField: 'Meet date',
+    nameField: 'Meet name',
+    namePlaceholder: 'if it has one',
+    dateNone: 'Set the date and the countdown starts.',
+    toGo: ['day to go', 'days to go'],
+    weeksOut: ['week out', 'weeks out'],
+    isToday: 'Today',
+    buttonDays: ['day', 'days'],
+    todayNote: 'Meet day. Open light, finish heavy.',
+    past: 'That meet is in the books. Set the next one when you have it.',
+    dateClear: 'Clear the date',
+    dateClearConfirm: 'Tap again',
     maxesLabel: 'Your max going in',
     maxLabel: 'max',
     planLabel: 'How bold',
@@ -465,7 +479,6 @@ export const WORDS = {
     restorePlaceholder: 'Paste a backup here',
     notSaving: 'This browser is blocking saved data, so changes last only until you close the page.',
     credits: 'Muscle map made from Z-Anatomy 3D models (CC BY-SA 4.0), reshaped and drawn in graphite for Composition. The muscle map pictures share that license.',
-    version: 'Step 6 · the dim garage, offline',
   },
 
   // Short messages that pop up at the bottom

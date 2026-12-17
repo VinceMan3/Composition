@@ -815,6 +815,14 @@ button.big:active { transform: translateY(2px); }
 .warm-note { font-size: 12px; }
 
 /* meet day */
+/* The countdown: a date and a name need more room than a number. */
+.meet-when { display: flex; flex-direction: column; gap: 8px; }
+.meet-when .calc-row { grid-template-columns: 104px minmax(0, 1fr); }
+.meet-when .calc-in { min-width: 0; font-size: 19px; text-align: left; }
+.meet-when .lift-remove { align-self: flex-start; padding: 0; }
+.meet-date { -webkit-appearance: none; appearance: none; }
+.meet-date::-webkit-date-and-time-value { text-align: left; }
+.meet-count { min-height: 52px; }
 .meet-out { display: contents; }
 .meet-attempts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .meet-attempt { display: grid; grid-template-columns: 70px 92px 1fr; align-items: center; gap: 8px; }
