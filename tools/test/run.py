@@ -1074,7 +1074,33 @@ with sync_playwright() as p:
     page.evaluate("(() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); d.settings.units = 'kg'; localStorage.setItem('composition.app.v1', JSON.stringify(d)); })()")
     page.reload(); page.wait_for_selector('.page'); go(page, 'stats'); page.wait_for_selector('.tape')
     check('tape measure: with kilograms it reads in centimeters', '44 cm' in page.inner_text('.tape'), page.inner_text('.tape')[:200])
+    page.click('.tape-chip[data-site="neck"]'); page.wait_for_timeout(100)
+    check('tape measure: a place with nothing measured shows just the note, no stray words', 'null' not in page.inner_text('.tape') and 'false' not in page.inner_text('.tape'))
     check('tape measure: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
+    # ---------- progress photos ----------
+    from PIL import Image as _Img
+    for i, c in enumerate(['#a33', '#36a']): _Img.new('RGB', (1800, 2400), c).save(f'/tmp/check-photo-{i}.png')
+    ctx, page, errors = open_app(browser)
+    go(page, 'stats'); page.wait_for_selector('.photos')
+    check('progress photos: a new notebook has none', 'No photos yet.' in page.inner_text('.photos'))
+    page.set_input_files('.photo-pick', '/tmp/check-photo-0.png'); page.wait_for_selector('.photo-tile')
+    check('progress photos: a picked picture is kept, with a toast', page.locator('.photo-tile').count() == 1 and toast(page) == 'Photo kept.')
+    page.set_input_files('.photo-pick', '/tmp/check-photo-1.png'); page.wait_for_function("document.querySelectorAll('.photo-tile').length === 2")
+    page.reload(); page.wait_for_selector('.photo-tile')
+    size = page.evaluate("new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = document.querySelector('.photo-tile img').src; })")
+    check('progress photos: they stay after a reload, shrunk to 1400 px on the long side', page.locator('.photo-tile').count() == 2 and size == [1050, 1400], str(size))
+    page.click('.photo-tile >> nth=0'); page.wait_for_selector('.photo-view')
+    page.click('text=Side by side with the first'); page.wait_for_timeout(100)
+    check('progress photos: the newest opens big, and can sit beside the first', page.locator('.photo-pics.is-pair img').count() == 2 and 'First' in page.inner_text('.photo-pics'))
+    page.click('.photo-view .lift-remove'); page.click('.photo-view .lift-remove'); page.wait_for_timeout(400)
+    check('progress photos: remove takes two taps and closes the photo', page.locator('.photo-view').count() == 0 and page.locator('.photo-tile').count() == 1)
+    page.click('.photo-tile >> nth=0'); page.wait_for_selector('.photo-view')
+    check('progress photos: the only photo has nothing to compare with', page.locator('text=Side by side with the first').count() == 0)
+    go(page, 'today'); page.wait_for_timeout(300)
+    check('progress photos: turning the page closes the photo', page.locator('.photo-view').count() == 0)
+    check('progress photos: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
     # ---------- meet day ----------
