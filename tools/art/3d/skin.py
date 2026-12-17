@@ -282,11 +282,13 @@ def flex(fig, parts):
         lo, hi = np.percentile(t, 2), np.percentile(t, 98)
         L = max(hi - lo, 1e-4)
         u = np.clip((t - lo) / L, 0, 1)
-        belly = np.sin(np.pi * u) ** 1.4
-        across = Q - c - np.outer(t, F)
-        thick = np.sqrt((across ** 2).sum(1).mean())
-        amp = np.clip(0.55 * thick, 0.002, 0.017)
-        D[sel] = N[sel] * (amp * belly)[:, None] - np.outer((u - 0.5) * L * 0.12 * belly, F)
+        belly = np.sin(np.pi * u) ** 2.0
+        # how thick the belly is: the smallest spread of the piece, and how flat it is
+        sd = np.sqrt(np.sort(np.linalg.eigvalsh(np.cov((Q - c).T)))[::-1])
+        thick = 2 * sd[2]
+        flat = np.clip(sd[2] / max(sd[1], 1e-6) * 2.2, 0.25, 1.0)
+        amp = np.clip(0.8 * thick * flat, 0.002, 0.022)
+        D[sel] = N[sel] * (amp * belly)[:, None] - np.outer((u - 0.5) * L * 0.16 * belly, F)
     # pieces lying on each other (a sheet over a muscle) must swell together, and a
     # squeeze fades out where one part meets another, so nothing pokes through
     from scipy.spatial import cKDTree
@@ -298,7 +300,7 @@ def flex(fig, parts):
         others = np.where((part > 0) & (part != pid))[0]
         if len(others):
             dist, _ = cKDTree(P[others]).query(P[sel], k=1)
-            t = np.clip((dist - 0.003) / 0.012, 0, 1)
+            t = np.clip((dist - 0.002) / 0.009, 0, 1)
             D[sel] *= (t * t * (3 - 2 * t))[:, None]
     # normals of the squeezed shape
     co0 = P.copy()

@@ -307,7 +307,7 @@ def snorm4(v, scale=None):
     return out
 
 
-FLEX_SCALE, VAC_SCALE = 0.00015, 0.00025
+FLEX_SCALE, VAC_SCALE = 0.00022, 0.00025
 w8 = np.round(wts * 255).astype(np.int32)
 w8[:, 0] += 255 - w8.sum(1)          # the four weights add to exactly 255
 with open(OUT + 'figure.bin', 'wb') as f:

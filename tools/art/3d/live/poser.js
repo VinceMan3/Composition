@@ -85,13 +85,16 @@ export function makePoser(fig, { groups, parts }) {
   }
 
   // how hard each part squeezes: names can be groups or parts
+  // muscles that lie under others swell less, so they never push through the ones on top
+  const UNDER = { rhomboids: 0.25, 'teres-minor': 0.5, infraspinatus: 0.7, brachialis: 0.5, soleus: 0.55, 'adductor-magnus': 0.4,
+    'hip-flexors': 0.3, pectineus: 0.4, 'traps-middle': 0.6, 'traps-lower': 0.6, 'triceps-medial': 0.5, 'vastus-medialis': 0.8 };
   function flexOf(spec) {
     const out = new Float32Array(48);
     for (const [name, amt] of Object.entries(spec.flex || {})) {
       const list = groups[name] || [name];
       for (const p of list) {
         const i = parts.indexOf(p);
-        if (i >= 0) out[i + 1] = Math.max(out[i + 1], amt);
+        if (i >= 0) out[i + 1] = Math.max(out[i + 1], amt * (UNDER[p] || 1));
       }
     }
     return out;
@@ -114,19 +117,20 @@ export function makePoser(fig, { groups, parts }) {
       const t = Math.min(1, (now - t0) / dur);
       const e = ease(t);
       for (let i = 0; i < rig.n; i++) cur.q[i].slerpQuaternions(from.q[i], to.q[i], e);
-      // the squeeze: hits as the pose lands, with a little shake, then settles a touch softer
-      const after_ = Math.max(0, (now - t0 - dur * 0.7) / 1000);
+      // the squeeze: half tight on the way in, then it hits hard as the pose lands, pops past
+      // full for a moment with a shake, and holds at full until the next pose
+      const after_ = Math.max(0, (now - t0 - dur * 0.72) / 1000);
       let hard = 0, shake = 0;
       if (squeeze && to.flex.some(v => v > 0)) {
-        hard = after_ <= 0 ? 0 : Math.min(1, after_ / 0.18) * (1 - 0.15 * Math.min(1, Math.max(0, after_ - 0.9) / 0.6));
-        shake = after_ > 0 ? Math.exp(-after_ * 2.2) * Math.min(1, after_ / 0.1) : 0;
+        hard = after_ <= 0 ? 0 : Math.min(1, after_ / 0.12) + 0.3 * Math.exp(-Math.max(0, after_ - 0.12) * 5) * Math.min(1, after_ / 0.12);
+        shake = after_ > 0 ? Math.exp(-after_ * 2.6) * Math.min(1, after_ / 0.08) : 0;
       }
       for (let i = 0; i < 48; i++) cur.flex[i] = from.flex[i] + (to.flex[i] - from.flex[i]) * e;
       cur.vac = from.vac + (to.vac - from.vac) * e;
-      for (let i = 0; i < 48; i++) fig.flex[i] = cur.flex[i] * (0.55 + 0.45 * hard);
+      for (let i = 0; i < 48; i++) fig.flex[i] = cur.flex[i] * (0.45 + 0.55 * hard);
       for (let i = 0; i < rig.n; i++) rig.q[i].copy(cur.q[i]);
       if (shake > 0.001) {
-        const w = Math.sin(now / 1000 * 2 * Math.PI * 10.5) * shake * 0.7;
+        const w = Math.sin(now / 1000 * 2 * Math.PI * 11) * shake * 1.1;
         for (const b of shakeBones) rig.q[b].multiply(tmp.setFromAxisAngle(X, w * D * 0.6)).multiply(tmp.setFromAxisAngle(Z, w * D * 0.4));
       }
       fig.posed({ vac: cur.vac, shut: 1 - 0.5 * Math.min(1, poseAmount()) });

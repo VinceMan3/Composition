@@ -5,9 +5,9 @@ export const GROUPS = {"chest":["chest-upper","chest-middle","chest-lower"],"fro
 
 const LEGS_TIGHT = { quads: 0.9, adductors: 0.6, calves: 0.6 };
 // arms flexed up, as in a double biceps
-const DB_ARM = { abd: 95, rot: 88, elbow: 90, pron: -30, wrist: 15, fist: 0.9, shrug: 6 };
+const DB_ARM = { abd: 100, rot: 88, elbow: 95, pron: -30, wrist: 25, fist: 0.95, shrug: 6 };
 // hands behind the head, elbows up and out
-const HEAD_ARM = { abd: 122, swing: 22, rot: 85, elbow: 152, pron: 10, wrist: 10, fist: 0.35 };
+const HEAD_ARM = { abd: 166, swing: 30, rot: 80, elbow: 150, pron: 10, wrist: 10, fist: 0.4 };
 // fists on the waist, elbows flared: the lat spread
 const LAT_ARM = { abd: 44, swing: 24, rot: -70, elbow: 95, pron: 60, wrist: 25, fist: 0.9, reach: 14 };
 // one heel up behind, as in the back poses
@@ -30,7 +30,7 @@ export const POSES = [
   },
   {
     id: 'side-chest', name: 'Side chest', set: 'Classic', face: 70,
-    body: { pelvis: { twist: 10 }, spine: { twist: 22, bend: -4 }, head: { twist: 20 } },
+    body: { pelvis: { twist: 12 }, spine: { twist: 30, bend: -5 }, head: { twist: 22 } },
     arm: {
       l: { abd: 16, raise: 8, rot: -55, elbow: 96, pron: 20, wrist: 10, fist: 0.9, reach: 8 },
       r: { abd: 6, raise: 26, rot: -55, elbow: 72, pron: 30, wrist: 5, fist: 0.75, reach: 12 },
@@ -51,11 +51,11 @@ export const POSES = [
     body: { spine: { bend: -2 }, head: { bend: -2 } },
     arm: { '*': { ...LAT_ARM, reach: 18 } },
     leg: { l: { abd: 4, rot: 8 }, r: HEEL_UP },
-    flex: { lats: 1, 'upper-back': 0.9, 'rear-delts': 0.6, traps: 0.6, 'lower-back': 0.6, hamstrings: 0.9, glutes: 0.9, calves: 1 },
+    flex: { lats: 1, 'upper-back': 0.5, 'rear-delts': 0.6, 'traps-upper': 0.6, 'lower-back': 0.5, hamstrings: 0.9, glutes: 0.9, calves: 1 },
   },
   {
     id: 'side-triceps', name: 'Side triceps', set: 'Classic', face: 75,
-    body: { pelvis: { twist: 8 }, spine: { twist: 18, bend: -3 }, head: { twist: 20 } },
+    body: { pelvis: { twist: 14 }, spine: { twist: 34, bend: -3 }, head: { twist: 25 } },
     arm: {
       l: { abd: 4, raise: -6, rot: -10, elbow: 2, pron: 40, wrist: -10, fist: 0.5, reach: -6 },
       r: { abd: 20, raise: -40, rot: -60, elbow: 95, pron: 10, wrist: 10, fist: 0.5, reach: -10 },
@@ -107,7 +107,7 @@ export const POSES = [
   {
     id: 'victory', name: 'Victory', set: 'Golden Era', face: 0,
     body: { spine: { bend: -6 }, head: { bend: -16 } },
-    arm: { '*': { abd: 152, swing: 8, rot: 85, elbow: 35, pron: -20, wrist: 15, fist: 0.9 } },
+    arm: { '*': { abd: 164, swing: 6, rot: 85, elbow: 28, pron: -20, wrist: 20, fist: 0.95 } },
     leg: { '*': { abd: 2, rot: 6 } },
     flex: { lats: 1, 'side-delts': 0.9, biceps: 0.8, triceps: 0.6, abs: 1, obliques: 0.7, serratus: 0.8, chest: 0.6, ...LEGS_TIGHT },
   },

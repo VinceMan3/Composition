@@ -82,7 +82,7 @@ uniform sampler2D uBones;            // one bone's matrix per row, four texels a
 uniform float uFlex[48];              // how hard each part is squeezing (by part number)
 uniform float uFlexScale; uniform float uVac; uniform float uVacScale;
 out vec3 vN; out vec3 vView; out vec3 vWorld; out vec3 vFib; out vec3 vNo; out vec3 vFo;
-flat out float vPart; flat out float vPiece; out float vAoa; out float vAob;
+flat out float vPart; flat out float vPiece; out float vAoa; out float vAob; out float vFlex;
 // dual quaternion skinning: each bone is a turn (r) and a move (d)
 void boneDQ(float i, out vec4 r, out vec4 d) {
   int k = int(i + 0.5);
@@ -92,6 +92,7 @@ void boneDQ(float i, out vec4 r, out vec4 d) {
 void main() {
   // the squeeze and the vacuum change the standing shape first
   float fl = uFlex[int(a_part + 0.5)];
+  vFlex = fl;
   vec3 p = position + a_flex.xyz * (uFlexScale * fl) + a_vac.xyz * (uVacScale * uVac);
   vec3 nr = normalize(mix(normal.xyz, a_flexn.xyz, clamp(fl, 0.0, 1.0)));
   // then the skeleton carries it into the pose
@@ -119,7 +120,7 @@ void main() {
 const GBUF_FRAG = /* glsl */`
 precision highp float;
 in vec3 vN; in vec3 vView; in vec3 vWorld; in vec3 vFib; in vec3 vNo; in vec3 vFo;
-flat in float vPart; flat in float vPiece; in float vAoa; in float vAob;
+flat in float vPart; flat in float vPiece; in float vAoa; in float vAob; in float vFlex;
 uniform vec3 uHeadC; uniform vec3 uHeadS; uniform float uHeadPiece; uniform float uFar;
 uniform float uGrainK; uniform float uGrainMix;
 uniform vec3 uKey; uniform float uFill; uniform float uAmb; uniform float uShut; uniform float uLo; uniform float uHi; uniform float uGamma; uniform float uCore; uniform float uCrease;
@@ -155,6 +156,12 @@ void main() {
   float crease = clamp((1.0 - vAoa) * 1.25, 0.0, 1.0);
   float core = exp(-pow((T - 0.58) / 0.16, 2.0)) * uCore;   // the core shadow band
   T = clamp(T + crease * uCrease + core, 0.0, 1.0);
+  // a flexed muscle reads harder: lights pushed up, shadows and separations pushed down,
+  // and a pumped sheen where the light hits it full on
+  float fx = clamp(vFlex, 0.0, 1.0);
+  T = mix(T, smoothstep(0.1, 0.72, T), 0.8 * fx);
+  T = clamp(T + crease * 0.9 * fx, 0.0, 1.0);
+  T *= 1.0 - 0.5 * fx * smoothstep(0.55, 0.95, k);
   // which way the fibers run on screen
   vec2 fd = vFib.xy;
   float ang = (length(fd) > 1e-4) ? mod(atan(fd.y, fd.x), 3.14159265) / 3.14159265 : 0.0;
@@ -169,7 +176,7 @@ void main() {
     float nose = (1.0 - smoothstep(w * 0.5, w * 1.6, abs(p.y + 0.23))) * front * 0.7;
     head = max(center * 0.6, max(brow, nose));
   }
-  g0 = vec4(T, k, ang, head);
+  g0 = vec4(T, k, fx, head);
   float pc = floor(vPiece + 0.5);
   g1 = vec4(floor(vPart + 0.5) / 255.0, floor(pc / 256.0) / 255.0, mod(pc, 256.0) / 255.0, 1.0);
   float d = clamp(-vView.z / uFar, 0.0, 1.0) * 255.0;
@@ -241,7 +248,8 @@ void main() {
   for (int i = 0; i < 4; i++) { float t = float(i) * 1.5708 + 0.4; Ts += g0At(px + vec2(cos(t), sin(t)) * 3.0 * uS).x; }
   Ts = Ts * 0.25;
   float weight = 0.12 + 0.6 * smoothstep(0.1, 0.75, Ts);
-  float inner = max(edge, fold * 0.8) * weight;
+  float fxp = a.z;                      // how hard this muscle is flexed
+  float inner = max(edge, fold * 0.8) * min(1.0, weight * (1.0 + 1.1 * fxp) + 0.12 * fxp);
   float outline = out_ * (0.62 + 0.38 * smoothstep(0.2, 0.8, Ts)) * 0.72;
   float lines = max(inner, outline);
   // head construction lines
@@ -262,12 +270,14 @@ void main() {
   float gs = (gr - 0.5) * 2.0;
   // in shadow the grain gathers into strokes; in the light it is a faint tooth
   // strokes gather in the half tones; the deepest shadow stays a calm, even tone
-  float stroke = smoothstep(0.62 - Tb * 0.35, 0.95 - Tb * 0.35, gr) * smoothstep(0.25, 0.7, Tb) * (1.0 - 0.55 * smoothstep(0.6, 0.95, Tb));
-  float hatchInk = stroke * uStroke * cov;
+  // flexed muscles show striations: the grain gathers into strokes along the fibers even in half light
+  float lo_ = 0.62 - Tb * 0.35 - 0.05 * fxp;
+  float stroke = smoothstep(lo_, lo_ + 0.33, gr) * smoothstep(0.25 - 0.08 * fxp, 0.7, Tb) * (1.0 - 0.55 * smoothstep(0.6, 0.95, Tb));
+  float hatchInk = stroke * uStroke * (1.0 + 0.35 * fxp) * cov;
   float ink = clamp(max(lines, hatchInk), 0.0, 1.0);
   float tone = mix(T, Tb, uSoft) * 0.9;
-  tone = min(tone, uMaxT);
-  tone = clamp(tone * (1.0 + uGrain * gs * (1.0 - 0.5 * smoothstep(0.45, 0.9, Tb))), 0.0, 1.0) * cov;
+  tone = min(tone, uMaxT + 0.12 * fxp);
+  tone = clamp(tone * (1.0 + uGrain * (1.0 + 0.3 * fxp) * gs * (1.0 - 0.5 * smoothstep(0.45, 0.9, Tb))), 0.0, 1.0) * cov;
 
   // ----- paper tooth: graphite shows the grain in light and middle tones -----
   float grain = (vnoise(px / (1.1 * uS)) - 0.5) * 2.0;
