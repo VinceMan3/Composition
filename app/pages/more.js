@@ -4,6 +4,7 @@
 import { h, put, pageHead } from '../ui.js';
 import { clock } from '../rest.js';
 import { STICKERS, hasSticker } from '../awards.js';
+import { spreadsheetText, download } from '../export.js';
 
 export function render(el, ctx) {
   const { words, store, sound, toast } = ctx;
@@ -104,6 +105,23 @@ export function render(el, ctx) {
       navigator.clipboard.writeText(backupBox.value).then(() => toast(words.toasts.copied), fallback);
     },
   }, w.copyButton);
+  const today = () => new Date().toLocaleDateString('en-CA'); // 2026-12-16
+  const fileBtn = h('button', {
+    class: 'btn btn-line',
+    type: 'button',
+    onClick() {
+      download(`composition-backup-${today()}.json`, store.exportText(), 'application/json');
+      toast(words.toasts.backupSaved);
+    },
+  }, w.backupFileButton);
+  const sheetBtn = h('button', {
+    class: 'btn btn-line',
+    type: 'button',
+    onClick() {
+      download(`composition-${today()}.csv`, spreadsheetText(store.get(), w.sheet), 'text/csv');
+      toast(words.toasts.sheetSaved);
+    },
+  }, w.sheetButton);
   const makeBtn = h('button', {
     class: 'btn',
     type: 'button',
@@ -116,6 +134,20 @@ export function render(el, ctx) {
 
   // ---- restore: two taps, because it replaces everything ----
   const restoreBox = h('textarea', { class: 'backup-box', placeholder: w.restorePlaceholder, 'aria-label': w.restoreLabel, spellcheck: 'false' });
+  // A backup file can be picked instead of pasted; it fills the box above.
+  const restoreFile = h('input', {
+    class: 'restore-file',
+    type: 'file',
+    accept: '.json,.txt,application/json,text/plain',
+    'aria-label': w.restoreFile,
+    async onChange(e) {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      restoreBox.value = await file.text();
+      restoreBtn.click();
+    },
+  });
   const restoreBtn = h('button', {
     class: 'btn btn-line',
     type: 'button',
@@ -205,12 +237,20 @@ export function render(el, ctx) {
       makeBtn,
       backupBox,
       copyBtn,
+      fileBtn,
+    ),
+
+    h('div', { class: 'panel' },
+      h('p', { class: 'label' }, w.sheetLabel),
+      h('p', { class: 'quiet' }, w.sheetNote),
+      sheetBtn,
     ),
 
     h('div', { class: 'panel' },
       h('p', { class: 'label' }, w.restoreLabel),
       h('p', { class: 'quiet' }, w.restoreNote),
       restoreBox,
+      h('label', { class: 'btn btn-line restore-pick' }, w.restoreFile, restoreFile),
       restoreBtn,
     ),
 
