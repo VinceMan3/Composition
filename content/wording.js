@@ -367,6 +367,28 @@ export const WORDS = {
     level: 'Level',
   },
 
+  // Meet day: attempts for the Big Three
+  meet: {
+    kicker: 'Meet day',
+    title: 'Pick your attempts',
+    note: 'worked out from your best lifts; nothing here is saved',
+    back: 'Back to Stats',
+    button: 'Meet day',
+    maxesLabel: 'Your max going in',
+    maxLabel: 'max',
+    planLabel: 'How bold',
+    plans: { safe: 'Play it safe', standard: 'Standard', bold: 'Go for it' },
+    planNote: 'Openers you can make on your worst day, a second that sets up the third, and a third at or just past your best.',
+    attempts: ['Opener', 'Second', 'Third'],
+    warmTo: 'Warm-ups to the opener ({w})',
+    openersTotal: 'Openers total',
+    thirdsTotal: 'If every third goes',
+    ifThirds: 'if every third goes',
+    needMax: 'Put in a max above to plan this lift.',
+    needAll: 'Put in all three maxes for a total.',
+    reset: 'Use my numbers',
+  },
+
   more: {
     title: 'Contents',
     note: 'the rest of the notebook',

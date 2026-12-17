@@ -19,6 +19,7 @@ export const ROUTES = {
   lift: { tab: 'notebook', at: 23 },
   stats: { tab: 'stats', at: 30 },
   calc: { tab: 'stats', at: 31 },
+  meet: { tab: 'stats', at: 32 },
   more: { tab: 'more', at: 40 },
   stickers: { tab: 'more', at: 41 },
 };
