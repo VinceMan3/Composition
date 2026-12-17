@@ -28,6 +28,7 @@ js = subprocess.run([os.path.join(HERE, 'node_modules/.bin/esbuild'), os.path.jo
 assert '</script' not in js
 
 page = f"""<title>Composition Preview</title>
+<meta name="claude:search" content="A phone preview of Composition, a training log that looks like an old baby-blue spiral notebook. Write workouts, look back at filed pages, see strength stats and meet attempts, and tap a pencil-drawn muscle map.">
 <meta name="claude:viewport-fit-sides" content="cover">
 {fonts}
 <style>
