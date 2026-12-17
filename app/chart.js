@@ -2,7 +2,9 @@
 
 // The chart is drawn as if by hand on graph paper: a wobbly blue pen line,
 // pencil hatching under it, a dot per page, and the best day ringed in red.
-// `points` are { date, value } in order; `labels` holds the wording.
+// `points` are { date, value } in order; `labels` holds the wording, and can
+// also set `minSpan` and `step` for small numbers (inches), and `ring: false`
+// to leave the best day unringed (a smaller waist is not a worse one).
 export function chart(points, unit, labels, id = 'c') {
   const W = 340, H = 230;
   const L = 40, R = 18, T = 26, B = 30;
@@ -13,8 +15,8 @@ export function chart(points, unit, labels, id = 'c') {
   let lo = Math.min(...points.map(p => p.value));
   let hi = Math.max(...points.map(p => p.value));
   // Round the scale out to tidy steps of 5, 10 or 25.
-  const span = Math.max(hi - lo, 10);
-  const step = span > 120 ? 25 : span > 40 ? 10 : 5;
+  const span = Math.max(hi - lo, labels.minSpan || 10);
+  const step = labels.step || (span > 120 ? 25 : span > 40 ? 10 : 5);
   lo = Math.max(0, Math.floor((lo - span * 0.15) / step) * step);
   hi = Math.ceil((hi + span * 0.15) / step) * step;
   const ys = v => T + plotH * (1 - (v - lo) / (hi - lo));
@@ -22,7 +24,7 @@ export function chart(points, unit, labels, id = 'c') {
   const lastI = points.length - 1;
   const ticks = [];
   const every = Math.max(step, Math.ceil((hi - lo) / 4 / step) * step);
-  for (let v = lo; v <= hi + 0.01; v += every) ticks.push(v);
+  for (let v = lo; v <= hi + 0.01; v += every) ticks.push(Math.round(v * 100) / 100);
 
   // Month names along the bottom, where a new month starts.
   const months = [];
@@ -62,10 +64,10 @@ export function chart(points, unit, labels, id = 'c') {
       <polygon points="${area}" fill="url(#${id}-hatch)"/>
       <polyline style="stroke:var(--pen)" points="${line}" fill="none" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
       ${points.map((p, i) => `<circle style="fill:var(--paper);stroke:var(--pen)" cx="${xs(i).toFixed(1)}" cy="${ys(p.value).toFixed(1)}" r="3.3" stroke-width="2.2"/>`).join('')}
-      <ellipse style="stroke:var(--tomato)" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="10" ry="8.5" fill="none" stroke-width="2" transform="rotate(-14 ${bx.toFixed(1)} ${by.toFixed(1)})"/>
+      ${labels.ring === false ? '' : `<ellipse style="stroke:var(--tomato)" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="10" ry="8.5" fill="none" stroke-width="2" transform="rotate(-14 ${bx.toFixed(1)} ${by.toFixed(1)})"/>`}
     </g>
-    ${tag(bx, by - 14, `${points[bestI].value}`, 'var(--tomato)', anchorFor(bx))}
-    ${lastI !== bestI ? tag(lx, ly + 22, `${points[lastI].value}`, 'var(--pen)', anchorFor(lx)) : ''}
+    ${labels.ring === false ? '' : tag(bx, by - 14, `${points[bestI].value}`, 'var(--tomato)', anchorFor(bx))}
+    ${lastI !== bestI || labels.ring === false ? tag(lx, ly + 22, `${points[lastI].value}`, 'var(--pen)', anchorFor(lx)) : ''}
     ${ticks.map(v => `<text style="fill:var(--ink-soft)" x="${L - 6}" y="${(ys(v) + 4).toFixed(1)}" text-anchor="end" ${hand} font-size="12">${v}</text>`).join('')}
     ${months.map(({ x, m }) => `<text style="fill:var(--ink-soft)" x="${Math.min(x, W - R - 12).toFixed(1)}" y="${H - 9}" text-anchor="middle" ${hand} font-size="12">${m}</text>`).join('')}
     <text style="fill:var(--ink-soft)" x="${L}" y="${T - 10}" ${hand} font-size="12">${unit}</text>

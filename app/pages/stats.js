@@ -1,5 +1,6 @@
 // Progress: the Big Three with their levels, the total with Wilks and DOTS,
-// a chart of each lift, bodyweight, the training calendar, and records.
+// a chart of each lift, bodyweight, the tape measure, the training calendar,
+// and records.
 // Everything is worked out in pounds and shown in the unit picked under More.
 
 import { h, put, art, twoTap } from '../ui.js';
@@ -10,6 +11,7 @@ import { collect, findSticker } from '../awards.js';
 import { dateKey, niceDate, findCardio, num, tidy } from '../log.js';
 import { BIG_THREE, bests, history, weighins, bodyweight, scores, level, monthChange } from '../strength.js';
 import { unitOf, fromLb, toLbFrom, show } from '../units.js';
+import { MEASURES, lengthUnit, fromIn, toInFrom, showLength, measured, latestOf, addMeasure } from '../measures.js';
 
 export function render(el, ctx) {
   const { words, store, sound, toast } = ctx;
@@ -142,6 +144,77 @@ export function render(el, ctx) {
     }),
   ));
 
+  // ---------- the tape measure ----------
+  const len = lengthUnit(unit);
+  const hasAny = id => measured(data, id).length > 0;
+  let site = ctx.state.tapeSite || (MEASURES.find(m => hasAny(m.id)) || MEASURES.find(m => m.id === 'arms') || MEASURES[0]).id;
+  const tapeArea = h('div', { class: 'tape-area' });
+  const tapeBox = h('input', {
+    class: 'write-in weigh-in tape-in',
+    type: 'text',
+    inputmode: 'decimal',
+    autocomplete: 'off',
+    placeholder: len,
+    enterkeyhint: 'done',
+    onKeydown(e) { if (e.key === 'Enter') measureIt(); },
+  });
+  function measureIt() {
+    const inches = toInFrom(num(tapeBox.value.replace(',', '.')), unit);
+    if (!(inches > 3 && inches < 90)) { sound.play('tap'); toast(w.tapeNeed); tapeBox.focus(); return; }
+    store.update(d => addMeasure(d, site, inches, dateKey()));
+    sound.play('pencil');
+    toast(w.tapeSaved);
+    ctx.state.tapeSite = site;
+    ctx.refresh();
+  }
+  const siteChips = MEASURES.map(m => {
+    const last = latestOf(data, m.id);
+    return h('button', {
+      class: 'chip tape-chip',
+      type: 'button',
+      'data-site': m.id,
+      'aria-pressed': String(m.id === site),
+      onClick() {
+        site = m.id;
+        ctx.state.tapeSite = site;
+        for (const c of siteChips) c.setAttribute('aria-pressed', String(c.dataset.site === site));
+        drawTape();
+      },
+    }, m.name, last && h('span', { class: 'tape-chip-n' }, ` ${showLength(last.in, unit)}`));
+  });
+  function drawTape() {
+    const m = MEASURES.find(x => x.id === site);
+    const list = measured(data, site);
+    const last = latestOf(data, site);
+    tapeBox.setAttribute('aria-label', `${m.name} (${len})`);
+    const chartBox = h('div', { class: 'chart-art' });
+    if (list.length >= 2) {
+      const pts = list.map(x => ({ date: x.date, value: fromIn(x.in, unit) }));
+      chartBox.innerHTML = chart(pts, len, { chartLabel: `${m.name} ${w.tapeChart}`, minSpan: unit === 'kg' ? 5 : 2, step: unit === 'kg' ? 1 : 0.5, ring: false }, 'tape');
+    }
+    const ch = last && last.change;
+    tapeArea.replaceChildren(
+      h('p', { class: 'quiet tape-how' }, m.how),
+      last
+        ? h('div', { class: 'row' },
+          h('p', { class: 'big-n' }, showLength(last.in, unit), h('span', { class: 'total-unit' }, ` ${len}`)),
+          ch ? h('p', { class: 'hand tape-change' }, `${ch > 0 ? '+' : '−'}${showLength(Math.abs(ch), unit)} ${len} ${w.tapeSince}`) : null)
+        : h('p', { class: 'hand' }, w.tapeNone),
+      h('div', { class: 'weigh-row' }, tapeBox, h('button', { class: 'btn btn-small', type: 'button', 'data-sound': 'none', onClick: measureIt }, w.tapeWrite)),
+      list.length >= 2 ? chartBox : list.length === 1 ? h('p', { class: 'quiet' }, w.tapeChartEmpty) : null,
+      list.length > 0 && h('div', { class: 'compare' }, [...list].reverse().slice(0, 4).map(x => h('div', { class: 'compare-row' },
+        h('span', { class: 'compare-name' }, niceDate(x.date)),
+        h('span', { class: 'compare-best' }, `${showLength(x.in, unit)} ${len}`),
+        twoTap(h('button', { class: 'lift-remove', type: 'button', style: 'grid-column:1 / -1;justify-self:start' }, w.remove), w.removeConfirm, () => {
+          store.update(d => { d.measures = d.measures.filter(y => !(y.site === x.site && y.date === x.date)); });
+          ctx.state.tapeSite = site;
+          ctx.refresh();
+        }),
+      ))),
+    );
+  }
+  drawTape();
+
   // ---------- the training calendar ----------
   const calBox = h('div', { class: 'cal-box' });
   let month = ctx.state.calendarMonth || new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -245,6 +318,15 @@ export function render(el, ctx) {
         ),
         bodyChart,
         recent.length > 0 && h('div', { class: 'compare' }, recent),
+      ),
+    ),
+
+    h('section', { class: 'stats-part tape' },
+      h('h2', { class: 'part-title' }, w.tapeLabel),
+      h('div', { class: 'panel' },
+        h('p', { class: 'quiet' }, w.tapeNote),
+        h('div', { class: 'chips tape-chips' }, siteChips),
+        tapeArea,
       ),
     ),
 
