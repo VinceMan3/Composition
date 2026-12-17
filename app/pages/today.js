@@ -1,7 +1,7 @@
 // Today's page. Before a page is started it offers to repeat a past page or
 // start a fresh one; after that it is the page you write your sets on.
 
-import { h, put, titleBox, count, icon, art, shortDate, pageHead, twoTap, noteField } from '../ui.js';
+import { h, put, titleBox, count, icon, art, shortDate, pageHead, framedSketch, twoTap, noteField } from '../ui.js';
 import * as log from '../log.js';
 import { clock } from '../rest.js';
 import { poseSketch } from '../poses.js';
@@ -39,7 +39,7 @@ function starting(el, ctx) {
   const startBlank = () => begin(log.newPage(nameBox.value.trim() || w.untitled, units));
 
   put(el,
-    art('sketch-front.webp', 'sketch sketch-front', 640, 587),
+    framedSketch('sketch-front-double-biceps.webp', w.figure),
     pageHead(shortDate(), w.title, w.note),
 
     past.length > 0 && h('div', { class: 'start' },

@@ -43,6 +43,7 @@ export const WORDS = {
     // Before a page is started
     title: 'Today\'s page',
     note: 'nothing written yet',
+    figure: 'Fig. 2 · Front pose',
     repeatLabel: 'Repeat a page',
     repeatGo: 'Repeat',
     startLabel: 'Start a page',
@@ -266,6 +267,7 @@ export const WORDS = {
   notebook: {
     title: 'The notebook',
     note: 'every filed page lands here',
+    figure: 'Fig. 3 · Side triceps',
     libraryButton: 'The lift library',
     open: 'Open',
     empty: 'No pages filed yet.',

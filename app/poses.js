@@ -7,12 +7,8 @@ import { art } from './ui.js';
 import { findLift } from './log.js';
 
 // Sizes of each drawing, so the page does not jump while it loads.
-const SIZES = {
-  'sketch-front.webp': [640, 587],
-  'sketch-back.webp': [640, 587],
-  'sketch-arm.webp': [540, 605],
-  'sketch-back-hand.webp': [550, 720],
-};
+// (All the pose drawings are 550 by 720.)
+const SIZES = {};
 
 // Words in a title that point to a body part.
 const TITLE_WORDS = [
@@ -40,6 +36,6 @@ export function poseFor(data, page) {
 // The drawing itself, ready to drop into a page.
 export function poseSketch(data, page) {
   const file = poseFor(data, page);
-  const [w, h] = SIZES[file] || [640, 600];
+  const [w, h] = SIZES[file] || [550, 720];
   return art(file, `sketch sketch-pose ${file.replace('.webp', '').replace('.png', '')}`, w, h);
 }

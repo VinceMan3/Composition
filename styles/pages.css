@@ -3,10 +3,12 @@
 /* ---------- shared bits ---------- */
 /* Drawings tucked into the corner of a page. */
 .sketch { position: absolute; height: auto; pointer-events: none; user-select: none; mix-blend-mode: multiply; }
-.sketch-arm { right: 12px; top: 26px; width: 88px; transform: rotate(5deg); }
-.sketch-dumbbell { right: 12px; top: 34px; width: 108px; transform: rotate(4deg); }
-.sketch-front { right: 4px; top: 22px; width: 132px; transform: rotate(3deg); }
-.sketch-back { right: 6px; top: 22px; width: 128px; transform: rotate(-3deg); }
+/* A sketch in its frame, top right of Today and Notebook (the frame is the one on Stats). */
+.head-fig { position: absolute; right: 14px; top: 16px; width: 104px; margin: 0; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
+.head-fig .b3-frame { transform: rotate(3deg); box-shadow: 4px 4px 0 var(--navy), 6px 9px 12px rgba(18, 32, 46, .28); }
+.head-fig .b3-frame img { left: -14%; top: 2%; width: 128%; }   /* these figures are slimmer than the Stats one: drawn bigger to fill the frame */
+.head-fig figcaption { align-self: center; white-space: nowrap; font-family: var(--f-type); font-size: 9px; letter-spacing: .08em; text-transform: uppercase; }
+.page:has(> .head-fig) .head-block { min-height: 140px; padding-right: 124px; }
 .coffee { position: absolute; width: 120px; height: auto; opacity: .8; pointer-events: none; mix-blend-mode: multiply; }
 .coffee-low { right: 18px; bottom: 26px; }
 .head-block { display: flex; flex-direction: column; gap: 2px; padding-right: 116px; min-height: 98px; }
@@ -594,10 +596,8 @@ button.week-day:active { transform: translateY(1px); }
 .week-key .week-mark:first-child { margin-left: 0; }
 
 /* The pose sketch in the corner of a workout page. */
-.sketch-pose { right: 4px; top: 22px; width: 118px; transform: rotate(3deg); opacity: .92; }
-.sketch-pose.sketch-arm { width: 84px; right: 14px; transform: rotate(6deg); }
-.sketch-pose.sketch-back { transform: rotate(-3deg); }
-.head-block.with-pose { min-height: 112px; padding-right: 118px; }
+.sketch-pose { right: 8px; top: 14px; width: 112px; transform: rotate(-2deg); opacity: .92; }
+.head-block.with-pose { min-height: 132px; padding-right: 112px; }
 
 /* ---------- stats ---------- */
 .page-stats .page-inner, .page-calc .page-inner { background: none; }
@@ -778,7 +778,6 @@ button.big:active { transform: translateY(2px); }
 .log-max .chips { margin-bottom: 2px; }
 .log-day { font-family: var(--f-ui); font-size: 17px; }
 .b3-row.is-record .b3-info { padding-right: 38px; }
-.sketch-pose.sketch-back-hand { width: 96px; right: 12px; top: 18px; transform: rotate(-2deg); }
 
 /* ---------- the dim garage: highlights turn from mustard to maroon ---------- */
 :root[data-look="garage"] .set-row.is-active,

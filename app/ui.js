@@ -168,6 +168,15 @@ export function pageHead(kicker, title, note) {
   );
 }
 
+// A sketch pinned in a frame in the corner of a page, with its caption, like
+// the one on Stats.
+export function framedSketch(file, caption) {
+  return h('figure', { class: 'head-fig', 'aria-hidden': 'true' },
+    h('span', { class: 'b3-frame' }, art(file, '', 550, 720)),
+    h('figcaption', null, caption),
+  );
+}
+
 // The handwritten "coming soon" checklist.
 export function comingList(label, items) {
   return h('div', { class: 'coming' },

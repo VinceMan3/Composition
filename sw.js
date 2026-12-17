@@ -7,7 +7,7 @@
 // The page tells this worker which files it loaded on the very first visit
 // (app/offline.js), so everything is saved after one launch.
 
-const CACHE = 'composition-v2';
+const CACHE = 'composition-v3';
 
 // Every drawing, saved up front so pages not opened yet still have their
 // art offline. A check in the tests fails if a file in art/ is missing here.
@@ -47,11 +47,13 @@ const ART = [
   './art/paper.webp',
   './art/ribbon-record.png',
   './art/ring.svg',
-  './art/sketch-arm.webp',
   './art/sketch-back-hand.webp',
-  './art/sketch-back.webp',
-  './art/sketch-dumbbell.png',
-  './art/sketch-front.webp',
+  './art/sketch-front-double-biceps.webp',
+  './art/sketch-front-lat-spread.webp',
+  './art/sketch-side-chest.webp',
+  './art/sketch-side-triceps.webp',
+  './art/sketch-abs-and-thighs.webp',
+  './art/sketch-vacuum.webp',
   './art/sticker-barbell.png',
   './art/sticker-gloves.png',
   './art/sticker-pose.png',

@@ -2,7 +2,7 @@
 // month. Tap one to open it. Once there are a few pages, a box at the top
 // finds pages by their name or by a lift on them.
 
-import { h, put, count, art, pageHead } from '../ui.js';
+import { h, put, count, art, pageHead, framedSketch } from '../ui.js';
 import { niceDate, findCardio, findLift } from '../log.js';
 import { weekStrip } from '../week.js';
 
@@ -64,7 +64,7 @@ export function render(el, ctx) {
   });
 
   put(el,
-    art('sketch-dumbbell.png', 'sketch sketch-dumbbell', 440, 240),
+    framedSketch('sketch-side-triceps.webp', w.figure),
     pageHead(words.tabs.notebook, w.title, w.note),
     weekStrip(data, w.week, page => { ctx.state.openPage = page.id; ctx.state.fixing = false; ctx.go('page'); }),
     h('a', { class: 'btn btn-line', href: '#library', style: 'align-self:flex-start' }, w.libraryButton),
