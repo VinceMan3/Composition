@@ -1,9 +1,10 @@
 // Meet day: three attempts for each of the Big Three, worked out from your
 // best (or any max you put in), with the plates for each and warm-ups up to
-// the opener. Nothing here is saved.
+// the opener, and a countdown to the meet. Only the meet's date and name are
+// saved; the attempts are worked out fresh each time.
 
-import { h, put } from '../ui.js';
-import { num, tidy, plates, warmups } from '../log.js';
+import { h, put, count, twoTap } from '../ui.js';
+import { niceDate, daysUntil, num, tidy, plates, warmups } from '../log.js';
 import { BIG_THREE, bests, bodyweight, scores } from '../strength.js';
 import { unitOf, fromLb, toLbFrom } from '../units.js';
 
@@ -22,7 +23,7 @@ export function attempt(max, share, unit) {
 }
 
 export function render(el, ctx) {
-  const { words, store } = ctx;
+  const { words, store, sound } = ctx;
   const w = words.meet;
   const sw = words.stats;
   const data = store.get();
@@ -67,6 +68,52 @@ export function render(el, ctx) {
     });
     return { id, input, row: h('label', { class: 'calc-row' }, h('span', { class: 'setting-name' }, sw.names[id]), input, h('span', { class: 'label' }, unit)) };
   });
+
+  // ---------- the countdown ----------
+  const countdown = h('div', { class: 'meet-count', 'aria-live': 'polite' });
+  const dateBox = h('input', {
+    class: 'calc-in meet-date',
+    type: 'date',
+    value: data.meet ? data.meet.date : '',
+    onChange() {
+      store.update(d => { d.meet = dateBox.value ? { date: dateBox.value, name: nameBox.value.trim() } : null; });
+      sound.play('pencil');
+      showCountdown();
+    },
+  });
+  const nameBox = h('input', {
+    class: 'calc-in meet-name',
+    type: 'text',
+    maxlength: '60',
+    autocomplete: 'off',
+    placeholder: w.namePlaceholder,
+    value: data.meet ? data.meet.name : '',
+    onInput() {
+      if (!store.get().meet) return;
+      store.updateSoon(d => { d.meet.name = nameBox.value.trim(); });
+      showCountdown();
+    },
+  });
+  const clearDate = twoTap(h('button', { class: 'lift-remove', type: 'button' }, w.dateClear), w.dateClearConfirm, () => {
+    store.update(d => { d.meet = null; });
+    dateBox.value = '';
+    nameBox.value = '';
+    showCountdown();
+  });
+  function showCountdown() {
+    const meet = store.get().meet;
+    clearDate.hidden = !meet;
+    if (!meet) { countdown.replaceChildren(h('p', { class: 'hand' }, w.dateNone)); return; }
+    const days = daysUntil(meet.date);
+    if (days < 0) { countdown.replaceChildren(h('p', { class: 'hand' }, w.past)); return; }
+    const weeks = Math.floor(days / 7);
+    const when = [meet.name, niceDate(meet.date), weeks > 0 && count(weeks, w.weeksOut)].filter(Boolean).join(' · ');
+    countdown.replaceChildren(
+      h('p', { class: 'big-n' }, days ? String(days) : w.isToday, days > 0 && h('span', { class: 'total-unit' }, ` ${days === 1 ? w.toGo[0] : w.toGo[1]}`)),
+      h('p', { class: 'hand' }, days ? when : [meet.name, w.todayNote].filter(Boolean).join(' · ')),
+    );
+  }
+  showCountdown();
 
   const plateChips = load => (load && load.list.length
     ? load.list.map(p => h('span', { class: 'plate' }, tidy(p)))
@@ -128,6 +175,13 @@ export function render(el, ctx) {
       h('h1', { class: 'heading' }, w.title),
       h('p', { class: 'hand' }, w.note),
       h('a', { class: 'btn btn-line btn-small', href: '#stats', style: 'align-self:flex-start' }, `← ${w.back}`),
+    ),
+    h('div', { class: 'panel meet-when' },
+      h('p', { class: 'label' }, w.dateLabel),
+      countdown,
+      h('label', { class: 'calc-row' }, h('span', { class: 'setting-name' }, w.dateField), dateBox),
+      h('label', { class: 'calc-row' }, h('span', { class: 'setting-name' }, w.nameField), nameBox),
+      clearDate,
     ),
     h('div', { class: 'panel' },
       h('p', { class: 'label' }, w.maxesLabel),

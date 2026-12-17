@@ -9,6 +9,7 @@
 //   weighins     bodyweight in pounds by day: [{ date, w }]
 //   maxes        one-rep maxes logged straight in: [{ id, liftId, w, unit, date }]
 //   measures     tape measurements in inches: [{ site, date, in }]
+//   meet         the meet being counted down to: { date, name }, or null
 
 const KEY = 'composition.app.v1';
 const FORMAT = 1;
@@ -24,6 +25,7 @@ function blank() {
     weighins: [],    // bodyweight in pounds by day
     maxes: [],       // one-rep maxes logged straight in, outside a page
     measures: [],    // tape measurements in inches
+    meet: null,      // the meet being counted down to
     earned: {},      // stickers earned: id -> the day it was earned
     stickers: {},    // where each sticker sits on the cover: id -> { x, y, z, off }
   };
@@ -57,6 +59,7 @@ function tidy(raw) {
     maxes: Array.isArray(raw.maxes) ? raw.maxes.filter(m => m && m.liftId && +m.w > 0 && m.date) : [],
     weighins,
     measures: Array.isArray(raw.measures) ? raw.measures.filter(m => m && m.site && m.date && +m.in > 0) : [],
+    meet: raw.meet && /^\d{4}-\d{2}-\d{2}$/.test(raw.meet.date) ? { date: raw.meet.date, name: String(raw.meet.name || '') } : null,
     earned: raw.earned && typeof raw.earned === 'object' ? raw.earned : {},
     stickers: raw.stickers && typeof raw.stickers === 'object' ? raw.stickers : {},
   };

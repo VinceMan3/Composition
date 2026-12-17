@@ -3,12 +3,12 @@
 // and records.
 // Everything is worked out in pounds and shown in the unit picked under More.
 
-import { h, put, art, twoTap } from '../ui.js';
+import { h, put, art, count, twoTap } from '../ui.js';
 import { chart } from '../chart.js';
 import { mark } from '../week.js';
 import { levelStrip } from '../levels.js';
 import { collect, findSticker } from '../awards.js';
-import { dateKey, niceDate, findCardio, num, tidy } from '../log.js';
+import { dateKey, daysUntil, niceDate, findCardio, num, tidy } from '../log.js';
 import { BIG_THREE, bests, history, weighins, bodyweight, scores, level, monthChange } from '../strength.js';
 import { unitOf, fromLb, toLbFrom, show } from '../units.js';
 import { addPhoto, listPhotos, photoUrl, removePhoto } from '../photos.js';
@@ -21,6 +21,7 @@ export function render(el, ctx) {
   const unit = unitOf(data);
   const bw = bodyweight(data);
   const sex = data.settings.sex;
+  const meetIn = data.meet ? daysUntil(data.meet.date) : -1;
   const unitTag = () => h('span', { class: 'total-unit' }, ` ${unit}`);
   const monthAgo = dateKey(new Date(Date.now() - 30 * 86400000));
 
@@ -366,7 +367,7 @@ export function render(el, ctx) {
     h('p', { class: 'quiet' }, w.tapToLog),
     h('div', { class: 'wrap' },
       h('a', { class: 'btn btn-line btn-small', href: '#calc' }, w.calcButton),
-      h('a', { class: 'btn btn-line btn-small', href: '#meet' }, words.meet.button),
+      h('a', { class: 'btn btn-line btn-small', href: '#meet' }, words.meet.button, meetIn >= 0 && ` · ${meetIn ? count(meetIn, words.meet.buttonDays) : words.meet.isToday}`),
     ),
 
     h('section', { class: 'stats-part' },

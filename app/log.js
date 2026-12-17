@@ -41,6 +41,12 @@ export function niceDate(key) {
   return `${day} · ${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
 }
 
+// How many days from one day to another: 0 is the same day, less than 0 is past.
+export function daysUntil(key, from = dateKey()) {
+  const day = k => { const [y, m, d] = k.split('-').map(Number); return Date.UTC(y, m - 1, d); };
+  return Math.round((day(key) - day(from)) / 86400000);
+}
+
 // ---- lifts ----
 
 export function allLifts(data) {
