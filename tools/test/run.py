@@ -1080,6 +1080,36 @@ with sync_playwright() as p:
     check('tape measure: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
+    # ---------- notebook: months and find ----------
+    MONTHS = """() => {
+      const set = (w, r) => ({ w: String(w), r: String(r), rpe: '', done: true });
+      const days = ['2026-10-28', '2026-10-30', '2026-11-02', '2026-11-04', '2026-11-06', '2026-11-09', '2026-11-11'];
+      const pages = days.map((date, i) => ({ id: 'm' + i, date, title: i % 2 ? 'Back day' : 'Leg day', startedAt: 0, filedAt: 1, unit: 'lb',
+        lifts: [{ liftId: i % 2 ? 'deadlift' : 'squat', sets: [set(300, 5)] }], cardio: i === 6 ? [{ kindId: 'heavy-bag', values: {}, done: true }] : [] }));
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb', restSeconds: 120 }, draft: null, customLifts: [], pages }));
+    }"""
+    ctx, page, errors = open_app(browser)
+    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    tab(page, 'notebook')
+    months = page.locator('.filed-month').all_inner_texts()
+    check('notebook: pages sit under a heading for each month, with a count', len(months) == 2 and 'November 2026' in months[0] and '5 PAGES' in months[0].upper() and 'October 2026' in months[1] and '2 PAGES' in months[1].upper(), str(months))
+    page.fill('.filed-find', 'deadlift'); page.wait_for_timeout(100)
+    check('notebook: find looks through the lifts on each page', page.locator('.filed-row').count() == 3)
+    page.fill('.filed-find', 'leg'); page.wait_for_timeout(100)
+    check('notebook: find looks through page names', page.locator('.filed-row').count() == 4 and page.locator('.filed-month').count() == 2)
+    page.fill('.filed-find', 'heavy bag'); page.wait_for_timeout(100)
+    check('notebook: find looks through cardio too', page.locator('.filed-row').count() == 1)
+    page.fill('.filed-find', 'curls'); page.wait_for_timeout(100)
+    check('notebook: no match says so', page.locator('.filed-row').count() == 0 and 'No page matches that.' in page.inner_text('.filed-list'))
+    page.fill('.filed-find', 'back'); page.click('.filed-row >> nth=0'); settle(page, 'page'); tab(page, 'notebook')
+    check('notebook: the search is still there after opening a page', page.input_value('.filed-find') == 'back' and page.locator('.filed-row').count() == 3)
+    check('notebook: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+    ctx, page, errors = open_app(browser)
+    page.evaluate(HISTORY); page.reload(); page.wait_for_selector('.page'); tab(page, 'notebook')
+    check('notebook: five pages or fewer need no find box', page.locator('.filed-find').count() == 0)
+    ctx.close()
+
     # ---------- progress photos ----------
     from PIL import Image as _Img
     for i, c in enumerate(['#a33', '#36a']): _Img.new('RGB', (1800, 2400), c).save(f'/tmp/check-photo-{i}.png')

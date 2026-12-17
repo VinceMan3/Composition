@@ -270,6 +270,9 @@ export const WORDS = {
     open: 'Open',
     empty: 'No pages filed yet.',
     filedLabel: 'Filed pages',
+    findPlaceholder: 'Find a page: its name or a lift',
+    findNone: 'No page matches that.',
+    pageCount: ['page', 'pages'],
     week: {
       label: 'This week',
       day: 'day in',

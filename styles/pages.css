@@ -388,6 +388,10 @@
 
 /* ---------- the notebook ---------- */
 .filed-list { display: flex; flex-direction: column; }
+.filed-month { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding-top: 8px; line-height: 24px; font-family: var(--f-head); font-size: 20px; color: var(--maroon-ink); border-bottom: 2px solid var(--maroon-ink); }
+.filed-month-n { font-family: var(--f-ui); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-soft); }
+.filed-find { width: 100%; margin: 0 0 8px; }
+.filed-none { font-size: 18px; line-height: 32px; }
 .filed-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; min-height: 64px; padding: 6px 0 5px; }
 .filed-row .kicker { grid-column: 1 / -1; line-height: 20px; }
 .filed-title { font-family: var(--f-hand); font-weight: 400; font-size: 22px; line-height: 32px; color: var(--pen); overflow-wrap: anywhere; }
