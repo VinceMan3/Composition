@@ -1043,6 +1043,30 @@ with sync_playwright() as p:
     check('the card is not covering: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
+    # ---------- the tape measure ----------
+    ctx, page, errors = open_app(browser)
+    page.evaluate("""() => localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, pages: [],
+      measures: [{ site: 'arms', date: '2026-09-01', in: 16 }, { site: 'arms', date: '2026-10-05', in: 16.4 }, { site: 'arms', date: '2026-11-10', in: 16.75 }, { site: 'waist', date: '2026-11-10', in: 31.5 }, { site: 'bad' }] }))""")
+    page.reload(); page.wait_for_selector('.page'); go(page, 'stats'); page.wait_for_selector('.tape')
+    check('tape measure: every place to measure has a chip, the first measured one picked', page.locator('.tape-chip').count() == 9 and page.get_attribute('.tape-chip[data-site="arms"]', 'aria-pressed') == 'true')
+    check('tape measure: a broken saved measurement is dropped on load', len(saved(page)['measures']) == 4)
+    tape = page.inner_text('.tape')
+    check('tape measure: latest, the change since a month before, a chart and the last few', '16.8 in' in tape and '+0.4 in since a month before' in tape and page.locator('.tape svg').count() == 1, tape[:300])
+    page.click('.tape-chip[data-site="waist"]'); page.wait_for_timeout(100)
+    check('tape measure: one measurement waits for a second before its line', page.locator('.tape svg').count() == 0 and 'Measure it again another day' in page.inner_text('.tape'))
+    page.click('.tape-chip[data-site="arms"]'); page.fill('.tape-in', 'abc'); page.click('text=Write it down')
+    check('tape measure: it needs a number', toast(page) == 'Write the measurement first.')
+    page.fill('.tape-in', '17'); page.click('text=Write it down'); page.wait_for_timeout(400)
+    m = saved(page)['measures']
+    check('tape measure: writing one down saves it in inches for today, on the same place', m[-1] == {'site': 'arms', 'date': '2026-11-13', 'in': 17} and page.get_attribute('.tape-chip[data-site="arms"]', 'aria-pressed') == 'true', str(m[-1]))
+    page.fill('.tape-in', '17.25'); page.click('text=Write it down'); page.wait_for_timeout(400)
+    check('tape measure: a second one the same day replaces the first', len([x for x in saved(page)['measures'] if x['site'] == 'arms' and x['date'] == '2026-11-13']) == 1)
+    page.evaluate("(() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); d.settings.units = 'kg'; localStorage.setItem('composition.app.v1', JSON.stringify(d)); })()")
+    page.reload(); page.wait_for_selector('.page'); go(page, 'stats'); page.wait_for_selector('.tape')
+    check('tape measure: with kilograms it reads in centimeters', '44 cm' in page.inner_text('.tape'), page.inner_text('.tape')[:200])
+    check('tape measure: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
     # ---------- reduced motion and keyboard ----------
     ctx, page, errors = open_app(browser, reduced_motion='reduce')
     tab(page, 'today'); check('reduced motion: no flip, page still changes', page.locator('.sheet').count() == 0)

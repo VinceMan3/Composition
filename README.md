@@ -9,7 +9,7 @@ no build step. Put the folder on any web host and it runs.
 
 | Folder | What is in it | Safe to edit by hand? |
 | --- | --- | --- |
-| `content/` | Colors, wording, the lift list, the cardio list, the muscle map's words and the daily verses | Yes. See `HOW-TO-EDIT.md` |
+| `content/` | Colors, wording, the lift list, the cardio list, the muscle map's words, the tape measure's places and the daily verses | Yes. See `HOW-TO-EDIT.md` |
 | `art/` | Stickers, sketches, paper texture | Yes, swap a picture for one with the same name |
 | `styles/` | How things look: layout, type, the page flip | With care |
 | `app/` | How things work: pages, saving, sound | With care |
@@ -29,7 +29,8 @@ no build step. Put the folder on any web host and it runs.
   estimated maxes, plates, records, filing. It never touches the screen.
 - `app/awards.js` lists every sticker and the test that earns it.
 - `app/strength.js` is the Stats arithmetic: weigh-ins, best lifts, Wilks,
-  DOTS and strength levels. `app/chart.js` draws the hand-plotted charts.
+  DOTS and strength levels. `app/measures.js` is the tape measure
+  (measurements kept in inches, shown in centimeters with kilograms). `app/chart.js` draws the hand-plotted charts.
 - `app/rest.js` is the rest timer above the tabs.
 - `app/muscles.js` is the muscle map's lookups: which parts a lift trains
   and which lifts train a part. `app/musclepick.js` is the "Muscles it works"
@@ -65,6 +66,7 @@ One object, kept in the browser on the device (see `app/store.js`):
 - `weighins`: bodyweight in pounds by day
 - `maxes`: one-rep maxes logged straight in, with their unit and day
 - `liftNotes`: a standing note for each lift
+- `measures`: tape measurements in inches, by place and day
 
 ## The live app
 

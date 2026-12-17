@@ -72,6 +72,17 @@ drawings.
 `PICK` at the bottom is the list of muscles you can choose from when you write
 in a lift of your own.
 
+## Change the tape measure
+
+Open `content/measures.js`. Each line is one place to measure on the Stats
+page, with the tip shown under it:
+
+    { id: 'arms', name: 'Arms', how: 'Flexed, around the peak of the biceps.' },
+
+Change `name` or `how` freely and move lines to change the order. Keep each
+`id` as it is, since your saved measurements are filed under it. To add a
+place, copy a line and give it a new `id`.
+
 ## Add a kind of cardio
 
 Open `content/cardio.js`. Each line is one kind:

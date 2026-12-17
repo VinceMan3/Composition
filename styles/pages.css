@@ -789,3 +789,12 @@ button.big:active { transform: translateY(2px); }
     repeating-conic-gradient(from 0deg at 50% 60%, #5C1A27 0deg 10deg, #6A2231 10deg 20deg); }
 :root[data-look="garage"] .coffee { opacity: .35; }
 .log-open { align-self: flex-start; }
+
+/* the tape measure on Stats */
+.tape-chips { margin: 8px 0 10px; }
+.tape-chip { min-height: 36px; padding: 0 11px; font-size: 13px; }
+.tape-chip-n { font-weight: 400; font-variant-numeric: tabular-nums; }
+.tape-chip[aria-pressed="true"] { background: var(--pen); border-color: var(--pen); color: var(--on-color); }
+.tape-how { margin-bottom: 6px; }
+.tape-change { font-size: 16px; text-align: right; color: var(--pen); }
+.tape-area { display: grid; gap: 10px; }
