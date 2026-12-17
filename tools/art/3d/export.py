@@ -1,7 +1,7 @@
 """Export the Composition figure as one light 3D model for the app (three.js).
 
 Run:  OUT=/path/ python3 -I export.py
-Writes OUT/figure.glb and OUT/figure.json.
+Writes OUT/figure.bin and OUT/figure.json.
 
 Every point of the model carries:
   _PART   which of the app's 46 parts it belongs to (1 to 46; 0 = not tappable)
@@ -25,10 +25,11 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import scene  # noqa: E402
 import rig  # noqa: E402
 import skin  # noqa: E402
+import trunk  # noqa: E402
 from parts import ORDER, BY_NAME, base  # noqa: E402
 
 OUT = os.environ.get('OUT', '/home/claude/3d/live/')
-TARGET_TRIS = int(os.environ.get('TRIS', 520000))
+TARGET_TRIS = int(os.environ.get('TRIS', 400000))
 os.makedirs(OUT, exist_ok=True)
 
 objs, musc = scene.build()
@@ -45,6 +46,28 @@ def world_verts(o):
     o.data.vertices.foreach_get('co', co)
     M = np.array(o.matrix_world)
     return co.reshape(-1, 3) @ M[:3, :3].T + M[:3, 3]
+
+
+# ---------- 0. the trunk: one soft-tissue surface in place of the separate sheets ----------
+def triangles(o):
+    o.data.calc_loop_triangles()
+    t = np.empty(len(o.data.loop_triangles) * 3, np.int64)
+    o.data.loop_triangles.foreach_get('vertices', t)
+    return t.reshape(-1, 3)
+
+
+body = trunk.make({o.name: (world_verts(o), triangles(o)) for o in objs})
+for o in [o for o in objs if trunk.base(o.name) in trunk.REPLACED or trunk.inside(o.name)]:
+    objs.remove(o)
+    bpy.data.objects.remove(o, do_unlink=True)
+tm = bpy.data.meshes.new('Trunk')
+tm.from_pydata(body['V'].tolist(), [], body['F'].tolist())
+tm.update()
+trunk_obj = bpy.data.objects.new('Trunk', tm)
+sc.collection.objects.link(trunk_obj)
+objs.append(trunk_obj)
+bpy.context.view_layer.update()
+print('trunk', len(body['V']), 'points', len(body['F']), 'triangles')
 
 
 # ---------- 1. keep only pieces that can be seen from some angle ----------
@@ -95,7 +118,7 @@ for pitch in (-26, 0, 28):
 keep = [o for i, o in enumerate(objs, start=1) if i in seen]
 print('seen from some angle:', len(keep), 'of', len(objs))
 # a check that the colour coding read back right: the big muscles must be there
-for must in ('Latissimus dorsi muscle.l', 'Rectus femoris muscle.r', 'Head'):
+for must in ('Trunk', 'Rectus femoris muscle.r', 'Head'):
     assert any(o.name == must for o in keep), must
 # stray bits by the jaw that float free once the face is gone
 for o in list(keep):
@@ -109,36 +132,15 @@ for o in objs:
         bpy.data.objects.remove(o, do_unlink=True)
 objs = keep
 
-# the outer obliques come with their faces turned every which way: point each face away
-# from the middle of the trunk, or the crease bake looks into the body and paints them black
-obl = [o for o in objs if base(o.name) == 'External abdominal oblique muscle']
-axis = np.vstack([world_verts(o) for o in obl]).mean(0)
-for o in obl:
-    bm = bmesh.new(); bm.from_mesh(o.data)
-    M = o.matrix_world
-    R = M.to_3x3()
-    flip = []
-    for f in bm.faces:
-        c = M @ f.calc_center_median()
-        n = R @ f.normal
-        if (c.x - axis[0]) * n.x + (c.y - axis[1]) * n.y < 0:
-            flip.append(f)
-    bmesh.ops.reverse_faces(bm, faces=flip)
-    bm.to_mesh(o.data); bm.free(); o.data.update()
-    print('obliques: turned', len(flip), 'faces of', len(o.data.polygons), 'in', o.name)
-
 # ---------- 2. parts, pieces, fiber direction ----------
 part_of = {}
 for o in objs:
     p = BY_NAME.get(base(o.name))
     part_of[o.name] = ORDER.index(p) + 1 if p else 0
 
-# the sheets: points lying over another part we want to tap take that part
-SHEETS = ('External abdominal oblique muscle', 'Internal abdominal oblique muscle', 'Transversus abdominis muscle',
-          'Descending part of trapezius muscle', 'Transverse part of trapezius muscle', 'Ascending part of trapezius muscle',
-          'Iliotibial tract')
-UNDER = {'abs': ('Rectus abdominis muscle', 'Linea alba'), 'rhomboids': ('Rhomboid major muscle', 'Rhomboid minor muscle'),
-         'vastus-lateralis': ('Vastus lateralis muscle',), 'tfl': ('Tensor fasciae latae',)}
+# the band down the outside of the thigh: points lying over a part we want to tap take that part
+SHEETS = ('Iliotibial tract',)
+UNDER = {'vastus-lateralis': ('Vastus lateralis muscle',), 'tfl': ('Tensor fasciae latae',)}
 trees = {}
 for part, names in UNDER.items():
     vs, ps = [], []
@@ -168,6 +170,7 @@ FOREARM = {ORDER.index(p) + 1 for p in ('brachioradialis', 'wrist-flexors', 'wri
 LOWLEG = {ORDER.index(p) + 1 for p in ('tibialis-anterior', 'gastroc-medial', 'gastroc-lateral', 'soleus')}
 
 pieces = []
+objs.remove(trunk_obj)
 for k, o in enumerate(objs, start=1):
     me = o.data
     P = world_verts(o)
@@ -203,6 +206,28 @@ for k, o in enumerate(objs, start=1):
         at.data.foreach_set('value' if size == 1 else 'vector', vals.astype(np.float32).ravel())
     pieces.append({'name': o.name, 'part': ORDER[part_of[o.name] - 1] if part_of[o.name] else None})
 
+# the trunk's own parts and pieces, after all the others
+FIBERS = {'lats': (0.62, -0.10, 0.78), 'chest-upper': (0.85, 0.25, -0.45), 'chest-middle': (0.95, 0.25, 0.15), 'chest-lower': (0.80, 0.25, 0.55),
+          'abs': (0, 0, 1), 'external-oblique': (0.45, 0.45, 0.77), 'serratus': (0.3, 0.8, 0.5), 'lower-back': (0, 0, 1),
+          'traps-upper': (0.6, 0, -0.8), 'traps-middle': (1, 0, 0), 'traps-lower': (0.5, 0, 0.86), 'rhomboids': (0.8, 0, -0.6),
+          'front-delts': (0.6, 0.2, -0.77), 'side-delts': (0.5, 0, -0.86), 'rear-delts': (0.6, -0.2, -0.77),
+          'infraspinatus': (0.8, 0, 0.6), 'teres-minor': (0.75, 0, 0.66), 'teres-major': (0.8, -0.1, 0.6)}
+names = sorted(set(body['piece']))
+first = len(objs) + 1
+tid = {nm: first + i for i, nm in enumerate(names)}
+fib = np.array([FIBERS.get(p, (0, 0, 1)) for p in body['part']], np.float32)
+# down the middle the grain runs with the split, not across it
+mid = np.clip((0.040 - np.abs(body['V'][:, 0])) / 0.034, 0, 1)[:, None]
+fib = fib * (1 - mid) + np.array([0, 0, 1]) * mid
+fib[:, 0] *= np.where(body['V'][:, 0] >= 0, 1, -1)
+fib /= np.linalg.norm(fib, axis=1, keepdims=True)
+for name, vals, size in (('_PART', [ORDER.index(p) + 1 if p else 0 for p in body['part']], 1), ('_PIECE', [tid[p] for p in body['piece']], 1),
+                         ('_FIBER', np.c_[fib[:, 0], fib[:, 2], -fib[:, 1]], 3), ('_REACH', body['reach'], 1), ('_DELT', body['delt'], 1), ('_POP', body['pop'], 1)):
+    at = trunk_obj.data.attributes.new(name, 'FLOAT' if size == 1 else 'FLOAT_VECTOR', 'POINT')
+    at.data.foreach_set('value' if size == 1 else 'vector', np.asarray(vals, np.float32).ravel())
+for nm in names:
+    pieces.append({'name': nm, 'part': None})
+
 # ---------- 3. lighter: fewer triangles, keeping small pieces whole ----------
 tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in objs}
 total = sum(tris.values())
@@ -225,6 +250,7 @@ head_info = {'center': to_gl((head_min + head_max) / 2), 'size': [float(head_max
              'piece': next(i for i, o in enumerate(objs, start=1) if o.name == 'Head')}
 
 # ---------- 4. one model, smooth ----------
+objs.append(trunk_obj)
 bpy.ops.object.select_all(action='DESELECT')
 for o in objs:
     o.select_set(True)
@@ -244,11 +270,11 @@ print('joined', len(fig.data.vertices), 'points', sum(len(p.vertices) - 2 for p 
 if os.environ.get('SAVE_PRE'):
     json.dump([{k: (v.tolist() if hasattr(v, 'tolist') else v) for k, v in b.items()} for b in bones], open(OUT + 'bones.json', 'w'))
     bpy.ops.wm.save_as_mainfile(filepath=OUT + 'pre_skin.blend')
-joints, wts = skin.weights(fig, bones)
+joints, wts, taut = skin.weights(fig, bones, first)
 bpy.ops.object.select_all(action='DESELECT')
 fig.select_set(True)
 bpy.context.view_layer.objects.active = fig
-flex_d, flex_n, vac_d = skin.flex(fig, ORDER)
+flex_d, flex_n, vac_d = skin.flex(fig, ORDER, first)
 print('skinned; biggest squeeze', round(float(np.abs(flex_d).max()), 4), 'vacuum', round(float(np.abs(vac_d).max()), 4))
 
 # ---------- 5. creases and shut-in places, baked into the points ----------
@@ -307,9 +333,11 @@ def snorm4(v, scale=None):
     return out
 
 
-FLEX_SCALE, VAC_SCALE = 0.00022, 0.00025
+FLEX_SCALE, VAC_SCALE = 0.00022, 0.00032
 w8 = np.round(wts * 255).astype(np.int32)
 w8[:, 0] += 255 - w8.sum(1)          # the four weights add to exactly 255
+flex4 = snorm4(gl(flex_d), FLEX_SCALE)
+flex4[:, 3] = np.round(np.clip(taut, 0, 1) * 127)      # the spare byte: how straight the point stretches
 with open(OUT + 'figure.bin', 'wb') as f:
     f.write(b'CMP4' + np.array([n, len(tri)], '<u4').tobytes())
     for arr in (gl(co).astype('<f4'), tri.astype('<u4'), np.round(attr('_PIECE')).astype('<u2'),
@@ -317,7 +345,7 @@ with open(OUT + 'figure.bin', 'wb') as f:
                 np.clip(np.round(attr('_AOA') * 255), 0, 255).astype(np.uint8),
                 np.clip(np.round(attr('_AOB') * 255), 0, 255).astype(np.uint8),
                 joints.astype(np.uint8), np.clip(w8, 0, 255).astype(np.uint8),
-                snorm4(gl(flex_d), FLEX_SCALE), snorm4(gl(flex_n)), snorm4(gl(vac_d), VAC_SCALE)):
+                flex4, snorm4(gl(flex_n)), snorm4(gl(vac_d), VAC_SCALE)):
         f.write(np.ascontiguousarray(arr).tobytes())
 info = {
     'parts': ORDER,

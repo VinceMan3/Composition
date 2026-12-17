@@ -89,6 +89,10 @@ void boneDQ(float i, out vec4 r, out vec4 d) {
   r = texelFetch(uBones, ivec2(0, k), 0);
   d = texelFetch(uBones, ivec2(1, k), 0);
 }
+// where one bone alone would carry a point
+vec3 carry(vec4 r, vec4 d, vec3 p) {
+  return p + 2.0 * cross(r.xyz, cross(r.xyz, p) + r.w * p) + 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
+}
 void main() {
   // the squeeze and the vacuum change the standing shape first
   float fl = uFlex[int(a_part + 0.5)];
@@ -101,9 +105,14 @@ void main() {
   float s1 = dot(r0, r1) < 0.0 ? -1.0 : 1.0, s2 = dot(r0, r2) < 0.0 ? -1.0 : 1.0, s3 = dot(r0, r3) < 0.0 ? -1.0 : 1.0;
   vec4 r = r0 * a_weights.x + r1 * (a_weights.y * s1) + r2 * (a_weights.z * s2) + r3 * (a_weights.w * s3);
   vec4 d = d0 * a_weights.x + d1 * (a_weights.y * s1) + d2 * (a_weights.z * s2) + d3 * (a_weights.w * s3);
+  // the chest and lats stretch straight between the ribs and the arm, like a sheet pulled
+  // tight; swinging in an arc (as the rest of the body does) would puff them out like a wing
+  float taut = a_flex.w / 127.0;
+  vec3 straight = p;
+  if (taut > 0.003) straight = carry(r0, d0, p) * a_weights.x + carry(r1, d1, p) * a_weights.y + carry(r2, d2, p) * a_weights.z + carry(r3, d3, p) * a_weights.w;
   float len = length(r);
   r /= len; d /= len;
-  vec3 pp = p + 2.0 * cross(r.xyz, cross(r.xyz, p) + r.w * p) + 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
+  vec3 pp = mix(carry(r, d, p), straight, taut);
   vec4 mv = modelViewMatrix * vec4(pp, 1.0);
   vView = mv.xyz;
   // the grain and the head's lines stay fixed to the body, so they use the standing shape

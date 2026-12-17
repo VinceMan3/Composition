@@ -54,9 +54,9 @@ FNAME = {1: 'thumb', 2: 'index', 3: 'middle', 4: 'ring', 5: 'pinky'}
 def find(objs):
     bones = []
 
-    def add(name, head, tail, parent, finger=False):
+    def add(name, head, tail, parent, finger=False, helper=False):
         bones.append({'name': name, 'head': np.asarray(head, float), 'tail': np.asarray(tail, float),
-                      'parent': -1 if parent is None else [b['name'] for b in bones].index(parent), 'finger': finger})
+                      'parent': -1 if parent is None else [b['name'] for b in bones].index(parent), 'finger': finger, 'helper': helper})
 
     # ----- hips and spine -----
     hip = {}
@@ -96,6 +96,9 @@ def find(objs):
         M3 = _pts(objs, f'Third metacarpal bone.{s}')
         m3a, m3b = _ends(M3, wrist)
         add(f'clavicle.{s}', sc, ac, 'spine3')
+        # the same joint without the upper arm's turning on its own axis: the chest and
+        # lats hang from this one, so turning the arm never winds them around it
+        add(f'shoulder.{s}', shoulder, shoulder + (elbow - shoulder) * 0.4, f'clavicle.{s}', helper=True)
         add(f'upperarm.{s}', shoulder, elbow, f'clavicle.{s}')
         fore_mid = elbow + (wrist - elbow) * 0.5
         add(f'forearm.{s}', elbow, fore_mid, f'upperarm.{s}')

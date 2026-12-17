@@ -70,7 +70,7 @@ def _smooth(P, W, sigma, cell=0.007):
     return out / np.maximum(out.sum(1, keepdims=True), 1e-9)
 
 
-def weights(fig, bones, voxel=0.009, shell_faces=10 ** 9):
+def weights(fig, bones, trunk_first, voxel=0.009, shell_faces=10 ** 9):
     sc = bpy.context.scene
     # ----- a watertight shell of the whole figure -----
     me = fig.data.copy()
@@ -129,7 +129,7 @@ def weights(fig, bones, voxel=0.009, shell_faces=10 ** 9):
         e = ad.edit_bones.new(b['name'])
         e.head = mathutils.Vector(b['head']) * HEAT_SCALE
         e.tail = mathutils.Vector(b['tail']) * HEAT_SCALE
-        e.use_deform = not b['finger']
+        e.use_deform = not b['finger'] and not b.get('helper')
         if b['parent'] >= 0:
             e.parent = eb[b['parent']]
         eb.append(e)
@@ -151,7 +151,7 @@ def weights(fig, bones, voxel=0.009, shell_faces=10 ** 9):
     # points the heat missed take the nearest bone
     if empty.any():
         S = _verts(shell.data)[empty] / HEAT_SCALE
-        D = np.stack([_seg_dist(S, b['head'], b['tail']) if not b['finger'] else np.full(len(S), 9.0) for b in bones], 1)
+        D = np.stack([_seg_dist(S, b['head'], b['tail']) if not b['finger'] and not b.get('helper') else np.full(len(S), 9.0) for b in bones], 1)
         Ws[np.where(empty)[0], D.argmin(1)] = 1
     Ws /= Ws.sum(1, keepdims=True)
 
@@ -186,6 +186,8 @@ def weights(fig, bones, voxel=0.009, shell_faces=10 ** 9):
         elif side == 'r':
             W[P[:, 0] > 0.004, j] = 0
     W /= np.maximum(W.sum(1, keepdims=True), 1e-9)
+    _trunk_to_arm(fig, bones, names, P, W, trunk_first)
+    _share_turn(bones, names, P, W)
     # the trunk stays on the ribs: away from the upper arm, the arm's pull fades fast
     for s in ('l', 'r'):
         ub = names.index(f'upperarm.{s}')
@@ -240,7 +242,52 @@ def weights(fig, bones, voxel=0.009, shell_faces=10 ** 9):
     W4 /= np.maximum(W4.sum(1, keepdims=True), 1e-9)
     bpy.data.objects.remove(shell, do_unlink=True)
     bpy.data.objects.remove(arm, do_unlink=True)
-    return top.astype(np.uint8), W4.astype(np.float32)
+    taut = _attr(fig.data, '_REACH') * (np.round(_attr(fig.data, '_PIECE')) >= trunk_first)
+    return top.astype(np.uint8), W4.astype(np.float32), taut
+
+
+def _share_turn(bones, names, P, W):
+    """The arm's turning on its own axis builds up along its length instead of all at
+    the shoulder: near the top, points follow the shoulder bone (which hardly turns)."""
+    for s in ('l', 'r'):
+        ub, sb = names.index(f'upperarm.{s}'), names.index(f'shoulder.{s}')
+        a, b = bones[ub]['head'], bones[ub]['tail']
+        sel = np.where(W[:, ub] > 0)[0]
+        along = ((P[sel] - a) @ (b - a)) / ((b - a) @ (b - a))
+        t = np.clip(along / 0.5, 0, 1)
+        near = 1 - t * t * (3 - 2 * t)
+        moved = W[sel, ub] * 0.65 * near
+        W[sel, ub] -= moved
+        W[sel, sb] += moved
+
+
+def _trunk_to_arm(fig, bones, names, P, W, trunk_first):
+    """How the trunk's surface follows the arm: the chest and lats are drawn out
+    toward their hold on the top of the upper arm, a little at a time over a hand's
+    breadth, so they stretch as broad sheets. They follow the shoulder bone, which
+    lifts with the arm but does not turn on the arm's own axis."""
+    trunk = np.round(_attr(fig.data, '_PIECE')) >= trunk_first
+    reach, delt = _attr(fig.data, '_REACH'), _attr(fig.data, '_DELT')
+    for s, side in (('l', 1), ('r', -1)):
+        sel = np.where(trunk & (P[:, 0] * side >= 0))[0]
+        ub, sb = names.index(f'upperarm.{s}'), names.index(f'shoulder.{s}')
+        a, b = bones[ub]['head'], bones[ub]['tail']
+        d = _seg_dist(P[sel], a, a + (b - a) * 0.24)
+        t = np.clip((d - 0.030) / 0.085, 0, 1)
+        arm = (1 - t * t * (3 - 2 * t)) * reach[sel]
+        # the delts cap the shoulder: held by the collarbone and blade at the top, all arm lower down
+        along = ((P[sel] - a) @ (b - a)) / ((b - a) @ (b - a))
+        t = np.clip((along + 0.14) / 0.36, 0, 1)
+        arm = np.maximum(arm, delt[sel] * t * t * (3 - 2 * t))
+        # inside the shoulder and down the bone
+        arm = np.maximum(arm, np.clip((along - 0.10) / 0.12, 0, 1) * np.clip((0.070 - _seg_dist(P[sel], a, b)) / 0.02, 0, 1) * (np.abs(P[sel, 0]) > 0.17))
+        for nm in ('upperarm', 'forearm', 'twist', 'hand'):
+            W[sel, names.index(f'{nm}.{s}')] = 0
+        rest = W[sel].sum(1)
+        low = rest < 1e-4
+        W[sel[low], names.index(f'clavicle.{s}')] = 1
+        W[sel] *= ((1 - arm) / np.maximum(W[sel].sum(1), 1e-9))[:, None]
+        W[sel, sb] = arm
 
 
 def _smooth_vec(P, V, sigma, cell=0.006):
@@ -260,7 +307,14 @@ def _smooth_vec(P, V, sigma, cell=0.006):
     return out / np.maximum(den, 1e-9)[:, None]
 
 
-def flex(fig, parts):
+# how far each of the trunk's muscles swells, in meters
+TRUNK_AMP = {'chest-upper': 0.0085, 'chest-middle': 0.0092, 'chest-lower': 0.008, 'lats': 0.0065, 'teres-major': 0.005, 'abs': 0.0015, 'front-delts': 0.009, 'side-delts': 0.010, 'rear-delts': 0.009,
+             'external-oblique': 0.0025, 'serratus': 0.0020, 'lower-back': 0.005, 'traps-upper': 0.006, 'traps-middle': 0.005, 'traps-lower': 0.005,
+             'rhomboids': 0.005, 'infraspinatus': 0.006, 'teres-minor': 0.005}
+TRUNK_POP = {'abs': 0.0040, 'serratus': 0.004, 'external-oblique': 0.003}   # more on the raised blocks and fingers
+
+
+def flex(fig, parts, trunk_first):
     """Squeeze offsets per point (the muscle belly swells and draws toward its middle),
     the normals the squeezed shape would have, and the vacuum's offsets."""
     me = fig.data
@@ -270,10 +324,15 @@ def flex(fig, parts):
     piece = np.round(_attr(me, '_PIECE')).astype(int)
     fib_gl = _attr(me, '_FIBER', 3)
     fib = np.c_[fib_gl[:, 0], -fib_gl[:, 2], fib_gl[:, 1]]   # back to Blender's axes
+    pop = np.clip(_attr(me, '_POP'), 0, 1)
     D = np.zeros_like(P)
     for key in set(zip(piece[part > 0], part[part > 0])):
         sel = np.where((piece == key[0]) & (part == key[1]))[0]
         if len(sel) < 30:
+            continue
+        if key[0] >= trunk_first:
+            nm = parts[key[1] - 1]
+            D[sel] = N[sel] * (TRUNK_AMP.get(nm, 0.003) + TRUNK_POP.get(nm, 0) * pop[sel])[:, None]
             continue
         Q = P[sel]
         F = fib[sel[0]] / (np.linalg.norm(fib[sel[0]]) + 1e-9)
@@ -300,7 +359,7 @@ def flex(fig, parts):
         others = np.where((part > 0) & (part != pid))[0]
         if len(others):
             dist, _ = cKDTree(P[others]).query(P[sel], k=1)
-            t = np.clip((dist - 0.002) / 0.009, 0, 1)
+            t = np.clip((dist - 0.002) / (0.016 if parts[pid - 1] in TRUNK_AMP else 0.009), 0, 1)
             D[sel] *= (t * t * (3 - 2 * t))[:, None]
     # normals of the squeezed shape
     co0 = P.copy()
@@ -309,23 +368,18 @@ def flex(fig, parts):
     N1 = _normals(me)
     me.vertices.foreach_set('co', co0.ravel())
     me.update()
-    # the vacuum: the stomach drawn in under the ribs, most at the middle of the abs
+    # the vacuum: the stomach drawn in under the ribs, deepest just below their arch,
+    # while the ribs stay out
+    x, z = np.abs(P[:, 0]), P[:, 2]
+    step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))  # noqa: E731
+    arch = 1.195 - 0.95 * x
+    band = (1 - step(arch - 0.065, arch + 0.004, z)) * step(0.895, 1.02, z)
+    front = np.clip(-N[:, 1], 0, 1)
+    flank = np.clip(1 - np.abs(N[:, 1]), 0, 1)
+    sel = np.where((piece >= trunk_first) & (N[:, 1] < 0.5))[0]
     vac = np.zeros_like(P)
-    ab = [parts.index(p) + 1 for p in ('abs', 'external-oblique') if p in parts]
-    sel = np.isin(part, ab)
-    if sel.any():
-        Q = P[sel]
-        z0, z1 = np.percentile(Q[:, 2], 3), np.percentile(Q[:, 2], 97)
-        h = (Q[:, 2] - z0) / max(z1 - z0, 1e-6)
-        band = np.exp(-((h - 0.42) / 0.26) ** 2)
-        front = np.clip(-N[sel][:, 1], 0, 1) ** 0.7
-        idx = np.where(sel)[0]
-        v = -N[sel] * (0.024 * band * (0.35 + 0.65 * front))[:, None]
-        # layers move together, and the pull fades out at the edges of the stomach
-        vac[idx] = _smooth_vec(P[idx], v, 0.012)
-        from scipy.spatial import cKDTree
-        others = np.where((part > 0) & ~sel)[0]
-        dist, _ = cKDTree(P[others]).query(P[idx], k=1)
-        t = np.clip((dist - 0.004) / 0.03, 0, 1)
-        vac[idx] *= (t * t * (3 - 2 * t))[:, None]
+    v = np.zeros((len(sel), 3))
+    v[:, 1] = 0.040 * band[sel] * step(0.15, 0.7, front[sel])                      # straight back
+    v[:, 0] = -np.sign(P[sel, 0]) * 0.015 * band[sel] * flank[sel] * step(0.07, 0.11, x[sel])   # the waist in
+    vac[sel] = _smooth_vec(P[sel], v, 0.012)
     return D.astype(np.float32), N1.astype(np.float32), vac.astype(np.float32)

@@ -52,7 +52,10 @@ export function makePoser(fig, { groups, parts }) {
       // the upper arm: turned on its own axis, lifted out to the side, forward, then swung forward
       const ua = I(`upperarm.${s}`);
       const abd = lift - roll;
-      set(`upperarm.${s}`, qa(Y, -m * (a.swing || 0)).multiply(qa(X, -(a.raise || 0))).multiply(qa(Z, m * abd)).multiply(qa(along(ua), -m * (a.rot || 0))));
+      // the shoulder bone carries the chest and lats: lifted like the arm, turned on its axis only a little
+      const raised = () => qa(Y, -m * (a.swing || 0)).multiply(qa(X, -(a.raise || 0))).multiply(qa(Z, m * abd));
+      set(`shoulder.${s}`, raised().multiply(qa(along(ua), -m * (a.rot || 0) * 0.3)));
+      set(`upperarm.${s}`, raised().multiply(qa(along(ua), -m * (a.rot || 0))));
       // the elbow bends toward the palm side (forward when standing)
       const fa = I(`forearm.${s}`);
       const pron = a.pron || 0;
@@ -87,7 +90,7 @@ export function makePoser(fig, { groups, parts }) {
   // how hard each part squeezes: names can be groups or parts
   // muscles that lie under others swell less, so they never push through the ones on top
   const UNDER = { rhomboids: 0.25, 'teres-minor': 0.5, infraspinatus: 0.7, brachialis: 0.5, soleus: 0.55, 'adductor-magnus': 0.4,
-    'hip-flexors': 0.3, pectineus: 0.4, 'traps-middle': 0.6, 'traps-lower': 0.6, 'triceps-medial': 0.5, 'vastus-medialis': 0.8 };
+    'hip-flexors': 0.3, pectineus: 0.4, 'traps-middle': 0.6, 'traps-lower': 0.6, 'triceps-medial': 0.5, 'vastus-medialis': 0.8, 'glute-med': 0.5 };
   function flexOf(spec) {
     const out = new Float32Array(48);
     for (const [name, amt] of Object.entries(spec.flex || {})) {
@@ -103,6 +106,7 @@ export function makePoser(fig, { groups, parts }) {
   // ----- moving -----
   const cur = { q: rig.q.map(x => x.clone()), flex: new Float32Array(48), vac: 0 };
   let anim = 0, job = null;
+  const soft = t => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
   const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
   function go(spec, { dur = 900, squeeze = true, onFrame, after } = {}) {
@@ -122,20 +126,31 @@ export function makePoser(fig, { groups, parts }) {
       const after_ = Math.max(0, (now - t0 - dur * 0.72) / 1000);
       let hard = 0, shake = 0;
       if (squeeze && to.flex.some(v => v > 0)) {
-        hard = after_ <= 0 ? 0 : Math.min(1, after_ / 0.12) + 0.3 * Math.exp(-Math.max(0, after_ - 0.12) * 5) * Math.min(1, after_ / 0.12);
-        shake = after_ > 0 ? Math.exp(-after_ * 2.6) * Math.min(1, after_ / 0.08) : 0;
+        // it tightens on a smooth curve, swells a little past full and settles
+        const tight = soft(after_ / 0.2);
+        hard = tight * (1 + 0.28 * Math.exp(-Math.max(0, after_ - 0.16) * 4.5));
+        // the strain: eases in, fades slowly, and dies away completely before the hold
+        shake = soft(after_ / 0.26) * Math.exp(-after_ * 1.7) * (1 - soft((after_ - 1.1) / 0.9));
       }
       for (let i = 0; i < 48; i++) cur.flex[i] = from.flex[i] + (to.flex[i] - from.flex[i]) * e;
       cur.vac = from.vac + (to.vac - from.vac) * e;
       for (let i = 0; i < 48; i++) fig.flex[i] = cur.flex[i] * (0.45 + 0.55 * hard);
       for (let i = 0; i < rig.n; i++) rig.q[i].copy(cur.q[i]);
       if (shake > 0.001) {
-        const w = Math.sin(now / 1000 * 2 * Math.PI * 11) * shake * 1.1;
-        for (const b of shakeBones) rig.q[b].multiply(tmp.setFromAxisAngle(X, w * D * 0.6)).multiply(tmp.setFromAxisAngle(Z, w * D * 0.4));
+        // two slow waves a little out of step, different for each bone, so it trembles like
+        // a muscle held hard instead of buzzing; both start from rest
+        const p = after_ * 2 * Math.PI;
+        shakeBones.forEach((b, k) => {
+          const w = (0.65 * Math.sin(p * 7.2 + k * 0.5) + 0.35 * Math.sin(p * 5.1 + k * 0.9)) * shake * 0.95;
+          rig.q[b].multiply(tmp.setFromAxisAngle(X, w * D * 0.55)).multiply(tmp.setFromAxisAngle(Z, w * D * 0.4));
+        });
+        // the muscle itself quivers a touch with it
+        const quiver = 1 + 0.035 * shake * Math.sin(p * 7.2);
+        for (let i = 0; i < 48; i++) fig.flex[i] *= quiver;
       }
       fig.posed({ vac: cur.vac, shut: 1 - 0.5 * Math.min(1, poseAmount()) });
       if (onFrame) onFrame(e);
-      if (t < 1 || (squeeze && (shake > 0.001 || after_ < 1.6))) anim = requestAnimationFrame(step);
+      if (t < 1 || (squeeze && after_ < 2.05)) anim = requestAnimationFrame(step);
       else if (after) after();
     };
     anim = requestAnimationFrame(step);
