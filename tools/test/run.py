@@ -1,5 +1,5 @@
 """Checks for steps 1 and 2. Run: python3 test/run.py [base_url] [out_dir]"""
-import sys, os, json
+import sys, os, json, re
 exec(open(os.path.join(os.path.dirname(__file__), 'common.py')).read())
 KEY = 'composition.app.v1'
 saved = lambda page: json.loads(page.evaluate(f"localStorage.getItem('{KEY}')"))
@@ -40,6 +40,15 @@ SEED = """() => {
               { liftId: 'plank', sets: [set('', 45)] }] }] };
   localStorage.setItem('composition.app.v1', JSON.stringify(data));
 }"""
+
+# Every stylesheet closes what it opens. The preview joins them into one, and a
+# stray brace there silently drops the first rule of the next sheet.
+for sheet in ['content/colors.css'] + sorted('styles/' + f for f in os.listdir(os.path.join(REPO, 'styles')) if f.endswith('.css')):
+    text = re.sub(r'/\*.*?\*/', '', open(os.path.join(REPO, sheet)).read(), flags=re.S)
+    depth, low = 0, 0
+    for ch in text:
+        depth += (ch == '{') - (ch == '}'); low = min(low, depth)
+    check(f'{sheet}: every brace is closed, none extra', depth == 0 and low == 0, f'{depth} {low}')
 
 with sync_playwright() as p:
     # No 3D here, so these checks cover the flat drawing (what phones without
@@ -567,6 +576,7 @@ with sync_playwright() as p:
     check('it reads back in pen', page.text_content('.note-shown >> nth=0') == 'Elbows tucked, pause on the chest')
     check('chest page gets the chest pose', 'sketch-side-chest' in page.get_attribute('.sketch-pose', 'src'))
     sk = page.locator('.sketch-pose').bounding_box(); lh = page.locator('.lift >> nth=0').bounding_box()
+    check('the sketch sits small in the top right corner', page.locator('.sketch-pose').evaluate("e => getComputedStyle(e).position") == 'absolute' and sk['width'] < 130 and sk['x'] > 240, str(sk))
     check('the sketch stays clear of the first lift', sk['y'] + sk['height'] <= lh['y'] + 6, f"{sk} {lh}")
     go(page, 'notebook'); page.click('text=The lift library'); settle(page, 'library'); page.click('.pick >> nth=0'); settle(page, 'lift')
     check('the note shows on the lift history too', 'Elbows tucked' in page.inner_text('.lift-notes'))
@@ -1217,6 +1227,7 @@ with sync_playwright() as p:
     if ok3d:
         page.wait_for_timeout(500)
         check('3D: the flat drawing steps aside, the hint says how to spin', page.locator('.map-fig').evaluate("e => getComputedStyle(e).visibility") == 'hidden' and 'spin' in page.inner_text('.map-hint'))
+        check('3D: no part of the flat drawing still shows (one body, not two)', page.evaluate("[...document.querySelectorAll('.map-fig *')].every(e => getComputedStyle(e).visibility === 'hidden')"))
         st = page.locator('.map-stage').bounding_box()
         page.mouse.click(st['x'] + st['width'] / 2 - 25, st['y'] + st['height'] * 0.27); page.wait_for_timeout(700)
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())

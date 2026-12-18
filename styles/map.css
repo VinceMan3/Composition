@@ -484,8 +484,9 @@
 
 /* ---------- the live 3D figure ---------- */
 .map-3d { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 28px); display: block; touch-action: none; }
-/* the flat drawing stays laid out (the cards crop their close-ups from it) but out of sight */
-.map-stage.is-3d .map-fig { visibility: hidden; pointer-events: none; }
+/* the flat drawing stays laid out (the cards crop their close-ups from it) but out of sight;
+   its shown side sets itself visible, so that has to be hidden too */
+.map-stage.is-3d .map-fig, .map-stage.is-3d .map-fig .mm-figure.is-shown { visibility: hidden !important; pointer-events: none; }
 .map-stage:not(.is-3d) .map-3d, .map-stage.is-list .map-3d { visibility: hidden; }
 .map-cardbar { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
 .map-cardbar .map-tabs { flex: 0 1 auto; min-width: 0; }

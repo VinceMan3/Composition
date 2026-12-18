@@ -89,3 +89,4 @@
   .btn.is-filling, .btn.is-done, .is-loading, .loaded-in { animation: none !important; }
   .btn:active, .btn-line:active, .btn-small:active, .chip:active, .tape-chip:active, .map-mode:active, .seg button:active, .repeat:active, button.book-card:active, button.big:active { transform: translateY(2px); }
   .tab[aria-current="page"] svg { transform: none; }
+}
