@@ -42,7 +42,10 @@ SEED = """() => {
 }"""
 
 with sync_playwright() as p:
-    browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
+    # No 3D here, so these checks cover the flat drawing (what phones without
+    # WebGL2 get, and what shows while the 3D figure loads). The 3D figure has
+    # its own checks near the end, in a browser that can draw it.
+    browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--disable-3d-apis'])
 
     # ---------- every page fits, at three sizes ----------
     for label, w, h in [('phone', 390, 844), ('small', 360, 640), ('desktop', 1280, 800)]:
@@ -744,7 +747,7 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(BASE); page.wait_for_selector('.page')
         page.evaluate("navigator.serviceWorker.ready"); page.wait_for_timeout(5000)
-        saved_n = page.evaluate("caches.open('composition-v3').then(c => c.keys()).then(k => k.length)")
+        saved_n = page.evaluate("caches.open('composition-v4').then(c => c.keys()).then(k => k.length)")
         check('the offline copy saves the app after one visit', saved_n > 40, str(saved_n))
         ctx.set_offline(True)
         page.reload(); page.wait_for_selector('.page', timeout=8000)
@@ -1198,6 +1201,61 @@ with sync_playwright() as p:
     check('more: no version line at the bottom', page.locator('.version').count() == 1 and 'Step 6' not in page.inner_text('.page'))
     check('meet day: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
+
+    # ---------- the live 3D figure on the Map tab ----------
+    gl = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    ctx, page, errors = open_app(gl)
+    loads = []
+    page.on('request', lambda r: loads.append(r.url) if 'model/figure' in r.url else None)
+    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    tab(page, 'map')
+    try:
+        page.wait_for_selector('.map-stage.is-3d', timeout=120000); ok3d = True
+    except Exception:
+        ok3d = False
+    check('3D: the figure loads on the Map tab', ok3d)
+    if ok3d:
+        page.wait_for_timeout(500)
+        check('3D: the flat drawing steps aside, the hint says how to spin', page.locator('.map-fig').evaluate("e => getComputedStyle(e).visibility") == 'hidden' and 'spin' in page.inner_text('.map-hint'))
+        st = page.locator('.map-stage').bounding_box()
+        page.mouse.click(st['x'] + st['width'] / 2 - 25, st['y'] + st['height'] * 0.27); page.wait_for_timeout(700)
+        check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
+        check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
+        page.click('.map-flex'); page.wait_for_timeout(300)
+        check('3D: Flex it starts a move', page.evaluate("document.querySelector('.map-pose-btn') !== null"))
+        page.click('.map-pose-btn'); page.wait_for_timeout(500)
+        rows = page.locator('.map-pose').all_inner_texts()
+        check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))
+        page.click('.map-pose:has-text("Back double biceps")'); page.wait_for_timeout(1600)
+        check('3D: picking a pose closes the list and turns the figure to the judges', page.locator('.map-poses').count() == 0 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
+        page.click('.map-pose-btn'); page.wait_for_timeout(400)
+        check('3D: the pose list marks the pose being held', page.locator('.map-pose[aria-current="true"]').inner_text() == 'Back double biceps')
+        page.mouse.click(st['x'] + 10, st['y'] + st['height'] - 10); page.wait_for_timeout(400)
+        check('3D: tapping outside the list closes it', page.locator('.map-poses').count() == 0)
+        page.click('.map-turn'); page.wait_for_timeout(1000)
+        check('3D: Turn around spins it to the front', page.inner_text('.map-heading') == 'Front')
+        cx, cy = st['x'] + st['width'] / 2, st['y'] + st['height'] * 0.6
+        page.mouse.move(cx + 80, cy); page.mouse.down(); page.mouse.move(cx - 120, cy, steps=12); page.mouse.up(); page.wait_for_timeout(300)
+        check('3D: dragging spins it', page.inner_text('.map-heading') in ('Front', 'Back'))
+        page.click('.map-mode >> nth=1'); page.wait_for_timeout(300)
+        check('3D: This week still works with the 3D figure', page.locator('.map-stage.is-week').count() == 1)
+        page.click('.map-list-btn'); page.wait_for_timeout(300)
+        check('3D: the list hides the figure', page.locator('.map-3d').evaluate("e => getComputedStyle(e).visibility") == 'hidden')
+        page.click('.map-list-btn'); tab(page, 'today'); tab(page, 'map'); page.wait_for_timeout(500)
+        check('3D: coming back finds it at once, without loading the model again', page.locator('.map-stage.is-3d').count() == 1 and len([u for u in loads if u.endswith(('.bin', 'figure-0.txt'))]) == 1, str(loads))
+    check('3D: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+    ctx, page, errors = open_app(gl, reduced_motion='reduce')
+    tab(page, 'map')
+    try:
+        page.wait_for_selector('.map-stage.is-3d', timeout=120000)
+        page.click('.map-pose-btn'); page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(150)
+        check('3D, reduced motion: a pose is struck at once', page.evaluate("document.querySelector('.map-pose') === null"))
+    except Exception as e:
+        check('3D, reduced motion: a pose is struck at once', False, str(e)[:120])
+    check('3D, reduced motion: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+    gl.close()
 
     # ---------- reduced motion and keyboard ----------
     ctx, page, errors = open_app(browser, reduced_motion='reduce')

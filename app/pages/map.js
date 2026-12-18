@@ -5,12 +5,17 @@
 // "Turn around" (or a swipe sideways) shows the other side; "List" shows
 // every muscle as a list instead. "This week" shades each muscle by how many
 // sets it got this week, in four steps, with a legend.
+//
+// On phones that can draw it (nearly all), the flat drawing gives way to the
+// live 3D figure once it loads (app/figure/map3d.js): spin it, tap a muscle
+// from any angle, pick a pose, and Flex it from a muscle's card.
 
 import { h, count } from '../ui.js';
 import { GROUPS, PARTS, partById, groupById, partsFor, training, heatStep } from '../muscles.js';
 import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
+import { growFrom } from '../feel.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const shows = (part, view) => part.view === 'both' || part.view === view;
@@ -26,6 +31,9 @@ export function render(el, ctx) {
   const figures = {};
   let card = null;
   let gone = false;
+  let f3 = null;      // the 3D figure's controls, once it is here
+  let three = null;   // and its module (poses, flex moves)
+  let lift3 = 0;      // how far the 3D picture is slid up for the card
 
   // Worked out once for this visit: sets per part, and the lifts per part.
   const data = store.get();
@@ -50,6 +58,7 @@ export function render(el, ctx) {
   const heading = h('h1', { class: 'heading map-heading' });
   const turnButton = h('button', { class: 'btn btn-line btn-small map-turn', type: 'button', 'data-sound': 'none', onClick: () => turn() },
     h('span', { 'aria-hidden': 'true' }, '↻ '), w.turn);
+  const poseButton = h('button', { class: 'btn btn-line btn-small map-pose-btn', type: 'button', hidden: true, 'aria-haspopup': 'dialog', onClick: () => openPoses() }, w.pose);
   const listButton = h('button', { class: 'btn btn-line btn-small map-list-btn', type: 'button', 'aria-pressed': 'false', onClick: () => showList(!state.list) });
 
   // ----- the figure -----
@@ -79,10 +88,11 @@ export function render(el, ctx) {
     state.week = on;
     for (const b of modes.children) b.setAttribute('aria-pressed', String((b === modes.children[1]) === on));
     for (const f of Object.values(figures)) f.heat(on ? steps : null);
+    if (f3) f3.heat(on ? heatColors() : null);
     stage.classList.toggle('is-week', on);
     // the legend stands in for the hint; with nothing logged, the hint says so
     stage.classList.toggle('has-legend', on && trainedAny);
-    hint.textContent = on && !trainedAny ? w.weekEmpty : w.hint;
+    hint.textContent = on && !trainedAny ? w.weekEmpty : f3 ? w.hint3d : w.hint;
     // in the list, each muscle shows its sets and its shade
     for (const b of listEl.querySelectorAll('.map-part')) {
       const step = on ? steps.get(b.dataset.part) : 0;
@@ -96,12 +106,14 @@ export function render(el, ctx) {
   function drawHeader() {
     heading.textContent = state.list ? w.listTitle : state.view === 'front' ? w.front : w.back;
     turnButton.hidden = state.list;
+    poseButton.hidden = state.list || !f3;
     listButton.textContent = state.list ? w.figure : w.listShort;
     listButton.setAttribute('aria-label', state.list ? w.figure : w.list);
     listButton.setAttribute('aria-pressed', String(state.list));
   }
 
-  function showView(view) {
+  function showView(view, { spin = true } = {}) {
+    if (f3 && spin) f3.showSide(view);
     state.view = view;
     for (const [v, f] of Object.entries(figures)) f.el.classList.toggle('is-shown', v === view);
     drawHeader();
@@ -138,6 +150,7 @@ export function render(el, ctx) {
   }
 
   function place() {
+    if (f3) { zoomOut.hidden = state.list || !f3.zoomed(); return; }
     fig.style.transform = `translate(${zoom.x}px, ${zoom.y + lift}px) scale(${zoom.s})`;
     zoomOut.hidden = state.list || zoom.s <= 1.01;
     stage.classList.toggle('is-zoomed', zoom.s > 1.01);
@@ -145,6 +158,7 @@ export function render(el, ctx) {
 
   // Zoom so that the stage point (px, py) stays put.
   function zoomTo(s, px, py) {
+    if (f3) { f3.zoomOut(); zoomOut.hidden = true; return; }
     const r = stageSize();
     if (px === undefined) { px = r.width / 2; py = r.height / 2; }
     const next = Math.min(Math.max(s, 1), MAX_ZOOM);
@@ -159,6 +173,7 @@ export function render(el, ctx) {
   // Slide the figure so the picked muscle sits in the space above the card.
   function pan() {
     stage.style.setProperty('--dock-h', `${card ? dock.offsetHeight : 0}px`);
+    if (f3) return pan3d();
     const f = figures[state.view];
     if (!f || !state.part || !card || state.list) {
       if (lift) { lift = 0; place(); }
@@ -190,6 +205,25 @@ export function render(el, ctx) {
     place();
   }
 
+  // The same for the 3D figure: find the muscle in the picture and slide the picture.
+  function pan3d() {
+    if (!state.part || !card || state.list) { if (lift3) { lift3 = 0; f3.lift(0); } return; }
+    const r = f3.partRect(state.part);
+    if (!r) return;
+    const top = r.top - lift3, bottom = r.bottom - lift3;
+    const open = stage.clientHeight - dock.offsetHeight;
+    let dy = 0;
+    if (bottom > open - 12 || top < 8) dy = Math.max(open / 2 - (top + bottom) / 2, 12 - top);
+    lift3 = Math.round(dy);
+    f3.lift(lift3);
+  }
+
+  // This week's shades as colors, for the 3D figure.
+  function heatColors() {
+    const cs = getComputedStyle(document.documentElement);
+    return new Map([...steps].filter(([, s]) => s).map(([id, s]) => [id, cs.getPropertyValue(`--heat-${s}`).trim()]));
+  }
+
   // ----- the card -----
   function drawTabs(part) {
     const parts = PARTS.filter(p => p.group === part.group);
@@ -207,13 +241,15 @@ export function render(el, ctx) {
   // The muscle turns red at once; the card is built a frame later, so the
   // red shows the moment your finger lifts.
   let pending = 0;
-  function openCard(partId, { flipped = false, quiet = false, now = false } = {}) {
+  function openCard(partId, { flipped = false, quiet = false, now = false, tapped = false } = {}) {
     const part = partById.get(partId);
     if (!part) return;
-    if (!state.list && !shows(part, state.view)) showView(part.view);
+    // tapped on the 3D figure: it is in sight already, wherever the figure faces
+    if (!state.list && !tapped && !shows(part, state.view)) showView(part.view);
     state.part = partId;
     state.flipped = flipped;
     for (const f of Object.values(figures)) f.pick(partId);
+    if (f3) f3.select(partId);
     if (!quiet) sound.play('deal');
     for (const b of listEl.querySelectorAll('.map-part')) b.setAttribute('aria-pressed', String(b.dataset.part === partId));
     save();
@@ -243,7 +279,13 @@ export function render(el, ctx) {
     });
     if (flipped) card.flip(true, true);
     drawTabs(part);
-    dock.replaceChildren(tabs, card.el);
+    // Flex it: the figure does a small move that works this muscle
+    const group = three && three.groupOf(partId);
+    const flexIt = f3 && group && three.FLEX_MOVES[group] && h('button', {
+      class: 'btn btn-small map-flex', type: 'button', 'data-sound': 'none',
+      onClick(e) { e.stopPropagation(); if (f3.flex(group)) sound.play('flick'); },
+    }, w.flexIt);
+    dock.replaceChildren(h('div', { class: 'map-cardbar' }, tabs, flexIt || null), card.el);
     dock.classList.add('is-open');
     card.layout();
     hint.hidden = true;
@@ -258,6 +300,7 @@ export function render(el, ctx) {
     state.flipped = false;
     card = null;
     for (const f of Object.values(figures)) f.pick('');
+    if (f3) { f3.select(''); lift3 = 0; f3.lift(0); }
     dock.classList.remove('is-open');
     hint.hidden = state.list;
     for (const b of listEl.querySelectorAll('.map-part')) b.setAttribute('aria-pressed', 'false');
@@ -269,6 +312,7 @@ export function render(el, ctx) {
 
   // ----- turning around -----
   function turn() {
+    if (f3) { sound.play('flick'); f3.turnAround(); return; }
     if (!figures.front || !figures.back) return;
     const next = state.view === 'front' ? 'back' : 'front';
     sound.play('flick');
@@ -420,7 +464,7 @@ export function render(el, ctx) {
     h('div', { class: 'map-head' },
       h('p', { class: 'kicker map-kicker' }, w.kicker),
       heading,
-      h('div', { class: 'map-buttons' }, turnButton, listButton),
+      h('div', { class: 'map-buttons' }, poseButton, turnButton, listButton),
       h('div', { class: 'map-modes-row' }, modes),
     ),
     stage,
@@ -428,7 +472,63 @@ export function render(el, ctx) {
   drawHeader();
   if (state.list) showList(true);
 
-  const resize = new ResizeObserver(() => { size(); clamp(); place(); if (card) pan(); });
+  const resize = new ResizeObserver(() => { size(); clamp(); place(); if (f3) f3.resize(); if (card) pan(); });
+
+  // ----- the poses (3D only) -----
+  function openPoses() {
+    const current = f3.current();
+    const row = (id, name) => h('button', {
+      class: 'map-pose', type: 'button', 'aria-current': String(current === id),
+      onClick() {
+        close();
+        sound.play('flick');
+        if (id) f3.pose(id); else f3.relax();
+      },
+    }, name);
+    const sets = [...new Set(three.POSES.map(p => p.set))];
+    const sheet = h('div', { class: 'map-poses', role: 'dialog', 'aria-label': w.poseTitle },
+      h('p', { class: 'label' }, w.poseTitle),
+      row('', w.relax),
+      ...sets.flatMap(set => [h('p', { class: 'label map-pose-set' }, w.poseSets[set] || set),
+        ...three.POSES.filter(p => p.set === set).map(p => row(p.id, w.poses[p.id] || p.name))]));
+    const scrim = h('div', { class: 'map-poses-scrim', onClick: () => close() }, sheet);
+    const close = async () => { removeEventListener('hashchange', close); await shrink(); scrim.remove(); };
+    sheet.addEventListener('click', e => e.stopPropagation());
+    addEventListener('hashchange', close);
+    stage.append(scrim);
+    const shrink = growFrom(poseButton, sheet);
+    sheet.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+  }
+
+  // ----- the 3D figure: loaded after the flat drawing, which stands in until then -----
+  async function start3d() {
+    const mod = await import('../figure/map3d.js');
+    if (gone || !mod.canDraw()) return;
+    if (!state.part) hint.textContent = w.loading3d;
+    const c = await mod.attach(stage, {
+      tap(partId) {
+        if (partId) { if (partId !== state.part) openCard(partId, { tapped: true }); }
+        else if (state.part) closeCard();
+      },
+      spun(side) { if (side !== state.view) { state.view = side; drawHeader(); save(); } },
+      turned(side) { state.view = side; drawHeader(); save(); if (card) pan(); },
+      zoomed(on) { zoomOut.hidden = !on; },
+    });
+    if (gone) return;
+    if (!c) { hint.textContent = w.hint; return; }
+    f3 = c;
+    three = mod;
+    stage.classList.add('is-3d');
+    zoom.s = 1; zoom.x = 0; zoom.y = 0; lift = 0;
+    hint.textContent = w.hint3d;
+    f3.showSide(state.view);
+    f3.select(state.part);
+    showWeek(state.week);
+    drawHeader();
+    place();
+    if (state.part && card) { dealCard(partById.get(state.part), card.isFlipped()); }
+  }
+
 
   Promise.all([loadFigure('front'), loadFigure('back')]).then(([front, back]) => {
     if (gone) return;
@@ -451,12 +551,13 @@ export function render(el, ctx) {
       spare.remove();
     }, 250);
     resize.observe(stage);
+    start3d();
   }).catch(() => {
     if (!gone) hint.textContent = w.loadFailed;
   });
 
   return {
-    cleanUp() { gone = true; resize.disconnect(); },
-    onAttached() { size(); if (card) requestAnimationFrame(() => { card.layout(); pan(); }); },
+    cleanUp() { gone = true; resize.disconnect(); if (f3) f3.stop(); },
+    onAttached() { size(); if (f3) f3.resize(); if (card) requestAnimationFrame(() => { card.layout(); pan(); }); },
   };
 }

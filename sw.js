@@ -7,7 +7,12 @@
 // The page tells this worker which files it loaded on the very first visit
 // (app/offline.js), so everything is saved after one launch.
 
-const CACHE = 'composition-v3';
+const CACHE = 'composition-v4';
+
+// Big files that never change under the same name (the 3D model and three.js):
+// once saved they are served from the phone with no fresh copy fetched in the
+// background. A new model means a new CACHE name above.
+const KEEP = /\/(model\/|app\/figure\/three\.)/;
 
 // Every drawing, saved up front so pages not opened yet still have their
 // art offline. A check in the tests fails if a file in art/ is missing here.
@@ -116,6 +121,7 @@ self.addEventListener('fetch', event => {
     // Opening the app at any address inside it serves the app's page.
     const key = request.mode === 'navigate' ? './index.html' : request;
     const saved = await caches.match(key, { ignoreSearch: request.mode === 'navigate' });
+    if (saved && KEEP.test(url.pathname)) return saved;
     const fresh = fetch(request).then(async response => {
       await keep(key, response.clone());
       return response;
