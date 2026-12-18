@@ -5,6 +5,7 @@ import { h, put, pageHead } from '../ui.js';
 import { clock } from '../rest.js';
 import { STICKERS, hasSticker } from '../awards.js';
 import { spreadsheetText, download } from '../export.js';
+import { doneButton } from '../feel.js';
 
 export function render(el, ctx) {
   const { words, store, sound, toast } = ctx;
@@ -111,6 +112,7 @@ export function render(el, ctx) {
     type: 'button',
     onClick() {
       download(`composition-backup-${today()}.json`, store.exportText(), 'application/json');
+      doneButton(fileBtn, w.savedFile);
       toast(words.toasts.backupSaved);
     },
   }, w.backupFileButton);
@@ -119,6 +121,7 @@ export function render(el, ctx) {
     type: 'button',
     onClick() {
       download(`composition-${today()}.csv`, spreadsheetText(store.get(), w.sheet), 'text/csv');
+      doneButton(sheetBtn, w.savedFile);
       toast(words.toasts.sheetSaved);
     },
   }, w.sheetButton);

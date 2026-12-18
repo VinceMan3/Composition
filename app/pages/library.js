@@ -1,7 +1,7 @@
 // The lift library: every lift, the ones you have logged first. Tap one to
 // see its whole story.
 
-import { h, put, count, pageHead } from '../ui.js';
+import { h, put, count, icon, pageHead } from '../ui.js';
 import * as log from '../log.js';
 
 export function render(el, ctx) {
@@ -53,6 +53,9 @@ export function render(el, ctx) {
     onInput() { query = search.value; draw(); },
   });
 
+  // The find box starts as a magnifying glass and opens when tapped.
+  const find = h('label', { class: 'find' }, icon('M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM15.3 15.3 20 20'), search);
+
   put(el,
     h('div', { class: 'head-block', style: 'padding-right:0;min-height:0;gap:8px' },
       h('p', { class: 'kicker' }, w.kicker),
@@ -60,7 +63,7 @@ export function render(el, ctx) {
       h('p', { class: 'hand' }, w.note),
       h('a', { class: 'btn btn-line btn-small', href: '#notebook', style: 'align-self:flex-start' }, `← ${w.back}`),
     ),
-    search,
+    find,
     listEl,
   );
   draw();

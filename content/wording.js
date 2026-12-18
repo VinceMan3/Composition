@@ -460,6 +460,7 @@ export const WORDS = {
     backupNote: 'Everything is saved on this device. A backup is a copy you can keep somewhere else.',
     backupButton: 'Make a backup',
     copyButton: 'Copy it',
+    savedFile: 'Saved',
     backupFileButton: 'Save it as a file',
     sheetLabel: 'Spreadsheet',
     sheetNote: 'Every set, cardio entry, weigh-in and measurement in one file that opens in Excel, Numbers or Google Sheets. It can\'t be restored; a backup is for that.',

@@ -10,6 +10,7 @@ import { collect } from './awards.js';
 import { startOffline } from './offline.js';
 import { toast, shortDate } from './ui.js';
 import { startRouter } from './router.js';
+import { startFeel, tabMarker } from './feel.js';
 import * as cover from './pages/cover.js';
 import * as map from './pages/map.js';
 import * as today from './pages/today.js';
@@ -36,6 +37,9 @@ document.getElementById('strip-note').textContent = shortDate();
 for (const tab of document.querySelectorAll('.tab')) {
   tab.querySelector('[data-tab-label]').textContent = WORDS.tabs[tab.dataset.tab];
 }
+
+startFeel();
+const marker = tabMarker(document.querySelector('.tabs'));
 
 sound.setMuted(!store.get().settings.sound);
 // The look: the page colors, and the phone's own bar to match.
@@ -84,6 +88,7 @@ const router = startRouter({
       if (tab.dataset.tab === tabName) tab.setAttribute('aria-current', 'page');
       else tab.removeAttribute('aria-current');
     }
+    marker.show(name === 'cover' ? '' : tabName);
   },
   onFlip(forward, quick) { sound.play(quick ? 'flick' : 'flip'); },
 });
