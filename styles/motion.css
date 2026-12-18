@@ -182,4 +182,3 @@
   .is-bumped, .stamp.is-stamping, .toast:not([hidden]), .rest.is-over, .sticker.is-wiggling, .sticker.is-slapped { animation: none; }
   .btn, .tab svg, .stepper button { transition: none; }
 }
-}
