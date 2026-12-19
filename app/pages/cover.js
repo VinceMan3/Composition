@@ -176,17 +176,21 @@ export function render(el, ctx) {
 
   put(el, label, verseCard, gapEl, cardEl, layer);
 
-  const onResize = () => arrange();
-  window.addEventListener('resize', onResize);
+  // The cover is a little smaller than the pages inside, and only settles at its
+  // own size once it is open, so the stickers are set out again when it changes.
+  const sizes = new ResizeObserver(() => arrange());
+  sizes.observe(layer);
   let slap = 0;
   return {
     onAttached() {
       arrange();
-      // Art that had not loaded yet has no height; arrange again when it does.
+      // Art that has not loaded yet has no height, and the verse is a different
+      // height until its lettering arrives; arrange again when they do.
       for (const { node } of shown) {
         const img = node.querySelector('img');
-        if (!img.complete) img.addEventListener('load', arrange, { once: true });
+        if (!img.naturalWidth) img.addEventListener('load', arrange, { once: true });
       }
+      if (document.fonts) document.fonts.ready.then(arrange);
       // A sticker earned since the cover was last open gets slapped on.
       const news = shown.filter(s => fresh.includes(s.def.id));
       if (news.length) {
@@ -201,7 +205,7 @@ export function render(el, ctx) {
       }
     },
     cleanUp() {
-      window.removeEventListener('resize', onResize);
+      sizes.disconnect();
       clearTimeout(slap);
     },
   };
