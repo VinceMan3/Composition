@@ -1,0 +1,92 @@
+/* How things feel under the thumb: presses that spring back, switches whose
+   highlight slides, the tab highlighter, buttons that fill and check, stickers
+   that lean, find boxes that open. Loaded last so it wins over the older
+   press styles. The spring itself (--spring) is set in motion.css; the moves
+   that need script are in app/feel.js. */
+
+/* Presses: things give under the thumb at once and spring back when let go. */
+.btn, .stepper button, .repeat, .check, button.book-card, button.week-day, button.big, .cal-arrow, .chip, .tape-chip, .map-mode, .seg button {
+  transition: transform var(--spring-time) var(--spring), box-shadow .2s ease-out, background-color .2s, border-color .2s, color .2s;
+}
+.btn:active, .stepper button:active, .repeat:active, .check:active, button.book-card:active, button.week-day:active, button.big:active, .cal-arrow:active, .chip:active, .tape-chip:active, .map-mode:active, .seg button:active {
+  transition-duration: var(--press-time), var(--press-time), .2s, .2s, .2s;
+  transition-timing-function: ease-out;
+}
+/* big buttons squish a little and lean toward the thumb (app/feel.js sets the lean) */
+.btn { transform: translate(var(--lean-x, 0px), var(--lean-y, 0px)); }
+.btn:active { transform: translate(var(--lean-x, 0px), calc(var(--lean-y, 0px) + 2px)) scale(.965, .94); }
+.btn-line:active { transform: translate(calc(var(--lean-x, 0px) + 2px), calc(var(--lean-y, 0px) + 2px)) scale(.97); }
+.btn-small:active { transform: translateY(2px) scale(.95); }
+.chip:active, .tape-chip:active, .map-mode:active, .seg button:active { transform: scale(.92); }
+.repeat:active, button.book-card:active, button.big:active { transform: translateY(2px) scale(.98); }
+
+/* The highlight sliding between a switch's choices (app/feel.js). While it
+   travels, the chosen button shows no fill of its own. */
+.glide-pill { position: absolute; z-index: 0; box-sizing: border-box; pointer-events: none; transform-origin: 50% 50%; }
+.is-gliding > :not(.glide-pill) { position: relative; z-index: 1; transition-property: transform !important; }
+.is-gliding-measure > * { transition: none !important; }
+.is-gliding > .is-left { background: transparent !important; }
+.is-gliding > [aria-pressed="true"] { background: transparent !important; border-color: transparent !important; box-shadow: none !important; }
+
+/* The tabs: a highlighter swipe slides to the one you tapped. */
+.tab-mark {
+  position: absolute;
+  z-index: 0;
+  left: 0;
+  top: 7px;
+  bottom: 8px;
+  width: 20%;
+  pointer-events: none;
+  transform: translateX(calc(var(--tab, 0) * 100%));
+  transition: transform var(--spring-time) var(--spring);
+}
+.tab-mark::before {
+  content: "";
+  position: absolute;
+  inset: 0 12%;
+  border-radius: 12px 16px 10px 15px / 10px 13px 11px 14px;
+  background: var(--tab-mark);
+}
+.tab-mark.is-off { opacity: 0; }
+.tabs { overflow-x: clip; }
+.tabs .tab { position: relative; z-index: 1; }
+.tab svg { transition: transform var(--spring-time) var(--spring); }
+.tab:active svg { transition-duration: var(--press-time); }
+.tab[aria-current="page"] svg { transform: translateY(-1px) scale(1.08); }
+
+/* A button that saved something: pencil fills it left to right, then a check. */
+.btn.is-filling, .btn.is-done { background-image: linear-gradient(90deg, var(--done-fill) 0 0); background-repeat: no-repeat; }
+.btn.is-filling { animation: btn-fill .3s ease-in forwards; }
+.btn.is-done { background-size: 100% 100%; animation: done-pop var(--spring-time) var(--spring); }
+@keyframes btn-fill { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
+@keyframes done-pop { from { transform: scale(.94); } to { transform: scale(1); } }
+
+/* Stickers lean the way they're flung and catch the light (app/feel.js). */
+.sticker-layer .sticker { rotate: var(--lean, 0deg); transition: rotate .5s var(--spring); }
+.sticker-layer .sticker.is-held { transition: rotate .12s ease-out; }
+.sticker-shine { background-size: 240% 100%; background-position: var(--shine, 50%) 0; transition: background-position .5s var(--spring); }
+
+/* Find boxes start as a magnifying glass and stretch open when tapped. */
+.find { position: relative; display: block; width: 100%; transition: width var(--spring-time) var(--spring); }
+.find svg { position: absolute; left: 12px; top: 50%; width: 22px; height: 22px; margin-top: -11px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; pointer-events: none; }
+.find .search { padding-left: 42px; }
+.find:has(.search:placeholder-shown:not(:focus)) { width: 48px; }
+.find .filed-find { margin: 0; }
+.filed-find-box { margin: 0 0 8px; }
+.find:has(.search:placeholder-shown:not(:focus)) .search { padding: 0; color: transparent; cursor: pointer; }
+.find:has(.search:placeholder-shown:not(:focus)) .search::placeholder { color: transparent; }
+
+/* Pictures that take a moment to load: a faint pencil outline until they arrive. */
+.is-loading { background: repeating-linear-gradient(135deg, var(--rule) 0 1px, transparent 1px 7px); animation: loading-breathe 1.2s ease-in-out infinite alternate; }
+@keyframes loading-breathe { from { opacity: .55; } to { opacity: 1; } }
+.loaded-in { animation: ink-in .35s ease-out; }
+@keyframes ink-in { from { opacity: 0; filter: blur(2px); } }
+
+/* Less motion asked for: plain, quick changes. */
+@media (prefers-reduced-motion: reduce) {
+  .btn, .stepper button, .repeat, .check, button.book-card, button.week-day, button.big, .cal-arrow, .chip, .tape-chip, .map-mode, .seg button,
+  .tab-mark, .tab svg, .sticker-layer .sticker, .sticker-shine, .find { transition: none !important; }
+  .btn.is-filling, .btn.is-done, .is-loading, .loaded-in { animation: none !important; }
+  .btn:active, .btn-line:active, .btn-small:active, .chip:active, .tape-chip:active, .map-mode:active, .seg button:active, .repeat:active, button.book-card:active, button.big:active { transform: translateY(2px); }
+  .tab[aria-current="page"] svg { transform: none; }
+}

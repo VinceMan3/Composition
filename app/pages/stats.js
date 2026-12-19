@@ -12,6 +12,7 @@ import { dateKey, daysUntil, niceDate, findCardio, num, tidy } from '../log.js';
 import { BIG_THREE, bests, history, weighins, bodyweight, scores, level, monthChange } from '../strength.js';
 import { unitOf, fromLb, toLbFrom, show } from '../units.js';
 import { addPhoto, listPhotos, photoUrl, removePhoto } from '../photos.js';
+import { growFrom, inkIn } from '../feel.js';
 import { MEASURES, lengthUnit, fromIn, toInFrom, showLength, measured, latestOf, addMeasure } from '../measures.js';
 
 export function render(el, ctx) {
@@ -246,14 +247,14 @@ export function render(el, ctx) {
     if (!list.length) { shelf.replaceChildren(h('p', { class: 'hand' }, w.photosNone)); return; }
     const tiles = await Promise.all([...list].reverse().map(async p => {
       const src = keepUrl(await photoUrl(p.id));
-      return h('button', { class: 'photo-tile', type: 'button', 'data-id': p.id, 'aria-label': `${w.photosOpen} ${niceDate(p.date)}`, onClick: () => view(p, list) },
-        h('img', { src, alt: '', loading: 'lazy' }),
+      return h('button', { class: 'photo-tile', type: 'button', 'data-id': p.id, 'aria-label': `${w.photosOpen} ${niceDate(p.date)}`, onClick: e => view(p, list, e.currentTarget) },
+        inkIn(h('img', { src, alt: '', loading: 'lazy' }), null),
         h('span', { class: 'photo-date' }, niceDate(p.date)));
     }));
     shelf.replaceChildren(...tiles);
   }
   // One photo, big, with the first one beside it if asked.
-  async function view(p, list) {
+  async function view(p, list, tile) {
     const first = list[0];
     const src = keepUrl(await photoUrl(p.id));
     const firstSrc = first && first.id !== p.id ? keepUrl(await photoUrl(first.id)) : '';
@@ -268,7 +269,8 @@ export function render(el, ctx) {
       if (compare) compare.textContent = side ? w.photosAlone : w.photosCompare;
     };
     const compare = firstSrc ? h('button', { class: 'btn btn-line btn-small', type: 'button', onClick() { side = !side; draw(); } }) : null;
-    const close = () => { box.remove(); window.removeEventListener('hashchange', close); };
+    let shrink = () => Promise.resolve();
+    const close = async () => { window.removeEventListener('hashchange', close); await shrink(); box.remove(); };
     window.addEventListener('hashchange', close);
     const box = h('div', { class: 'photo-view', role: 'dialog', 'aria-modal': 'true' },
       pics,
@@ -283,6 +285,7 @@ export function render(el, ctx) {
       ));
     draw();
     document.body.append(box);
+    shrink = growFrom(tile, pics, box);
   }
   drawShelf();
 

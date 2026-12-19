@@ -52,7 +52,7 @@ with sync_playwright() as p:
         def fits(name):
             page.wait_for_timeout(100)
             o = overflow(page)
-            bad = [b for b in o['bad'] if 'chip' not in str(b) and 'sticker' not in str(b) and b != 'IMG']   # chips scroll sideways and stickers may hang off the cover, on purpose
+            bad = [b for b in o['bad'] if 'chip' not in str(b) and 'sticker' not in str(b) and b != 'IMG' and 'tab-mark' not in str(b)]   # chips scroll sideways, stickers may hang off the cover, and the tab highlighter springs a hair past the end, on purpose (the tab bar clips it)
             check(f'{label}: {name} fits the width', not bad and not o['hscroll'] and not o['doc'], json.dumps(o) if (bad or o['hscroll'] or o['doc']) else '')
             page.screenshot(path=f'{OUT}/{label}-{name}.png')
         fits('cover')
@@ -336,6 +336,7 @@ with sync_playwright() as p:
     g = page.locator('.sticker[aria-label="Hanging Gloves sticker"]'); b0 = g.bounding_box()
     page.mouse.move(b0['x'] + b0['width'] / 2, b0['y'] + b0['height'] / 2); page.mouse.down()
     page.mouse.move(b0['x'] + b0['width'] / 2 + 120, b0['y'] + b0['height'] / 2 + 90, steps=8); page.mouse.up()
+    page.wait_for_timeout(650)   # it settles back from its lean
     b1 = g.bounding_box(); pos = saved(page)['stickers'].get('gloves')
     check('a sticker can be dragged', abs(b1['x'] - b0['x'] - 120) < 6 and abs(b1['y'] - b0['y'] - 90) < 6 and pos is not None, str(pos))
     page.reload(); page.wait_for_selector('.sticker-layer .sticker'); page.wait_for_timeout(200)
@@ -1201,7 +1202,44 @@ with sync_playwright() as p:
     # ---------- reduced motion and keyboard ----------
     ctx, page, errors = open_app(browser, reduced_motion='reduce')
     tab(page, 'today'); check('reduced motion: no flip, page still changes', page.locator('.sheet').count() == 0)
+    tab(page, 'more'); page.locator('.page button[aria-pressed="false"]').first.click(); page.wait_for_timeout(30)
+    check('reduced motion: a switch changes with no sliding highlight', page.locator('.glide-pill').count() == 0)
     tab(page, 'cover'); check('reduced motion: no console errors', not errors)
+    ctx.close()
+
+    # ---------- the feel: switches, tabs, buttons, find boxes, stickers ----------
+    ctx, page, errors = open_app(browser)
+    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    tab(page, 'more')
+    sw = page.locator('.page button[aria-pressed="false"]').first
+    sw.click(); page.wait_for_timeout(60)
+    check('feel: a switch highlight slides to the new choice', page.locator('.glide-pill').count() == 1)
+    page.wait_for_timeout(600)
+    check('feel: the slide cleans up after itself', page.locator('.glide-pill').count() == 0 and page.locator('.is-gliding').count() == 0)
+    mark = lambda: page.evaluate("getComputedStyle(document.querySelector('.tab-mark')).getPropertyValue('--tab').trim()")
+    check('feel: the tab highlighter sits under the open tab', mark() == '4' and page.locator('.tab-mark.is-off').count() == 0, mark())
+    tab(page, 'today'); page.wait_for_timeout(500)
+    check('feel: and slides when another tab opens', mark() == '1', mark())
+    tab(page, 'cover'); page.wait_for_timeout(400)
+    check('feel: the highlighter hides on the cover', page.locator('.tab-mark.is-off').count() == 1)
+    tab(page, 'more')
+    found = page.locator('button', has_text='Save it as a file')
+    if found.count():
+        btn = found.element_handle()      # its words change, so hold on to the button itself
+        btn.click(); page.wait_for_timeout(400)
+        check('feel: a button that saved shows a check, then goes back', '✓' in btn.inner_text())
+        page.wait_for_timeout(1700)
+        check('feel: and goes back to itself', '✓' not in btn.inner_text())
+    else:
+        check('feel: backup file button found', False)
+    tab(page, 'notebook')
+    wid = lambda: page.locator('.filed-find-box').bounding_box()['width']
+    check('feel: an empty find box is just a magnifying glass', wid() < 60, str(wid()))
+    page.click('.filed-find-box'); page.wait_for_timeout(600)
+    check('feel: tapping it opens it, ready to type', wid() > 250 and page.evaluate("document.activeElement.classList.contains('filed-find')"), str(wid()))
+    page.keyboard.type('leg'); page.locator('.heading').click(); page.wait_for_timeout(600)
+    check('feel: with words in it, it stays open', wid() > 250)
+    check('feel: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
     ctx, page, errors = open_app(browser, 1280, 800)
     page.evaluate(SEED); page.reload(); page.wait_for_selector('.page')

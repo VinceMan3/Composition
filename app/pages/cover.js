@@ -1,6 +1,7 @@
 // The cover of the notebook: the name plate, today's verse, a small card that
 // takes you to today's page, and the stickers, which you can drag around.
 
+import { tilter } from '../feel.js';
 import { h, put, count, sticker, shortDate } from '../ui.js';
 import { dateKey } from '../log.js';
 import { onCover } from '../awards.js';
@@ -118,6 +119,7 @@ export function render(el, ctx) {
   // Dragging: press, move, let go. A press without a move is a tap.
   function makeMovable({ def, node }) {
     let grip = null;
+    const lean = tilter(node);
     node.addEventListener('pointerdown', e => {
       if (e.button) return;
       node.setPointerCapture(e.pointerId);
@@ -137,6 +139,7 @@ export function render(el, ctx) {
       const y = Math.min(Math.max(grip.top + dy, 0), H - node.offsetHeight * 0.6);
       // Slide it as its own layer while held (no repainting, so phones leave
       // no smears behind); its real position is set once it is let go.
+      lean.move(e.clientX, e.clientY, e.timeStamp);
       grip.x2 = x;
       grip.y2 = y;
       node.style.translate = `${x - grip.left}px ${y - grip.top}px`;
@@ -149,6 +152,7 @@ export function render(el, ctx) {
         node.style.top = `${grip.y2}px`;
       }
       node.style.translate = '';
+      lean.drop();
       grip = null;
       node.classList.remove('is-held');
       const top = Math.max(0, ...Object.values(store.get().stickers).map(s => s.z || 0)) + 1;

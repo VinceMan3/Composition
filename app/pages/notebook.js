@@ -2,7 +2,7 @@
 // month. Tap one to open it. Once there are a few pages, a box at the top
 // finds pages by their name or by a lift on them.
 
-import { h, put, count, art, pageHead, framedSketch } from '../ui.js';
+import { h, put, count, art, icon, pageHead, framedSketch } from '../ui.js';
 import { niceDate, findCardio, findLift } from '../log.js';
 import { weekStrip } from '../week.js';
 
@@ -54,7 +54,7 @@ export function render(el, ctx) {
   }
   draw();
 
-  const find = pages.length > 5 && h('input', {
+  const findBox = pages.length > 5 && h('input', {
     class: 'search filed-find',
     type: 'search',
     placeholder: w.findPlaceholder,
@@ -62,6 +62,8 @@ export function render(el, ctx) {
     value: ctx.state.notebookFind || '',
     onInput(e) { ctx.state.notebookFind = e.target.value; draw(); },
   });
+  // The find box starts as a magnifying glass and opens when tapped.
+  const find = findBox && h('label', { class: 'find filed-find-box' }, icon('M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM15.3 15.3 20 20'), findBox);
 
   put(el,
     framedSketch('sketch-side-triceps.webp', w.figure),
