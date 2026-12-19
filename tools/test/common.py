@@ -1,5 +1,5 @@
 """Step 1 checks. Run: python3 test/run.py [base_url] [out_dir]"""
-import sys, os, json, time
+import sys, os, json, time, tempfile
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8770/index.html'
@@ -7,6 +7,12 @@ OUT = sys.argv[2] if len(sys.argv) > 2 else os.path.join(os.path.dirname(__file_
 os.makedirs(OUT, exist_ok=True)
 TOOLS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 REPO = os.path.dirname(TOOLS)
+# Google Chrome where the cloud keeps it; anywhere else, the Chromium that Playwright installs.
+CHROME = next((c for c in ['/usr/bin/google-chrome'] if os.path.exists(c)), None)
+# The cloud has no graphics card, so it draws the 3D figure in software; Windows uses the real card.
+GL_ARGS = ['--use-angle=d3d11'] if sys.platform == 'win32' else ['--use-angle=swiftshader', '--enable-unsafe-swiftshader']
+# A folder of its own for files the checks save, so two runs at once never mix.
+TMP = tempfile.mkdtemp(prefix='composition-checks-')
 FONTS = os.path.join(TOOLS, 'node_modules/@fontsource')
 FACES = [('Shrikhand', 400, 'shrikhand/files/shrikhand-latin-400-normal.woff2'),
          ('Bowlby One', 400, 'bowlby-one/files/bowlby-one-latin-400-normal.woff2'),

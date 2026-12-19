@@ -34,9 +34,12 @@ css = '\n'.join(open(os.path.join(APP, s)).read() for s in sheets).replace('url(
 body = re.search(r'<body>(.*)</body>', index, re.S).group(1)
 body = re.sub(r'<script type="module"[^>]*></script>', '', body).strip()
 
-js = subprocess.run([os.path.join(HERE, 'node_modules/.bin/esbuild'), os.path.join(APP, 'app/main.js'),
+# On Windows the bundler is an .exe in its own folder.
+win = os.path.join(HERE, 'node_modules/@esbuild/win32-x64/esbuild.exe')
+bundler = win if os.path.exists(win) else os.path.join(HERE, 'node_modules/.bin/esbuild')
+js = subprocess.run([bundler, os.path.join(APP, 'app/main.js'),
                      '--bundle', '--format=iife', '--target=es2020', '--log-level=warning'],
-                    check=True, capture_output=True, text=True).stdout
+                    check=True, capture_output=True, text=True, encoding='utf-8').stdout
 assert '</script' not in js
 
 page = f"""<title>Composition Preview</title>

@@ -1,5 +1,5 @@
 """Checks for steps 1 and 2. Run: python3 test/run.py [base_url] [out_dir]"""
-import sys, os, json, re
+import sys, os, json, re, pathlib
 exec(open(os.path.join(os.path.dirname(__file__), 'common.py')).read())
 KEY = 'composition.app.v1'
 saved = lambda page: json.loads(page.evaluate(f"localStorage.getItem('{KEY}')"))
@@ -61,10 +61,11 @@ with sync_playwright() as p:
     # No 3D here, so these checks cover the flat drawing (what phones without
     # WebGL2 get, and what shows while the 3D figure loads). The 3D figure has
     # its own checks near the end, in a browser that can draw it.
-    browser = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--disable-3d-apis'])
+    browser = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--disable-3d-apis'])
 
     # ---------- every page fits, at three sizes ----------
     for label, w, h in [('phone', 390, 844), ('small', 360, 640), ('desktop', 1280, 800)]:
+        if os.environ.get('ONE_SIZE', label) != label: continue   # check-all.py runs the sizes side by side
         ctx, page, errors = open_app(browser, w, h, device_scale_factor=2 if label != 'desktop' else 1)
         check(f'{label}: fonts loaded', page.evaluate("['Shrikhand','Bowlby One','Archivo Narrow','Special Elite','Handlee'].every(f => document.fonts.check('16px \"'+f+'\"'))"))
         page.evaluate(SEED); page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(200)
@@ -311,10 +312,10 @@ with sync_playwright() as p:
     page.click('text=Make a backup'); backup = page.input_value('textarea[readonly]'); b = json.loads(backup)
     check('backup holds pages and the page in progress', b['app'] == 'composition' and len(b['data']['pages']) == 1 and b['data']['draft']['title'] == 'Chest day')
     with page.expect_download() as dl: page.click('text=Save it as a file')
-    d = dl.value; d.save_as('/tmp/check-backup.json'); fb = json.load(open('/tmp/check-backup.json'))
+    d = dl.value; d.save_as(os.path.join(TMP, 'check-backup.json')); fb = json.load(open(os.path.join(TMP, 'check-backup.json')))
     check('backup: it can be saved as a dated file', d.suggested_filename.startswith('composition-backup-2026-11-13') and fb['app'] == 'composition' and len(fb['data']['pages']) == 1 and toast(page) == 'Backup file saved.', d.suggested_filename)
     with page.expect_download() as dl: page.click('text=Save a spreadsheet')
-    d = dl.value; d.save_as('/tmp/check-sheet.csv'); rows = open('/tmp/check-sheet.csv', newline='').read().split('\r\n')
+    d = dl.value; d.save_as(os.path.join(TMP, 'check-sheet.csv')); rows = open(os.path.join(TMP, 'check-sheet.csv'), newline='').read().split('\r\n')
     check('spreadsheet: a dated CSV with a header row', d.suggested_filename == 'composition-2026-11-13.csv' and rows[0] == 'Date,Page,Kind,Name,Set,Weight,Unit,Reps,RPE,Detail', rows[0])
     lifts = [r for r in rows[1:] if ',Lift,' in r]
     check('spreadsheet: one row for each set written on a filed page', len(lifts) >= 1 and all(r.split(',')[0] for r in lifts), str(rows[:4]))
@@ -327,7 +328,7 @@ with sync_playwright() as p:
     page.click('text=Tap again to replace everything'); page.wait_for_timeout(200)
     check('restore: second tap brings everything back', len(saved(page)['pages']) == 1 and saved(page)['draft']['title'] == 'Chest day' and saved(page)['settings']['restSeconds'] == 135)
     page.evaluate("localStorage.clear()"); page.reload(); page.wait_for_selector('.page'); tab(page, 'more')
-    page.set_input_files('.restore-file', '/tmp/check-backup.json'); page.wait_for_timeout(200)
+    page.set_input_files('.restore-file', os.path.join(TMP, 'check-backup.json')); page.wait_for_timeout(200)
     check('restore: a picked backup file fills the box and arms the button', len(saved(page)['pages']) == 0 and page.locator('text=Tap again to replace everything').count() == 1)
     page.click('text=Tap again to replace everything'); page.wait_for_timeout(200)
     check('restore: the file brings everything back', len(saved(page)['pages']) == 1 and saved(page)['draft']['title'] == 'Chest day')
@@ -756,7 +757,7 @@ with sync_playwright() as p:
     listed = set(_re.findall(r"'\./(art/[^']+)'", sw))
     on_disk = set()
     for root, _, files in os.walk(os.path.join(REPO, 'art')):
-        for f in files: on_disk.add(os.path.relpath(os.path.join(root, f), REPO))
+        for f in files: on_disk.add(os.path.relpath(os.path.join(root, f), REPO).replace(os.sep, '/'))
     check('every drawing is on the offline list', on_disk <= listed, str(sorted(on_disk - listed)))
     if '_local' not in BASE:  # the single-file preview has no offline copy
         ctx = browser.new_context(viewport={'width': 390, 'height': 844})
@@ -880,11 +881,11 @@ with sync_playwright() as p:
           const pick = id => t.get(id);
           return { chest: pick('chest-middle'), delts: pick('front-delts'), calf: pick('soleus'), quad: pick('vastus-lateralis'), abs: pick('abs') };
         })(),
-        dashes: /[\u2014\u2013]/.test(fs.readFileSync(process.argv[1] + '/content/muscles.js', 'utf8')),
+        dashes: /[\u2014\u2013]/.test(fs.readFileSync(new URL(process.argv[1] + '/content/muscles.js'), 'utf8')),
       };
       console.log(JSON.stringify(out));
     '''
-    r = _sp.run(['node', '--input-type=module', '-e', probe, REPO], capture_output=True, text=True)
+    r = _sp.run(['node', '--input-type=module', '-e', probe, pathlib.Path(REPO).as_uri()], capture_output=True, text=True, encoding='utf-8')
     mc = json.loads(r.stdout) if r.returncode == 0 else None
     check('muscle content: the list loads', mc is not None, r.stderr[-300:])
     if mc:
@@ -1146,13 +1147,13 @@ with sync_playwright() as p:
 
     # ---------- progress photos ----------
     from PIL import Image as _Img
-    for i, c in enumerate(['#a33', '#36a']): _Img.new('RGB', (1800, 2400), c).save(f'/tmp/check-photo-{i}.png')
+    for i, c in enumerate(['#a33', '#36a']): _Img.new('RGB', (1800, 2400), c).save(os.path.join(TMP, f'check-photo-{i}.png'))
     ctx, page, errors = open_app(browser)
     go(page, 'stats'); page.wait_for_selector('.photos')
     check('progress photos: a new notebook has none', 'No photos yet.' in page.inner_text('.photos'))
-    page.set_input_files('.photo-pick', '/tmp/check-photo-0.png'); page.wait_for_selector('.photo-tile')
+    page.set_input_files('.photo-pick', os.path.join(TMP, 'check-photo-0.png')); page.wait_for_selector('.photo-tile')
     check('progress photos: a picked picture is kept, with a toast', page.locator('.photo-tile').count() == 1 and toast(page) == 'Photo kept.')
-    page.set_input_files('.photo-pick', '/tmp/check-photo-1.png'); page.wait_for_function("document.querySelectorAll('.photo-tile').length === 2")
+    page.set_input_files('.photo-pick', os.path.join(TMP, 'check-photo-1.png')); page.wait_for_function("document.querySelectorAll('.photo-tile').length === 2")
     page.reload(); page.wait_for_selector('.photo-tile')
     size = page.evaluate("new Promise(r => { const i = new Image(); i.onload = () => r([i.naturalWidth, i.naturalHeight]); i.src = document.querySelector('.photo-tile img').src; })")
     check('progress photos: they stay after a reload, shrunk to 1400 px on the long side', page.locator('.photo-tile').count() == 2 and size == [1050, 1400], str(size))
@@ -1220,7 +1221,7 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---------- the live 3D figure on the Map tab ----------
-    gl = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'])
+    gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
     ctx, page, errors = open_app(gl)
     loads = []
     page.on('request', lambda r: loads.append(r.url) if 'model/figure' in r.url else None)

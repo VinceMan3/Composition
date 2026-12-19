@@ -5,7 +5,9 @@ app itself still needs no build step.
 
 | File | What it does |
 | --- | --- |
-| `test/run.py` | The full set of checks (403 at last count), run in a real browser |
+| `check-all.py` | Runs every check on the app and the preview, many at a time (just under two minutes) |
+| `phone.py` | Shows the app on your phone over the home Wi-Fi |
+| `test/run.py` | The full set of checks (509 at last count), run in a real browser |
 | `test/common.py` | Shared setup for the checks: fonts, error capture, screenshots |
 | `build-preview.py` | Packs the app into one page for a Claude preview, in `tools/preview/` |
 | `serve.sh` | Starts the two local servers the checks use |
@@ -20,7 +22,23 @@ app itself still needs no build step.
     cd tools && npm install && cd ..
     pip install playwright numpy pillow shapely --break-system-packages   # if missing
 
+### On Windows (Vince's laptop)
+
+Set up on Dec 18. Python's packages live in `%USERPROFILE%\.venvs\composition`
+and Node in `%USERPROFILE%\.venvs\node`, both outside the project. `python3`
+does not work on this computer, so call that Python by its full name:
+
+    $env:Path = "$env:USERPROFILE\.venvs\node;$env:Path"
+    & "$env:USERPROFILE\.venvs\composition\Scripts\python.exe" tools/check-all.py
+    & "$env:USERPROFILE\.venvs\composition\Scripts\python.exe" tools/phone.py
+
 ## Running the checks
+
+The quick way, everything at once:
+
+    python3 tools/check-all.py
+
+Or one after another.
 
 From the repository root:
 
