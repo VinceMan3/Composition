@@ -10,6 +10,8 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 3. The plan to finish the app is `notes/roadmap.md`, with his five answers. **Next:** explore mode, a throwaway style sheet of 3 or 4 stills of the figure in the garage gym for him to pick from, then the build. Waiting on his reference images and what goes in the garage scene (asked whether Papa's '36 Ford should be in the background).
 4. Working rules added Dec 18 in `CLAUDE.md` under "Getting the most out of each round": explore and build modes, ask for reference images, checkpoints with stills, a fresh session per phase.
 
+5. **Night of Dec 18, on the Windows laptop:** checks and the phone server set up (PR #24). Explore mode: a style sheet of four stills, waiting on Vince's pick: 1 Bulb light, 2 Comic book, 3 Dim garage, 4 On the stand. They are only on his laptop, in `tools/preview/style-sheet/` (not in git), with the throwaway scripts in `recipe/`. How they were made: the app's own posed model, its gaps closed into one clay skin, a sculpted head and trunks added, rendered in Blender, then an ink pass. His reference pictures: warm bulb-lit garage gyms with maroon benches, and clay bodybuilder sculptures he feels he can touch.
+
 ## Dec 17 evening
 1. PRs #19 (header sketches), #20 (feel pass) and #21 (3D figure in the Map tab) are merged into `main` (Dec 18).
 2. Vince tried them Dec 17 evening: the feel is nice; keep the new moves silent (no new sounds, no buzz). Two bugs fixed: two bodies on the Map tab after turning, and the back double biceps sketch huge and stretched on Today (a stray brace in motion.css). Checks catch both, plus unbalanced braces in any stylesheet.
