@@ -162,6 +162,7 @@
 .page-today .set-tools { display: flex; flex-direction: column; align-items: stretch; gap: 8px; padding: 6px 0 10px calc(var(--num) + 8px); background: none; }
 .set-keys { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .set-keys button {
+  min-width: 0;
   min-height: 44px;
   padding: 0;
   border: 1.5px solid var(--edge-key);
@@ -177,11 +178,12 @@
 .set-keys button:active { transform: translateY(1px); box-shadow: var(--key-down); }
 .page-today .plates { flex: none; letter-spacing: .04em; }
 .page-today .plates:empty { display: none; }
-.set-extras { display: flex; align-items: center; gap: 6px; }
+.set-extras { flex-wrap: wrap; display: flex; align-items: center; gap: 6px; }
 .set-extras .btn { min-height: 40px; margin: 0; padding: 0 10px; letter-spacing: .03em; white-space: nowrap; }
 .rpe-box { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: var(--t-small); font-weight: 700; letter-spacing: .06em; color: var(--ink-soft); }
 .rpe-box input { width: 42px; height: 40px; padding: 0; border: 0; border-bottom: 1.5px solid var(--rule); border-radius: 0; background: none; font-family: var(--f-hand); font-size: var(--t-name); color: var(--pen); text-align: center; }
 .rpe-box input:focus { outline: none; border-bottom-color: var(--pen); }
+@media (max-width: 370px) { .set-extras .btn { padding: 0 6px; letter-spacing: 0; } .rpe-box { gap: 3px; letter-spacing: 0; } .rpe-box input { width: 34px; } }
 .page-today .lift-foot { align-items: center; padding: 8px 0 0; }
 .page-today .lift-foot .lift-remove { margin-left: auto; min-height: 40px; }
 .page-today .day-note { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 4px 0 0; }
@@ -224,6 +226,7 @@
 .b3-total-label { font-size: var(--t-small); }
 .b3-total-n { grid-column: 1; }
 .b3-scores { grid-column: 2; grid-row: 1 / span 2; font-size: var(--t-note); line-height: 1.5; }
+.b3-scores > span { display: block; font-size: var(--t-lead); letter-spacing: .03em; }
 /* ---------- Stats: Body ---------- */
 .heading .total-unit { font-size: .62em; text-shadow: none; }
 .panel.tape { padding: 2px 14px; gap: 0; }
@@ -234,7 +237,7 @@
 .tape-all { display: block; margin: 0 auto; }
 .photos-open { width: 100%; }
 /* ---------- Stats: Calendar, Records ---------- */
-.cal-month { flex: 1; font-size: var(--t-head); }
+.cal-month { flex: 1; font-size: var(--t-name); white-space: nowrap; }
 .cal-year { font-size: .62em; text-shadow: none; }
 .is-calendar { gap: 6px; }
 .cal-count { margin: 0 0 8px; text-align: left; font-size: var(--t-lead); }
@@ -297,3 +300,4 @@ button.filed-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) aut
 .book-starters { margin-top: 8px; }
 .book.is-starters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .is-starters .book-art { width: 70px; height: 70px; }
+@media (max-width: 350px) { .panel.settings { padding: 2px 8px; } .setting .seg button { min-width: 46px; padding: 0 7px; } .setting .label { font-size: var(--t-tiny); letter-spacing: .06em; } }

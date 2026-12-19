@@ -1552,8 +1552,9 @@ with sync_playwright() as p:
         check('3D: picking a pose turns the figure to the judges, and the strip stays for the next one', page.locator('.map-poses').count() == 1 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
         check('3D: the strip marks the pose being held', page.locator('.map-pose[aria-pressed="true"]').all_inner_texts() == ['Back double biceps'])
         box = lambda sel: page.locator(sel).bounding_box()
-        him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()], s = document.querySelector('.map-stage').getBoundingClientRect(); return [Math.min(...rs.map(r => r.left)) + s.left, Math.max(...rs.map(r => r.right)) + s.left]; })()")
-        check('3D: he stands beside the pictures of the poses, not behind them', him[0] >= box('.map-stage')['x'] and him[1] <= box('.map-poses')['x'] + 2, str([him, box('.map-poses')]))
+        if '_local' not in page.url:   # the preview is one packed file, so the figure can't be asked where he is there
+            him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()], s = document.querySelector('.map-stage').getBoundingClientRect(); return [Math.min(...rs.map(r => r.left)) + s.left, Math.max(...rs.map(r => r.right)) + s.left]; })()")
+            check('3D: he stands beside the pictures of the poses, not behind them', him[0] >= box('.map-stage')['x'] and him[1] <= box('.map-poses')['x'] + 2, str([him, box('.map-poses')]))
         check('3D: every picture of a pose is big enough to tap, and off the sheet', page.locator('.map-pose').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)") and page.evaluate("fetch('art/poses.webp').then(r => r.ok)"))
         page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
         check('3D: the strip puts away', page.get_attribute('.map-pose-btn', 'aria-expanded') == 'false')

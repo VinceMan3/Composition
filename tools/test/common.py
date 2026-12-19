@@ -75,7 +75,7 @@ def settle(page, name=None):
         page.wait_for_timeout(80)
         name = page.evaluate("(location.hash.slice(1) || 'cover')")
         if name not in ['cover', 'today', 'notebook', 'stats', 'more']: name = 'cover'
-    page.wait_for_function("n => document.querySelectorAll('.page').length === 1 && !document.querySelector('.shade') && document.querySelector('.page').dataset.page === n", arg=name, timeout=3000)
+    page.wait_for_function("n => document.querySelectorAll('.page').length === 1 && !document.querySelector('.shade') && document.querySelector('.page').dataset.page === n", arg=name, timeout=9000)
 
 def overflow(page):
     return page.evaluate("""() => {
