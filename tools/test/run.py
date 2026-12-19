@@ -41,6 +41,10 @@ SEED = """() => {
   localStorage.setItem('composition.app.v1', JSON.stringify(data));
 }"""
 
+# The working notes Claude reads each session keep Vince's no em dash rule.
+for _doc in ['CLAUDE.md'] + ['notes/' + n for n in sorted(os.listdir(os.path.join(REPO, 'notes')))]:
+    check(_doc + ' has no em dashes', '\u2014' not in open(os.path.join(REPO, _doc), encoding='utf-8').read())
+
 # Back day's corner sketch is not the same picture as the one framed on Stats.
 check('back day has its own sketch, not the Stats one', "Back: 'sketch-back-hand" not in open(os.path.join(REPO, 'content/poses.js')).read())
 
