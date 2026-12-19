@@ -456,9 +456,9 @@ export const WORDS = {
     unitsLabel: 'Units',
     unitsNote: 'For new pages and every total. Old pages keep the unit they were written in.',
     lookLabel: 'Look',
-    lookNote: 'Dim garage is easier on the eyes at night.',
-    lookPaper: 'Paper',
-    lookGarage: 'Dim garage',
+    lookNote: 'Lights down is easier on the eyes at night.',
+    lookPaper: 'Lights up',
+    lookGarage: 'Lights down',
     soundLabel: 'Sound',
     soundNote: 'Pencil, paper, stamp and bell',
     on: 'On',
@@ -507,7 +507,7 @@ export const WORDS = {
     restoreConfirm: 'Tap again to replace everything',
     restorePlaceholder: 'Paste a backup here',
     notSaving: 'This browser is blocking saved data, so changes last only until you close the page.',
-    credits: 'Muscle map made from Z-Anatomy 3D models (CC BY-SA 4.0), reshaped and drawn in graphite for Composition. The muscle map pictures share that license.',
+    credits: 'Muscle map made from Z-Anatomy 3D models (CC BY-SA 4.0), reshaped and sculpted in clay for Composition. The muscle map pictures share that license.',
   },
 
   // Short messages that pop up at the bottom

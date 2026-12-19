@@ -15,7 +15,7 @@
 /* big buttons squish a little and lean toward the thumb (app/feel.js sets the lean) */
 .btn { transform: translate(var(--lean-x, 0px), var(--lean-y, 0px)); }
 .btn:active { transform: translate(var(--lean-x, 0px), calc(var(--lean-y, 0px) + 2px)) scale(.965, .94); }
-.btn-line:active { transform: translate(calc(var(--lean-x, 0px) + 2px), calc(var(--lean-y, 0px) + 2px)) scale(.97); }
+.btn-line:active { transform: translate(var(--lean-x, 0px), calc(var(--lean-y, 0px) + 2px)) scale(.97); }
 .btn-small:active { transform: translateY(2px) scale(.95); }
 .chip:active, .tape-chip:active, .map-mode:active, .seg button:active { transform: scale(.92); }
 .repeat:active, button.book-card:active, button.big:active { transform: translateY(2px) scale(.98); }

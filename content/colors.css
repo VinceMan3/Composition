@@ -15,6 +15,7 @@
   --paper-warm: #F1E3B8;    /* yellowing toward the edges */
   --paper-edge: #E3CD96;    /* the most aged corners */
   --card: #FAF4DE;          /* lighter cards and input boxes */
+  --print: #FDFAF0;         /* the white border of a printed picture */
   --rule: #A9C4D6;          /* ruled lines */
   --margin-line: #D36F68;   /* the red margin line */
 
@@ -35,6 +36,8 @@
   --on-maroon-label: #F0C64E; /* small labels on maroon, like TOTAL */
   --green: #2F5D3A;         /* done, up, selected */
   --green-ink: #2F5D3A;     /* green writing: lift names, gains */
+  --navy-ink: #1D3B52;      /* navy writing: cardio */
+  --purple-ink: #5B3F7A;    /* purple writing: boxing */
   --purple: #5B3F7A;        /* boxing and bag work */
 
   /* Around the notebook */
@@ -42,6 +45,7 @@
   --room: url(../art/garage-up.webp);            /* Papa's garage behind the notebook: lights up */
   --room-wide: url(../art/garage-up-wide.webp);  /* the same room on a wide screen */
   --bulb: rgba(255, 196, 128, .30);              /* the bulb's light on the cover and the page edges */
+  --bulb-page: rgba(255, 252, 238, .34);         /* and on the paper */
   --tape: #EFE2A6;          /* the tape holding the verse card */
   --tomato: #C8452F;        /* red pen: the best day on a chart */
   --on-color: #F6EDCD;      /* text on maroon, green and other solid buttons */
@@ -104,6 +108,7 @@
   --paper-warm: #2C2F34;
   --paper-edge: #222428;
   --card: #3E4147;
+  --print: #D8D2C8;
   --rule: #4F4560;
   --margin-line: #8C2A3A;
 
@@ -125,6 +130,8 @@
   --on-maroon-label: #F4CDD4;
   --green: #3D7553;
   --green-ink: #8CCB9D;
+  --navy-ink: #9DBFDB;
+  --purple-ink: #B79BE6;
   --purple: #8A68C2;
   --tomato: #EF6A5A;
 
@@ -133,6 +140,7 @@
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-wide: url(../art/garage-down-wide.webp);
   --bulb: rgba(214, 176, 190, .12);
+  --bulb-page: rgba(196, 178, 234, .09);
   --tape: #6E6A74;
 
   /* The muscle map */

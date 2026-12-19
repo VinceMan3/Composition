@@ -25,8 +25,8 @@ no longer shown in the app.
 ## The live 3D figure (model/, app/figure/)
 
 The model in `model/figure.bin` is made from the same Z-Anatomy models by the
-scripts in `tools/art/3d/` (reshaped, rigged with a skeleton, the trunk
-wrapped in one soft-tissue surface), so it is shared under CC BY-SA 4.0 too.
+scripts in `tools/art/3d/` (reshaped, rigged with a skeleton) and
+`tools/art/clay/` (sculpted again in clay), so it is shared under CC BY-SA 4.0 too.
 It is drawn in the browser with three.js (https://threejs.org), MIT license,
 Copyright 2010-2026 Three.js Authors (`app/figure/three.*.js`).
 

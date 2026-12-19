@@ -15,14 +15,52 @@
   --side-r: max(13px, env(safe-area-inset-right, 0px));
   --margin-x: 37px;              /* where the red margin line runs */
   /* How much of the garage shows around the notebook. */
-  --room-top: 26px;
+  --room-top: 30px;
   --room-side: 7px;
   --room-bottom: 7px;
   --corner: 11px;                /* the notebook's rounded corners */
-  /* A card lying on the page: a tight contact shadow plus a soft one. */
-  --lift: 0 1px 1px rgba(60, 38, 12, .35), 2px 5px 10px rgba(60, 38, 12, .22);
-  /* The same card with the bold printed offset behind it. */
-  --pop: 4px 4px 0 var(--navy), 7px 12px 18px rgba(18, 32, 46, .3);
+
+  /* The sizes words come in, small to large. */
+  --t-tiny: 11px;                /* captions under a picture */
+  --t-small: 13px;               /* labels, typed notes */
+  --t-note: 14px;
+  --t-body: 16px;                /* reading, and anything you type into */
+  --t-lead: 18px;                /* handwriting */
+  --t-name: 20px;                /* the name of a lift or a page */
+  --t-head: 26px;                /* headings, and the numbers you write */
+  --t-big: 34px;
+  --t-bigger: 40px;
+  --t-huge: 52px;                /* the Big Three */
+  /* And the gaps between things. */
+  --gap-s: 8px;
+  --gap-m: 12px;
+  --gap-l: 18px;
+
+  /* What things are made of. One bulb lights all of it, up and to the left, so
+     edges catch the light on top and shadows fall down and to the right.
+     Nothing has a printed shadow but the headings. */
+  --shade: 60, 38, 12;                     /* the color of every shadow on paper */
+  --shine: rgba(255, 255, 255, .6);        /* the lit top edge of a card or a button */
+  --sheen: rgba(255, 255, 255, .42);       /* light across its face */
+  --edge: rgba(74, 59, 44, .5);            /* the cut edge of card stock */
+  --edge-key: rgba(58, 42, 28, .78);       /* the same on something you press */
+  /* a card lying on the page: a tight contact shadow plus a soft one */
+  --lift: inset 0 1px 0 var(--shine), 0 1px 1px rgba(var(--shade), .35), 2px 5px 10px rgba(var(--shade), .22);
+  /* a thick piece tacked on top: a picture, a plate, the cover's label */
+  --pop: inset 0 1px 0 var(--shine), 0 1px 2px rgba(var(--shade), .5), 3px 6px 8px rgba(var(--shade), .3), 7px 16px 24px rgba(var(--shade), .24);
+  /* a button cut from card stock: thick enough to press */
+  --key: inset 0 1px 0 var(--shine), inset 0 -3px 0 rgba(var(--shade), .13), 0 1px 1px rgba(var(--shade), .42), 1px 3px 5px rgba(var(--shade), .24);
+  --key-down: inset 0 1px 3px rgba(var(--shade), .34), 0 0 1px rgba(var(--shade), .4);
+  /* pressed into the page: switches, boxes to write in */
+  --sunk: inset 1px 2px 4px rgba(var(--shade), .3), inset 0 0 1px rgba(var(--shade), .4), 0 1px 0 var(--shine);
+}
+
+:root[data-look="garage"] {
+  --shade: 0, 0, 0;
+  --shine: rgba(255, 255, 255, .13);
+  --sheen: rgba(255, 255, 255, .06);
+  --edge: rgba(255, 255, 255, .13);
+  --edge-key: rgba(236, 232, 225, .34);
 }
 
 * { box-sizing: border-box; }
@@ -36,7 +74,7 @@ body {
   background: var(--desk);
   color: var(--ink);
   font-family: var(--f-ui);
-  font-size: 16px;
+  font-size: var(--t-body);
   font-weight: 600;
   line-height: 1.35;
   -webkit-text-size-adjust: 100%;
@@ -53,6 +91,13 @@ body::before {
   z-index: -1;
   background: var(--room) 50% 0 / cover no-repeat;
 }
+/* Opening the notebook, you lean in over it: the room slides up a little, so the
+   bulbs hang right above the cover. */
+@media (max-width: 619px) {
+  body::before { inset: 0 0 -60px; transition: transform .5s cubic-bezier(.2, .7, .3, 1); }
+  body:has(.app:not([data-page="cover"]))::before { transform: translateY(-42px); }
+}
+@media (prefers-reduced-motion: reduce) { body::before { transition: none; } }
 @media (min-width: 620px) {
   body::before { background-image: var(--room-wide); background-position: 50% 40%; }
 }
@@ -96,6 +141,7 @@ button { cursor: pointer; }
 }
 /* A narrow phone needs the width for words. */
 @media (max-width: 380px) { :root { --room-side: 4px; } }
+@media (min-height: 780px) { :root { --room-top: 44px; } }
 /* Closed, the notebook sits lower and shows more of the room. */
 @media (min-height: 740px) {
   .app[data-page="cover"] { --room-top: 74px; --room-side: 14px; --room-bottom: 16px; }
@@ -127,7 +173,7 @@ button { cursor: pointer; }
 }
 .wordmark {
   font-family: var(--f-mast);
-  font-size: 26px;
+  font-size: var(--t-head);
   line-height: 1.2;
   color: var(--maroon-ink);
   text-shadow: 2px 2px 0 var(--mustard);
@@ -135,7 +181,7 @@ button { cursor: pointer; }
   transition: opacity .2s;
 }
 .strip-note {
-  font-size: 14px;
+  font-size: var(--t-note);
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
@@ -176,7 +222,6 @@ button { cursor: pointer; }
   background:
     linear-gradient(180deg, rgba(40, 26, 8, .26), rgba(40, 26, 8, .07) 13px, transparent 32px),
     linear-gradient(90deg, rgba(60, 38, 12, .1), transparent 8px, transparent calc(100% - 8px), rgba(60, 38, 12, .13)),
-    radial-gradient(90% 60% at 16% 10%, rgba(255, 252, 238, .3), transparent 70%),
     radial-gradient(130% 100% at 22% 12%, transparent 58%, rgba(70, 44, 14, .12) 100%);
 }
 
@@ -192,10 +237,11 @@ button { cursor: pointer; }
   scrollbar-width: thin;
   scrollbar-color: rgba(74, 59, 44, .28) transparent;
   background:
+    radial-gradient(90% 60% at 16% 10%, var(--bulb-page), transparent 70%),
     linear-gradient(90deg, transparent var(--margin-x), var(--margin-line) var(--margin-x), var(--margin-line) calc(var(--margin-x) + 2px), transparent calc(var(--margin-x) + 2px)),
     url(../art/paper.webp) 0 0 / 420px 420px,
     radial-gradient(130% 80% at 40% 35%, var(--paper) 0%, var(--paper-warm) 60%, var(--paper-edge) 100%);
-  background-blend-mode: multiply, multiply, normal;
+  background-blend-mode: normal, multiply, multiply, normal;
 }
 .page-inner {
   position: relative;
@@ -205,7 +251,7 @@ button { cursor: pointer; }
   padding-right: var(--side-r);
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: var(--gap-l);
   /* ruled lines, printed a little unevenly */
   background: repeating-linear-gradient(180deg, transparent 0 31px, color-mix(in srgb, var(--rule) 62%, transparent) 31px 32.2px) 0 10px;
 }
@@ -219,7 +265,7 @@ button { cursor: pointer; }
 /* ---------- type ---------- */
 .kicker {
   font-family: var(--f-type);
-  font-size: 12px;
+  font-size: var(--t-small);
   font-weight: 400;
   letter-spacing: .14em;
   text-transform: uppercase;
@@ -228,19 +274,19 @@ button { cursor: pointer; }
 .heading {
   font-family: var(--f-head);
   font-weight: 400;
-  font-size: 28px;
+  font-size: var(--t-head);
   line-height: 1.1;
   text-shadow: 2px 2px 0 var(--mustard);
   text-wrap: balance;
 }
 .hand { font-family: var(--f-hand); font-weight: 400; color: var(--pen); }
 .label {
-  font-size: 13px;
+  font-size: var(--t-small);
   font-weight: 700;
   letter-spacing: .12em;
   text-transform: uppercase;
 }
-.quiet { font-size: 14px; color: var(--ink-soft); }
+.quiet { font-size: var(--t-note); color: var(--ink-soft); }
 .warn { color: var(--maroon-ink); font-weight: 700; }
 .up { color: var(--green-ink); }
 .down { color: var(--maroon-ink); }
@@ -257,7 +303,7 @@ button { cursor: pointer; }
   border-radius: 6px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 46%, rgba(0, 0, 0, .12)), var(--maroon);
   color: var(--on-color);
-  font-size: 16px;
+  font-size: var(--t-body);
   font-weight: 700;
   letter-spacing: .1em;
   text-transform: uppercase;
@@ -268,14 +314,14 @@ button { cursor: pointer; }
 }
 .btn:active { transform: translateY(2px); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .28), 0 1px 1px rgba(40, 20, 8, .45); }
 .btn-line {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), var(--card);
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card);
   color: var(--ink);
   text-shadow: none;
-  border: 2.5px solid var(--ink);
-  box-shadow: 2px 2px 0 var(--navy), 3px 5px 8px rgba(40, 26, 8, .22);
+  border: 1.5px solid var(--edge-key);
+  box-shadow: var(--key);
 }
-.btn-line:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--navy), 0 1px 2px rgba(40, 26, 8, .3); }
-.btn-small { min-height: 44px; padding: 0 12px; font-size: 14px; letter-spacing: .06em; }
+.btn-line:active { box-shadow: var(--key-down); }
+.btn-small { min-height: 44px; padding: 0 12px; font-size: var(--t-note); letter-spacing: .06em; }
 .btn[data-armed="yes"] { background: var(--mustard); color: var(--ink); text-shadow: none; }
 .link-btn {
   align-self: center;
@@ -283,37 +329,38 @@ button { cursor: pointer; }
   padding: 0 10px;
   border: 0;
   background: none;
-  font-size: 14px;
+  font-size: var(--t-note);
   color: var(--ink-soft);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
 .link-btn[data-armed="yes"] { color: var(--maroon-ink); font-weight: 700; }
 
-.seg { display: inline-flex; flex: none; box-shadow: var(--lift); border-radius: 5px; }
+.seg { display: inline-flex; flex: none; padding: 3px; gap: 2px; border: 1px solid var(--edge); border-radius: 9px; background: rgba(var(--shade), .1); box-shadow: var(--sunk); }
 .seg button {
   min-width: 58px;
-  height: 44px;
-  border: 2.5px solid var(--ink);
-  background: var(--card);
-  font-size: 16px;
+  height: 42px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--ink-soft);
+  font-size: var(--t-body);
   font-weight: 700;
 }
-.seg button:first-child { border-radius: 5px 0 0 5px; border-right: 0; }
-.seg button:last-child { border-radius: 0 5px 5px 0; }
-.seg button[aria-pressed="true"] { background: var(--green); color: var(--on-color); box-shadow: inset 0 2px 4px rgba(0, 0, 0, .35); }
+.seg button[aria-pressed="true"] { background: var(--green); color: var(--on-color); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), inset 0 -2px 0 rgba(0, 0, 0, .22), 0 1px 2px rgba(var(--shade), .5); }
 
 /* An index card lying on the page. */
 .panel {
-  padding: 14px;
-  border: 1.5px solid rgba(74, 59, 44, .55);
-  border-radius: 3px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
   background: url(../art/paper.webp) 120px 60px / 420px 420px, var(--card);
   background-blend-mode: multiply;
   box-shadow: var(--lift);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--gap-m);
 }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .row > div:first-child { min-width: 0; }
@@ -325,17 +372,17 @@ button { cursor: pointer; }
   width: 42px;
   height: 40px;
   padding: 0;
-  border: 2.5px solid var(--ink);
+  border: 1.5px solid var(--edge-key);
   border-radius: 6px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .5), rgba(255, 255, 255, 0) 60%), var(--card);
-  font-size: 15px;
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card);
+  font-size: var(--t-note);
   font-weight: 700;
-  box-shadow: 2px 2px 0 var(--navy);
+  box-shadow: var(--key);
   transition: transform .06s, box-shadow .06s;
 }
-.stepper button:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--navy); }
-.stepper-word { min-width: 34px; text-align: center; font-size: 13px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.stepper-value { min-width: 52px; text-align: center; font-family: var(--f-head); font-weight: 400; font-size: 20px; }
+.stepper button:active { transform: translateY(1px); box-shadow: var(--key-down); }
+.stepper-word { min-width: 34px; text-align: center; font-size: var(--t-small); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.stepper-value { min-width: 52px; text-align: center; font-family: var(--f-head); font-weight: 400; font-size: var(--t-name); }
 
 .todo li {
   position: relative;
@@ -343,7 +390,7 @@ button { cursor: pointer; }
   min-height: 32px;
   font-family: var(--f-hand);
   font-weight: 400;
-  font-size: 18px;
+  font-size: var(--t-lead);
   line-height: 24px;
   color: var(--pen);
 }
@@ -369,8 +416,8 @@ button { cursor: pointer; }
   min-height: 54px;
   padding: 6px var(--side-r) 9px max(16px, env(safe-area-inset-left, 0px));
   background: linear-gradient(180deg, rgba(255, 255, 255, .28), transparent 50%, rgba(90, 50, 0, .14)), var(--mustard);
-  border-top: 3px solid var(--navy);
-  box-shadow: 0 -5px 12px rgba(40, 26, 8, .28);
+  border-top: 1px solid rgba(var(--shade), .6);
+  box-shadow: inset 0 1px 0 var(--shine), 0 -5px 12px rgba(40, 26, 8, .28);
   overflow: hidden;
 }
 .rest-fill {
@@ -383,24 +430,24 @@ button { cursor: pointer; }
   transform-origin: 0 50%;
   transition: transform .2s linear;
 }
-.rest-label { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-.rest-time { font-family: var(--f-head); font-weight: 400; font-size: 26px; line-height: 1; min-width: 64px; }
+.rest-label { font-size: var(--t-small); font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+.rest-time { font-family: var(--f-head); font-weight: 400; font-size: var(--t-head); line-height: 1; min-width: 64px; }
 .rest-controls { margin-left: auto; display: flex; gap: 6px; }
 .rest-controls button {
   min-width: 46px;
   height: 40px;
   padding: 0 8px;
-  border: 2.5px solid var(--ink);
+  border: 1.5px solid var(--edge-key);
   border-radius: 6px;
-  background: var(--card);
-  font-size: 14px;
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card);
+  font-size: var(--t-note);
   font-weight: 700;
-  box-shadow: 2px 2px 0 var(--navy);
+  box-shadow: var(--key);
 }
-.rest-controls button:active { transform: translate(2px, 2px); box-shadow: none; }
+.rest-controls button:active { transform: translateY(1px); box-shadow: var(--key-down); }
 .rest-controls .rest-stop { background: var(--maroon); color: var(--on-color); }
 .rest.is-over .rest-time { display: none; }
-.rest.is-over .rest-label { font-size: 15px; }
+.rest.is-over .rest-label { font-size: var(--t-note); }
 
 /* ---------- the tabs ---------- */
 .tabs {
@@ -415,8 +462,8 @@ button { cursor: pointer; }
     url(../art/paper.webp) 40px 200px / 420px 420px,
     var(--paper-warm);
   background-blend-mode: normal, multiply, normal;
-  border-top: 3px solid var(--navy);
-  box-shadow: 0 -6px 14px rgba(40, 26, 8, .3);
+  border-top: 1px solid rgba(var(--shade), .55);
+  box-shadow: inset 0 1px 0 var(--shine), 0 -5px 14px rgba(var(--shade), .28);
 }
 .rest:not([hidden]) + .tabs { box-shadow: none; }
 .tab {
@@ -426,7 +473,7 @@ button { cursor: pointer; }
   justify-content: center;
   gap: 3px;
   color: var(--ink-soft);
-  font-size: 12px;
+  font-size: var(--t-small);
   font-weight: 700;
   letter-spacing: .08em;
   text-transform: uppercase;
@@ -454,13 +501,13 @@ button { cursor: pointer; }
   transform: translateX(-50%);
   max-width: min(88vw, 420px);
   padding: 11px 16px;
-  border: 2.5px solid var(--ink);
+  border: 1.5px solid var(--edge-key);
   border-radius: 6px;
   background: linear-gradient(180deg, rgba(255, 255, 255, .3), transparent 60%), var(--mustard);
   color: var(--ink);
   font-weight: 700;
   text-align: center;
-  box-shadow: 3px 3px 0 var(--navy), 5px 10px 18px rgba(20, 30, 40, .35);
+  box-shadow: var(--pop);
 }
 
 /* Boxing rounds: purple while you work, the usual mustard on the break. */
@@ -476,13 +523,12 @@ button { cursor: pointer; }
   background:
     linear-gradient(180deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .12) 14px, transparent 34px),
     linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 8px, transparent calc(100% - 8px), rgba(0, 0, 0, .3)),
-    radial-gradient(90% 55% at 50% 0%, rgba(196, 178, 234, .08), transparent 70%),
-    radial-gradient(130% 100% at 30% 10%, transparent 50%, rgba(0, 0, 0, .35) 100%);
+    radial-gradient(130% 100% at 30% 10%, transparent 55%, rgba(0, 0, 0, .26) 100%);
 }
 :root[data-look="garage"] .wordmark { color: var(--ink); text-shadow: 2px 2px 0 #050506; }
 :root[data-look="garage"] .strip-note { color: var(--on-maroon-label); }
 :root[data-look="garage"] .tabs {
   background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 40%, rgba(0, 0, 0, .25)), url(../art/paper.webp) 40px 200px / 420px 420px, var(--paper-warm);
   background-blend-mode: normal, multiply, normal;
-  border-top-color: #050506;
+  border-top-color: rgba(0, 0, 0, .7);
 }

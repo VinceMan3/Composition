@@ -57,6 +57,16 @@ for sheet in ['content/colors.css'] + sorted('styles/' + f for f in os.listdir(o
         depth += (ch == '{') - (ch == '}'); low = min(low, depth)
     check(f'{sheet}: every brace is closed, none extra', depth == 0 and low == 0, f'{depth} {low}')
 
+# One set of materials: only printed headings keep a hard offset shadow, and
+# words come in the sizes named at the top of base.css (the trading cards are
+# printed, so they have their own).
+for _f in ['styles/base.css', 'styles/pages.css', 'styles/feel.css']:
+    _css = re.sub(r'/\*.*?\*/', '', open(os.path.join(REPO, _f), encoding='utf-8').read(), flags=re.S)
+    _hard = [m for m in re.findall(r'box-shadow:[^;]*', _css) if re.search(r'\b[1-9]px [1-9]px 0 var', m)]
+    check(_f + ': no printed shadows on buttons or cards', not _hard, str(_hard[:2]))
+    _own = [m for m in re.findall(r'font-size: (\d+)px', _css) if int(m) > 10]
+    check(_f + ': every size of writing is one of the named ones', not _own, str(_own))
+
 # The 3D figure has to load quickly on a phone.
 _size = os.path.getsize(os.path.join(REPO, 'model/figure.bin'))
 check('the 3D model is under 6 MB', _size < 6e6, str(_size))
@@ -742,7 +752,7 @@ with sync_playwright() as p:
     check('plates are in kilos', 'KG' in page.inner_text('.plates').upper() and '20' in page.inner_text('.plates'))
     go(page, 'notebook'); page.click('.filed-row >> nth=0'); settle(page, 'page')
     check('old pages keep their pounds', 'lb' in page.inner_text('.page') or '335' in page.inner_text('.page'))
-    tab(page, 'more'); page.click('.seg button:text-is("Dim garage")')
+    tab(page, 'more'); page.click('.seg button:text-is("Lights down")')
     check('the dim garage switches on and is saved', page.evaluate("document.documentElement.dataset.look") == 'garage' and saved(page)['settings']['look'] == 'garage')
     paper = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--paper').trim()")
     check('the paper turns gunmetal grey', paper.lower() == '#33363b', paper)
@@ -750,10 +760,10 @@ with sync_playwright() as p:
     check('in the garage the muscle map is drawn in the purple pen', ink[0].lower() == ink[1].lower() == '#c4b2ea', str(ink))
     cover = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()")
     check('and the baby blue turns maroon', cover.lower() == '#5c1a27', cover)
-    page.wait_for_load_state('networkidle')   # the dim room's picture is still on its way
+    page.wait_for_timeout(600); page.wait_for_load_state('networkidle')   # the dim room's picture is still on its way
     page.reload(); page.wait_for_selector('.page')
     check('it stays on after a reload', page.evaluate("document.documentElement.dataset.look") == 'garage')
-    page.click('.seg button:text-is("Paper")')
+    page.click('.seg button:text-is("Lights up")')
     check('and switches back', page.evaluate("document.documentElement.dataset.look") == 'paper')
     check('units and look: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
@@ -987,6 +997,7 @@ with sync_playwright() as p:
     page.locator('.mm-front .mm-muscle[data-part="lats"]').first.click(); page.wait_for_timeout(400)
     page.click('.map-turn'); page.wait_for_timeout(500)
     check('turn around: the back, and a muscle on both sides keeps its card', page.text_content('.map-heading') == 'Back' and page.locator('.mm-back.is-shown').count() == 1 and page.locator('.tc[data-part="lats"]').count() == 1 and page.evaluate("[...document.querySelectorAll('.mm-back .mm-muscle[data-part=lats]')].every(e => e.style.getPropertyValue('--mm-fill'))"))
+    page.click('.tc-close'); page.wait_for_timeout(400)   # its card would be over the glutes on this size of phone
     page.locator('.mm-back .mm-muscle[data-part="glute-max"]').first.click(); page.wait_for_timeout(400)
     page.click('.map-turn'); page.wait_for_timeout(500)
     check('a muscle only on the back is put away when you turn to the front', page.text_content('.map-heading') == 'Front' and page.locator('.map-dock.is-open').count() == 0)
