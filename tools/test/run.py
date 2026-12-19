@@ -744,6 +744,7 @@ with sync_playwright() as p:
     check('in the garage the muscle map is drawn in the purple pen', ink[0].lower() == ink[1].lower() == '#c4b2ea', str(ink))
     cover = page.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--blue').trim()")
     check('and the baby blue turns maroon', cover.lower() == '#5c1a27', cover)
+    page.wait_for_load_state('networkidle')   # the dim room's picture is still on its way
     page.reload(); page.wait_for_selector('.page')
     check('it stays on after a reload', page.evaluate("document.documentElement.dataset.look") == 'garage')
     page.click('.seg button:text-is("Paper")')
@@ -765,7 +766,7 @@ with sync_playwright() as p:
         page.on('pageerror', lambda e: errors.append(str(e)))
         page.goto(BASE); page.wait_for_selector('.page')
         page.evaluate("navigator.serviceWorker.ready"); page.wait_for_timeout(5000)
-        saved_n = page.evaluate("caches.open('composition-v4').then(c => c.keys()).then(k => k.length)")
+        saved_n = page.evaluate("caches.open('" + _re.search(r"CACHE = '([^']+)'", sw).group(1) + "').then(c => c.keys()).then(k => k.length)")
         check('the offline copy saves the app after one visit', saved_n > 40, str(saved_n))
         ctx.set_offline(True)
         page.reload(); page.wait_for_selector('.page', timeout=8000)
@@ -1218,6 +1219,25 @@ with sync_playwright() as p:
     go(page, 'more')
     check('more: no version line at the bottom', page.locator('.version').count() == 1 and 'Step 6' not in page.inner_text('.page'))
     check('meet day: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
+    # ---------- the garage behind the notebook ----------
+    ctx, page, errors = open_app(browser)
+    room = "getComputedStyle(document.body, '::before').backgroundImage"
+    edges = "(() => { const r = document.getElementById('app').getBoundingClientRect(); return [r.top, r.left, innerWidth - r.right, innerHeight - r.bottom].map(Math.round); })()"
+    page.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))")
+    closed = page.evaluate(edges)
+    check('the room: it shows all round the closed notebook', closed[0] >= 60 and min(closed[1:]) >= 10, str(closed))
+    tab(page, 'today'); page.wait_for_timeout(500)
+    opened = page.evaluate(edges)
+    check('the room: it still shows round the open notebook, which keeps its width', opened[0] >= 20 and 4 <= min(opened[1:]) and opened[1] <= 10, str(opened))
+    up = page.evaluate(room)
+    page.evaluate("document.documentElement.dataset.look = 'garage'")
+    down = page.evaluate(room)
+    check('the room: lights up for the paper look, lights down for the dim garage', 'garage-up' in up and 'garage-down' in down, up + ' / ' + down)
+    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [u.split('"')[1] for u in (up, down)])
+    check('the room: both pictures load, sharp enough for a phone', min(sizes) >= 1000, str(sizes))
+    check('the room: no errors', errors == [], str(errors))
     ctx.close()
 
     # ---------- the live 3D figure on the Map tab ----------

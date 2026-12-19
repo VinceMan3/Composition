@@ -38,7 +38,10 @@
   --purple: #5B3F7A;        /* boxing and bag work */
 
   /* Around the notebook */
-  --desk: #5A3F2B;          /* the wooden desk that shows on a wide screen */
+  --desk: #1C120A;          /* the garage, before its picture has loaded */
+  --room: url(../art/garage-up.webp);            /* Papa's garage behind the notebook: lights up */
+  --room-wide: url(../art/garage-up-wide.webp);  /* the same room on a wide screen */
+  --bulb: rgba(255, 196, 128, .30);              /* the bulb's light on the cover and the page edges */
   --tape: #EFE2A6;          /* the tape holding the verse card */
   --tomato: #C8452F;        /* red pen: the best day on a chart */
   --on-color: #F6EDCD;      /* text on maroon, green and other solid buttons */
@@ -103,7 +106,10 @@
   --tomato: #EF6A5A;
 
   /* Around the notebook */
-  --desk: #0C0C0E;
+  --desk: #0C0A10;
+  --room: url(../art/garage-down.webp);          /* lights down */
+  --room-wide: url(../art/garage-down-wide.webp);
+  --bulb: rgba(214, 176, 190, .12);
   --tape: #6E6A74;
 
   /* The muscle map */

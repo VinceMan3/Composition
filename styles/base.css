@@ -11,8 +11,14 @@
   --f-hand: 'Handlee', 'Segoe Print', cursive;                 /* handwriting */
   --strip-h: 46px;
   --tabs-h: 68px;
-  --side-l: max(56px, env(safe-area-inset-left, 0px));
-  --side-r: max(16px, env(safe-area-inset-right, 0px));
+  --side-l: max(50px, env(safe-area-inset-left, 0px));
+  --side-r: max(13px, env(safe-area-inset-right, 0px));
+  --margin-x: 37px;              /* where the red margin line runs */
+  /* How much of the garage shows around the notebook. */
+  --room-top: 26px;
+  --room-side: 7px;
+  --room-bottom: 7px;
+  --corner: 11px;                /* the notebook's rounded corners */
   /* A card lying on the page: a tight contact shadow plus a soft one. */
   --lift: 0 1px 1px rgba(60, 38, 12, .35), 2px 5px 10px rgba(60, 38, 12, .22);
   /* The same card with the bold printed offset behind it. */
@@ -27,10 +33,7 @@ html {
 body {
   height: 100%;
   margin: 0;
-  background:
-    radial-gradient(120% 90% at 30% 0%, rgba(255, 232, 190, .22), transparent 60%),
-    url(../art/desk.webp) 0 0 / 512px 512px,
-    var(--desk);
+  background: var(--desk);
   color: var(--ink);
   font-family: var(--f-ui);
   font-size: 16px;
@@ -40,10 +43,19 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-/* Paint the phone's status-bar and home-bar areas so nothing shows through. */
-body::before, body::after { content: ""; position: fixed; left: 0; right: 0; z-index: 10; }
-body::before { top: 0; height: env(safe-area-inset-top, 0px); background: var(--blue); }
-body::after { bottom: 0; height: env(safe-area-inset-bottom, 0px); background: var(--paper-warm); }
+/* Papa's garage, always behind the notebook. It fills the whole screen, under
+   the phone's clock and home bar too, and stays still while pages turn. The
+   pictures are named in content/colors.css, one for each look. */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--room) 50% 0 / cover no-repeat;
+}
+@media (min-width: 620px) {
+  body::before { background-image: var(--room-wide); background-position: 50% 40%; }
+}
 
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -56,14 +68,42 @@ button { cursor: pointer; }
 /* ---------- the shell ---------- */
 .app {
   position: relative;
-  height: 100%;
+  top: var(--room-top);
+  height: calc(100% - var(--room-top) - var(--room-bottom));
+  width: calc(100% - 2 * var(--room-side));
   max-width: 520px;
   margin: 0 auto;
+  border-radius: var(--corner);
   display: flex;
   flex-direction: column;
   overflow: hidden;
   background: var(--paper);
-  box-shadow: 0 0 0 1px rgba(20, 12, 4, .5), 0 2px 3px rgba(20, 12, 4, .5), 0 18px 50px rgba(20, 12, 4, .55);
+  /* the thickness of the book, then its shadow: the bulb is up and to the left */
+  box-shadow:
+    0 0 0 1px rgba(10, 6, 3, .75),
+    1px 2px 0 1px var(--paper-edge), 2px 3px 0 1px rgba(10, 6, 3, .55),
+    6px 10px 14px rgba(0, 0, 0, .5), 12px 22px 44px rgba(0, 0, 0, .6);
+}
+/* The bulb catching the top left edge of the cover board. */
+.app::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 7;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: inset 1.5px 1.5px 1px var(--bulb), inset -1px -1px 2px rgba(0, 0, 0, .28);
+}
+/* A narrow phone needs the width for words. */
+@media (max-width: 380px) { :root { --room-side: 4px; } }
+/* Closed, the notebook sits lower and shows more of the room. */
+@media (min-height: 740px) {
+  .app[data-page="cover"] { --room-top: 74px; --room-side: 14px; --room-bottom: 16px; }
+}
+/* Opening it picks it up toward you. */
+@media (prefers-reduced-motion: no-preference) and (min-height: 740px) {
+  .app:not([data-page="cover"]) { animation: pick-up .3s cubic-bezier(.2, .7, .3, 1); }
+  @keyframes pick-up { from { transform: translateY(40px); } to { transform: none; } }
 }
 
 /* The strip of cover above the rings. */
@@ -78,7 +118,8 @@ button { cursor: pointer; }
   justify-content: space-between;
   gap: 12px;
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, .22), transparent 40%, rgba(20, 40, 60, .16)),
+    radial-gradient(90% 190% at 12% -30%, var(--bulb), transparent 70%),
+    linear-gradient(180deg, rgba(255, 255, 255, .20), transparent 40%, rgba(20, 30, 45, .26)),
     url(../art/cover-wear.webp) 0 0 / 400px 400px,
     radial-gradient(rgba(29, 59, 82, .2) 1px, transparent 1.5px) 0 0 / 6px 6px,
     var(--blue);
@@ -151,7 +192,7 @@ button { cursor: pointer; }
   scrollbar-width: thin;
   scrollbar-color: rgba(74, 59, 44, .28) transparent;
   background:
-    linear-gradient(90deg, transparent 42px, var(--margin-line) 42px, var(--margin-line) 44px, transparent 44px),
+    linear-gradient(90deg, transparent var(--margin-x), var(--margin-line) var(--margin-x), var(--margin-line) calc(var(--margin-x) + 2px), transparent calc(var(--margin-x) + 2px)),
     url(../art/paper.webp) 0 0 / 420px 420px,
     radial-gradient(130% 80% at 40% 35%, var(--paper) 0%, var(--paper-warm) 60%, var(--paper-edge) 100%);
   background-blend-mode: multiply, multiply, normal;
@@ -409,7 +450,7 @@ button { cursor: pointer; }
   position: fixed;
   z-index: 40;
   left: 50%;
-  bottom: calc(var(--tabs-h) + 18px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--tabs-h) + 18px + var(--room-bottom) + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
   max-width: min(88vw, 420px);
   padding: 11px 16px;
@@ -431,12 +472,6 @@ button { cursor: pointer; }
 .rest.is-rounds.is-break .rest-fill { background: var(--maroon); }
 
 /* ---------- the dim garage: one bulb overhead, cool and dark ---------- */
-:root[data-look="garage"] body {
-  background:
-    radial-gradient(120% 90% at 30% 0%, rgba(140, 42, 58, .14), transparent 60%),
-    url(../art/desk.webp) 0 0 / 512px 512px,
-    var(--desk);
-}
 :root[data-look="garage"] .stack::after {
   background:
     linear-gradient(180deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .12) 14px, transparent 34px),
@@ -445,6 +480,7 @@ button { cursor: pointer; }
     radial-gradient(130% 100% at 30% 10%, transparent 50%, rgba(0, 0, 0, .35) 100%);
 }
 :root[data-look="garage"] .wordmark { color: var(--ink); text-shadow: 2px 2px 0 #050506; }
+:root[data-look="garage"] .strip-note { color: var(--on-maroon-label); }
 :root[data-look="garage"] .tabs {
   background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 40%, rgba(0, 0, 0, .25)), url(../art/paper.webp) 40px 200px / 420px 420px, var(--paper-warm);
   background-blend-mode: normal, multiply, normal;

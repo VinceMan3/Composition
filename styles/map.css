@@ -92,7 +92,9 @@
   left: 0;
   right: 0;
   bottom: 6px;
+  padding: 0 10px;
   text-align: center;
+  text-wrap: balance;
   font-family: var(--f-type);
   font-size: 13px;
   font-weight: 400;
@@ -114,6 +116,12 @@
 .map-parts { display: flex; flex-wrap: wrap; gap: 6px; }
 .map-part.chip { min-height: 38px; font-size: 14px; }
 .map-part.chip[aria-pressed="true"] { background: var(--map-red); border-color: var(--map-red); color: var(--on-color); }
+
+/* a narrow phone: the card takes the full width, so its back still fits */
+@media (max-width: 380px) {
+  .map-dock.map-dock { padding-left: 5px; padding-right: 5px; }
+  .tc .tc-close { right: -2px; }
+}
 
 /* ---------- the card dock: slides up from the bottom ---------- */
 .map-dock {

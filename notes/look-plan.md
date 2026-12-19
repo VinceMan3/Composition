@@ -35,8 +35,8 @@ Each is its own pull request, checked on the app and the preview, and can be und
 
 | Step | What changes | Size | State |
 | --- | --- | --- | --- |
-| 1. Feet on the floor | Both feet meet the floor in all 15 poses | small | see `night-log.md` |
-| 2. The room | Garage behind the notebook on every page, lights up and lights down; rounded cover, steel rings, real shadows | small | see `night-log.md` |
+| 1. Feet on the floor | Both feet meet the floor in all 15 poses | small | **done, Dec 19** |
+| 2. The room | Garage behind the notebook on every page, lights up and lights down; rounded cover, steel rings, real shadows | small | **done, Dec 19** |
 | 3. The notebook's materials | Paper, cover board, tabs, cards, buttons, switches and inputs all lit the same way. One type scale and one spacing scale, page by page at 390 px, with before and after pictures | medium, two rounds | next |
 | 4. Test: his new skin | A scratch page with the new skin in five hard poses: front double biceps, side chest, side triceps, Atlas, vacuum. Side by side with the stills. **Vince picks: new skin, or today's model in clay** | medium | explore mode |
 | 5. He goes live in clay | The winner from step 4 in the Map tab, standing in the garage, with his live shadow. Taps, zoom, cards, poses, Flex it and This week all working | large | |
@@ -62,7 +62,7 @@ Nothing about how it works changes, only how it looks:
 | Thing | Now | Goal |
 | --- | --- | --- |
 | The model | 20.8 MB | under 6 MB |
-| Garage pictures | none | under 250 KB for each look |
+| Garage pictures | 106 KB lights up, 67 KB lights down | under 250 KB for each look |
 | Spinning him | fine | 50 frames a second or better on your iPhone |
 | Opening the app | | no slower than today |
 
