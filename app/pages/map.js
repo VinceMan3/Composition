@@ -1,14 +1,15 @@
-// The muscle map: the graphite figure, front or back. Tap a muscle and it
-// turns red with a sheen, and its trading card slides up from the bottom.
-// The figure slides up out of the card's way so the muscle stays in sight.
+// The muscle map: the clay figure, standing in Papa's garage. The page gives
+// way to a window into the room. Tap a muscle and it turns red, the view moves
+// in close, and its trading card slides up from the bottom.
 // Pinch or double-tap to zoom in on small muscles, drag to look around.
 // "Turn around" (or a swipe sideways) shows the other side; "List" shows
 // every muscle as a list instead. "This week" shades each muscle by how many
 // sets it got this week, in four steps, with a legend.
 //
-// On phones that can draw it (nearly all), the flat drawing gives way to the
-// live 3D figure once it loads (app/figure/map3d.js): spin it, tap a muscle
-// from any angle, pick a pose, and Flex it from a muscle's card.
+// The figure is live 3D (app/figure/map3d.js): spin him, tap a muscle from any
+// angle, pick a pose, and Flex it from a muscle's card. A phone that can't draw
+// him gets the flat drawing on paper instead, front or back, and everything
+// else works the same.
 
 import { h, count } from '../ui.js';
 import { GROUPS, PARTS, partById, groupById, partsFor, training, heatStep } from '../muscles.js';
@@ -16,6 +17,7 @@ import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
 import { growFrom } from '../feel.js';
+import { canDraw } from '../figure/can.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const shows = (part, view) => part.view === 'both' || part.view === view;
@@ -33,7 +35,7 @@ export function render(el, ctx) {
   let gone = false;
   let f3 = null;      // the 3D figure's controls, once it is here
   let three = null;   // and its module (poses, flex moves)
-  let lift3 = 0;      // how far the 3D picture is slid up for the card
+  let live = canDraw(); // can this phone draw him? If so the page is a window into the garage
 
   // Worked out once for this visit: sets per part, and the lifts per part.
   const data = store.get();
@@ -56,8 +58,8 @@ export function render(el, ctx) {
 
   // ----- the header -----
   const heading = h('h1', { class: 'heading map-heading' });
-  const turnButton = h('button', { class: 'btn btn-line btn-small map-turn', type: 'button', 'data-sound': 'none', onClick: () => turn() },
-    h('span', { 'aria-hidden': 'true' }, '↻ '), w.turn);
+  const turnButton = h('button', { class: 'btn btn-line btn-small map-turn', type: 'button', 'data-sound': 'none', 'aria-label': w.turn, onClick: () => turn() },
+    h('span', { 'aria-hidden': 'true' }, '↻ '), w.turnShort);
   const poseButton = h('button', { class: 'btn btn-line btn-small map-pose-btn', type: 'button', hidden: true, 'aria-haspopup': 'dialog', onClick: () => openPoses() }, w.pose);
   const listButton = h('button', { class: 'btn btn-line btn-small map-list-btn', type: 'button', 'aria-pressed': 'false', onClick: () => showList(!state.list) });
 
@@ -82,7 +84,9 @@ export function render(el, ctx) {
     onClick() { if (state.week !== on) showWeek(on); },
   }, text);
   const modes = h('div', { class: 'map-modes', role: 'group', 'aria-label': w.modeLabel }, modeButton(false, w.explore), modeButton(true, w.week));
+  const room = h('div', { class: 'map-room', 'aria-hidden': 'true' }, h('div', { class: 'map-room-soft' }));
   const stage = h('div', { class: 'map-stage' }, fig, legend, hint, zoomOut, listEl, dock);
+  if (live) stage.prepend(room);
 
   function showWeek(on) {
     state.week = on;
@@ -104,6 +108,7 @@ export function render(el, ctx) {
   }
 
   function drawHeader() {
+    el.closest('.page')?.classList.toggle('is-room', live && !state.list);   // the list is written on paper
     heading.textContent = state.list ? w.listTitle : state.view === 'front' ? w.front : w.back;
     turnButton.hidden = state.list;
     poseButton.hidden = state.list || !f3;
@@ -207,15 +212,13 @@ export function render(el, ctx) {
 
   // The same for the 3D figure: find the muscle in the picture and slide the picture.
   function pan3d() {
-    if (!state.part || !card || state.list) { if (lift3) { lift3 = 0; f3.lift(0); } return; }
-    const r = f3.partRect(state.part);
-    if (!r) return;
-    const top = r.top - lift3, bottom = r.bottom - lift3;
-    const open = stage.clientHeight - dock.offsetHeight;
-    let dy = 0;
-    if (bottom > open - 12 || top < 8) dy = Math.max(open / 2 - (top + bottom) / 2, 12 - top);
-    lift3 = Math.round(dy);
-    f3.lift(lift3);
+    if (!state.part || !card || state.list) { f3.unfocus(); return; }
+    f3.focus(state.part, stage.clientHeight - dock.offsetHeight, head.offsetTop + head.offsetHeight + 4);
+  }
+
+  // He stands between the words at the top and the line at the bottom.
+  function space3d() {
+    if (f3 && !state.list) f3.space(head.offsetTop + head.offsetHeight + 6, 46);
   }
 
   // This week's shades as colors, for the 3D figure.
@@ -300,7 +303,7 @@ export function render(el, ctx) {
     state.flipped = false;
     card = null;
     for (const f of Object.values(figures)) f.pick('');
-    if (f3) { f3.select(''); lift3 = 0; f3.lift(0); }
+    if (f3) { f3.select(''); if (!f3.settle()) f3.unfocus(); }
     dock.classList.remove('is-open');
     hint.hidden = state.list;
     for (const b of listEl.querySelectorAll('.map-part')) b.setAttribute('aria-pressed', 'false');
@@ -460,19 +463,17 @@ export function render(el, ctx) {
   }
 
   // ----- putting it together -----
-  el.append(
-    h('div', { class: 'map-head' },
-      h('p', { class: 'kicker map-kicker' }, w.kicker),
-      heading,
-      h('div', { class: 'map-buttons' }, poseButton, turnButton, listButton),
-      h('div', { class: 'map-modes-row' }, modes),
-    ),
-    stage,
+  const head = h('div', { class: 'map-head' },
+    h('p', { class: 'kicker map-kicker' }, w.kicker),
+    heading,
+    h('div', { class: 'map-buttons' }, poseButton, turnButton, listButton),
+    h('div', { class: 'map-modes-row' }, modes),
   );
+  el.append(head, stage);
   drawHeader();
   if (state.list) showList(true);
 
-  const resize = new ResizeObserver(() => { size(); clamp(); place(); if (f3) f3.resize(); if (card) pan(); });
+  const resize = new ResizeObserver(() => { size(); clamp(); place(); if (f3) { f3.resize(); space3d(); } if (card) pan(); });
 
   // ----- the poses (3D only) -----
   function openPoses() {
@@ -502,10 +503,10 @@ export function render(el, ctx) {
 
   // ----- the 3D figure: loaded after the flat drawing, which stands in until then -----
   async function start3d() {
-    const mod = await import('../figure/map3d.js');
-    if (gone || !mod.canDraw()) return;
+    if (!live) return;
     if (!state.part) hint.textContent = w.loading3d;
-    const c = await mod.attach(stage, {
+    const mod = await import('../figure/map3d.js');
+    const c = gone ? null : await mod.attach(stage, {
       tap(partId) {
         if (partId) { if (partId !== state.part) openCard(partId, { tapped: true }); }
         else if (state.part) closeCard();
@@ -513,14 +514,15 @@ export function render(el, ctx) {
       spun(side) { if (side !== state.view) { state.view = side; drawHeader(); save(); } },
       turned(side) { state.view = side; drawHeader(); save(); if (card) pan(); },
       zoomed(on) { zoomOut.hidden = !on; },
-    });
+    }, room);
     if (gone) return;
-    if (!c) { hint.textContent = w.hint; return; }
+    if (!c) { live = false; room.remove(); drawHeader(); hint.textContent = w.hint; return; }
     f3 = c;
     three = mod;
     stage.classList.add('is-3d');
     zoom.s = 1; zoom.x = 0; zoom.y = 0; lift = 0;
     hint.textContent = w.hint3d;
+    space3d();
     f3.showSide(state.view);
     f3.select(state.part);
     showWeek(state.week);
@@ -558,6 +560,6 @@ export function render(el, ctx) {
 
   return {
     cleanUp() { gone = true; resize.disconnect(); if (f3) f3.stop(); },
-    onAttached() { size(); if (f3) f3.resize(); if (card) requestAnimationFrame(() => { card.layout(); pan(); }); },
+    onAttached() { drawHeader(); size(); if (f3) { f3.resize(); space3d(); } if (card) requestAnimationFrame(() => { card.layout(); pan(); }); },
   };
 }

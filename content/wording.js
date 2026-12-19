@@ -123,6 +123,7 @@ export const WORDS = {
     front: 'Front',
     back: 'Back',
     turn: 'Turn around',
+    turnShort: 'Turn',
     list: 'See as a list',
     listShort: 'List',
     figure: 'Figure',
@@ -158,8 +159,8 @@ export const WORDS = {
     weekEmpty: 'Nothing logged this week yet. File a page and the muscles you trained shade in here.',
     sets: ['set', 'sets'],
     // the 3D figure
-    loading3d: 'Loading the 3D figure. Tap a muscle on the drawing meanwhile.',
-    hint3d: 'Drag to spin, pinch to zoom, tap a muscle to pull its card.',
+    loading3d: 'Getting him ready.',
+    hint3d: 'Drag to spin. Tap a muscle for its card.',
     pose: 'Pose',
     poseTitle: 'Hit a pose',
     relax: 'Stand relaxed',

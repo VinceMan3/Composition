@@ -64,3 +64,7 @@ the 46 parts, traces the tap shapes and writes the layers.
 
 The first, hand-coded drawing (`tools/art/musclemap.py`, kept in
 `tools/art/drawings/`, with `tools/art/mapimages.py`) is no longer used.
+
+## Looking it over
+
+`python tools/shots.py out.png look:garage tab:map shot` opens the app on a pretend phone with a few months of pages in it and saves pictures. Steps run in order: `look:` `tab:` `click:` `wait:` `size:320x568` `shot`.

@@ -1,14 +1,18 @@
-// The live 3D figure on the Map tab: drag to spin it either way (a flick keeps
-// it turning), tilt a little, pinch to zoom, two fingers to move when zoomed,
-// tap a muscle from any angle. It can hit a bodybuilding pose and flex each
-// muscle group.
+// The live 3D figure on the Map tab: he stands in Papa's garage, in clay. Drag
+// to spin him either way (a flick keeps him turning), tilt a little, pinch to
+// zoom, two fingers to move when zoomed, tap a muscle from any angle. He can
+// hit a bodybuilding pose and flex each muscle group.
 //
-// The figure is made once and kept, so coming back to the Map tab finds it as
-// it was left (same pose, same turn) without loading it again. The Map page
-// hands it a stage to sit in and is told about taps.
+// The figure is made once and kept, so coming back to the Map tab finds him as
+// he was left (same pose, same turn) without loading him again. The Map page
+// hands him a stage to stand on and is told about taps.
 //
-// The model is drawn from the Z-Anatomy models (CC BY-SA 4.0); the scripts that
-// make it are in tools/art/3d/.
+// The garage behind him is a picture. It knows how big a meter is and where the
+// floor is, so his feet stay on it whatever the pose; it slides a little as he
+// turns, and goes soft, like a lens, when you move in close.
+//
+// The model is made from the Z-Anatomy models (CC BY-SA 4.0); the scripts that
+// make it are in tools/art/clay/.
 
 import { createFigure } from './figure3d.js';
 import { makePoser } from './poser.js';
@@ -22,25 +26,29 @@ const MODEL = () => window.COMPOSITION_MODEL || 'model/figure.bin';
 const INFO = 'model/figure.json';
 
 const SPIN = 0.02;                    // turn per pixel dragged: a full turn in about a screen width
-const TILT = 30 * Math.PI / 180;      // how far it tilts up or down
+const TILT = 22 * Math.PI / 180;      // how far it tilts up or down
 const MAX_ZOOM = 5;
+const CLOSE = 2.3;                    // how far a tap moves in, at most
+// The garage picture (art/garage-map-*.webp): meters across and up, and where on
+// it he stands, as a share of its width and height.
+const ROOM = { wide: 2.594, tall: 3.4, x: 0.5, y: 3.05 / 3.4 };
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let made = null;   // the one figure, once loaded
-
-// Can this phone draw it? (WebGL2, which nearly every phone from the last few years has.)
-export function canDraw() {
-  try { return !!document.createElement('canvas').getContext('webgl2'); } catch { return false; }
-}
 
 const GROUP_OF = {};
 for (const [g, list] of Object.entries(GROUPS)) for (const p of list) GROUP_OF[p] = g;
 export const groupOf = part => GROUP_OF[part] || '';
 
+// The clay and the lamps, from content/colors.css.
 function readColors() {
   const cs = getComputedStyle(document.documentElement);
   const g = n => cs.getPropertyValue(n).trim();
-  return { ink: g('--map-ink'), shade: g('--map-shade'), tone: g('--map-tone'), light: g('--map-light'), red: g('--map-red') };
+  return {
+    clay: g('--clay'), deep: g('--clay-deep'), hair: g('--clay-hair'), trunks: g('--clay-trunks'), line: g('--clay-line'), red: g('--clay-red'),
+    key: g('--lamp'), keyPower: g('--lamp-power'), fill: g('--lamp-fill'), fillPower: g('--lamp-fill-power'),
+    rim: g('--lamp-rim'), rimPower: g('--lamp-rim-power'), sky: g('--lamp-room'), ground: g('--lamp-floor'), skyPower: g('--lamp-room-power'),
+  };
 }
 
 async function make() {
@@ -50,21 +58,41 @@ async function make() {
   const info = await (await fetch(INFO)).json();
   const fig = await createFigure(canvas, { modelUrl: MODEL(), info, colors: readColors() });
   const poser = makePoser(fig, { groups: GROUPS, parts: info.parts });
-  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0 };
-  const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0 };
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0 };
+  const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0, byHand: false };
+  fig.setView(view);
+  fig.onFrame = f => placeRoom(m, f);
   hookTouches(m);
   return m;
 }
 
-// Loads the figure (once) and puts it on the stage. Resolves to the controls,
-// or to null when it can't be drawn here (the flat drawing stays).
-export async function attach(stage, hooks) {
-  if (!canDraw()) return null;
+// Keeps the garage picture in step with him.
+function placeRoom(m, { ppm, floorY, w, h, view }) {
+  const room = m.room;
+  if (!room) return;
+  const z = 1 + (view.zoom - 1) * 0.45;       // the wall is further off, so it grows less
+  const wide = Math.max(ROOM.wide * ppm, w * 1.06), tall = wide * ROOM.tall / ROOM.wide;
+  const sway = still() ? 0 : Math.sin(view.yaw) * Math.min(9, (wide - w) / 2);
+  const x = w / 2 + sway - view.panX * ppm * 0.45 * z;
+  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift + view.pitch * 60;
+  // never past the picture's own edges
+  const left = Math.min(0, Math.max(w - wide * z, x - ROOM.x * wide * z));
+  room.style.width = `${wide}px`;
+  room.style.height = `${tall}px`;
+  room.style.transform = `translate(${left.toFixed(2)}px, ${Math.min(0, y - ROOM.y * tall * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+  room.style.setProperty('--soft', Math.max(0, Math.min(1, (view.zoom - 1.05) / 0.7)).toFixed(3));
+}
+
+// Loads the figure (once) and puts it on the stage. room is the garage picture
+// to keep in step. Resolves to the controls, or to null when it can't be drawn
+// here (the flat drawing stays).
+export async function attach(stage, hooks, room) {
   try {
     made = made || make();
     const m = await made;
     m.hooks = hooks;
-    stage.prepend(m.canvas);   // behind the card, the hint and the buttons, where the flat drawing sits
+    m.room = room;
+    room.after(m.canvas);   // in front of the garage, behind the card, the hint and the buttons
     m.fig.setColors(readColors());
     m.fig.resize();
     return controls(m);
@@ -75,33 +103,58 @@ export async function attach(stage, hooks) {
   }
 }
 
+// For the checks: the biggest each muscle shows from any side, in square pixels, as he stands.
+export async function reach(turns = 24) {
+  const { fig } = await made, was = fig.getView(), best = {};
+  for (const part of fig.info.parts) best[part] = 0;
+  for (let i = 0; i < turns; i++) {
+    fig.setView({ yaw: i / turns * 2 * Math.PI, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0 });
+    fig.render();
+    for (const [part, r] of fig.partRects()) best[part] = Math.max(best[part], r.count);
+  }
+  fig.setView(was);
+  fig.render();
+  return best;
+}
+
+const inOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const out = t => 1 - Math.pow(1 - t, 3);
+
+// Moves the view to a new one, eased. A finger on the figure stops it.
+function glide(m, to, { dur = 420, ease = out, done } = {}) {
+  stopFling(m);
+  const { view, fig } = m, from = { ...view };
+  if (still()) { Object.assign(view, to); fig.setView(view); done?.(); return; }
+  const t0 = performance.now();
+  const step = now => {
+    const t = Math.min(1, Math.max(0, (now - t0) / dur)), e = ease(t);
+    for (const k of Object.keys(to)) view[k] = from[k] + (to[k] - from[k]) * e;
+    fig.setView(view);
+    if (t < 1) m.flingId = requestAnimationFrame(step);
+    else { m.flingId = 0; done?.(); }
+  };
+  m.flingId = requestAnimationFrame(step);
+}
+const BACK = { zoom: 1, panX: 0, panY: 0 };
+
+// A point on the stage, as meters from the middle of him.
+function meters(m, x, y) {
+  const { canvas, fig, view } = m;
+  const ppm = canvas.clientHeight / (2 * fig.half()) * view.zoom;
+  return { x: view.panX + (x - canvas.clientWidth / 2) / ppm, y: view.panY - (y - canvas.clientHeight / 2 - view.lift - fig.view.foot) / ppm, ppm };
+}
+
 function controls(m) {
   const { fig, poser, view } = m;
-  const apply = () => fig.setView(view);
   const facing = () => (Math.cos(view.yaw) >= 0 ? 'front' : 'back');
   // turning to a spot: the short way round, eased
   function turnTo(yaw, { dur = 700, zoomBack = true } = {}) {
-    stopFling(m);
     let d = (yaw - view.yaw) % (2 * Math.PI);
     if (d > Math.PI) d -= 2 * Math.PI;
     if (d < -Math.PI) d += 2 * Math.PI;
-    const from = { ...view };
-    if (still()) {
-      Object.assign(view, { yaw: from.yaw + d, pitch: 0 }, zoomBack ? { zoom: 1, panX: 0, panY: 0 } : {});
-      apply(); m.hooks.turned?.(facing());
-      return;
-    }
-    const t0 = performance.now();
-    const step = now => {
-      const t = Math.min(1, (now - t0) / dur);
-      const e = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-      view.yaw = from.yaw + d * e; view.pitch = from.pitch * (1 - e);
-      if (zoomBack) { view.zoom = from.zoom + (1 - from.zoom) * e; view.panX = from.panX * (1 - e); view.panY = from.panY * (1 - e); }
-      apply();
-      if (t < 1) m.flingId = requestAnimationFrame(step);
-      else { m.flingId = 0; m.hooks.turned?.(facing()); }
-    };
-    m.flingId = requestAnimationFrame(step);
+    if (zoomBack) m.byHand = false;
+    m.turning = true;
+    glide(m, { yaw: view.yaw + d, pitch: 0, ...(zoomBack ? { ...BACK, lift: 0 } : {}) }, { dur, ease: inOut, done() { m.turning = false; m.hooks.zoomed?.(m.byHand); m.hooks.turned?.(facing()); } });
   }
   const faceOf = spec => (spec.face || 0) * Math.PI / 180;
   function strike(spec, id, dur) {
@@ -118,11 +171,33 @@ function controls(m) {
     heat(byPart) { fig.setHeat(byPart); },
     colors() { fig.setColors(readColors()); },
     resize() { fig.resize(); },
-    // slide the picture up so a muscle sits above the card (pixels)
-    lift(px) { view.lift = px; apply(); },
+    // how many pixels the words take at the top and the bottom: he stands between them
+    space(top, bottom) { view.top = top; view.bottom = bottom; fig.setView(view); },
     partRect(part) { fig.render(); return fig.partRect(part); },
-    zoomed: () => view.zoom > 1.01,
-    zoomOut() { turnTo(view.yaw, { dur: 400 }); },
+    partRects() { fig.render(); return fig.partRects(); },
+    zoomed: () => m.byHand,
+    zoomOut() { m.byHand = false; m.hooks.zoomed?.(false); glide(m, BACK, { dur: 400 }); },
+    // Move in on a muscle so it sits in the open space between the words and the card.
+    // open is where the card's top edge is, and top where the words end, in pixels down the stage.
+    focus(part, open, top = view.top) {
+      if (m.turning) return;                       // it is asked again once he has turned
+      fig.render();
+      const all = fig.partRect(part);
+      const H = m.canvas.clientHeight, gap = open - top, lift = (open + top) / 2 - H / 2 - fig.view.foot;
+      if (!all) { glide(m, { ...BACK, lift }); return; }
+      // one arm at a time: when a muscle shows on both sides with him in between, take the
+      // side that was tapped, or the one that shows more
+      const mid = m.canvas.clientWidth / 2 - view.panX * meters(m, 0, 0).ppm;
+      const l = fig.partRects(0, mid).get(part), r = fig.partRects(mid).get(part);
+      const apart = l && r && r.left - l.right > 0.05 * meters(m, 0, 0).ppm;
+      const tap = m.tapAt && performance.now() - m.tapAt.t < 900 ? m.tapAt.x : null;
+      const b = !apart ? all : tap !== null ? (tap < mid ? l : r) : l.count >= r.count * 0.8 ? l : r;
+      const c = meters(m, (b.left + b.right) / 2, (b.top + b.bottom) / 2);
+      const tall = (b.bottom - b.top) / c.ppm, wide = (b.right - b.left) / c.ppm, base = H / (2 * fig.half());
+      const zoom = m.byHand ? view.zoom : Math.max(1, Math.min(CLOSE, 0.62 * gap / (tall * base), 0.70 * m.canvas.clientWidth / (wide * base)));
+      glide(m, { zoom, panX: c.x, panY: c.y, lift }, { dur: 460 });
+    },
+    unfocus() { glide(m, m.byHand ? { lift: 0 } : { ...BACK, lift: 0 }, { dur: 420 }); },
     turnAround() { turnTo(view.yaw + Math.PI); },
     showSide(side) { if (facing() !== side) turnTo(side === 'back' ? Math.PI : 0); },
     pose(id) {
@@ -135,12 +210,24 @@ function controls(m) {
       strike({ ...move, flex: { [group]: 1 } }, `flex:${group}`, 650);
       return true;
     },
+    // after Flex it: stand easy again, square to the front or the back
+    settle() { if (!m.current.startsWith('flex:')) return false; this.relax(); turnTo(facing() === 'back' ? Math.PI : 0); return true; },
     relax() { m.current = ''; if (still()) poser.snap(poser.stand); else poser.relax(); },
     stop() { stopFling(m); },
   };
 }
 
-function stopFling(m) { cancelAnimationFrame(m.flingId); m.flingId = 0; }
+function stopFling(m) { cancelAnimationFrame(m.flingId); m.flingId = 0; m.turning = false; }
+
+// What a tap means. A fingertip is wider than the smallest muscles, so one that
+// hardly shows wins when the tap lands right beside it.
+const TINY = 320, REACH = 9;   // square pixels, and pixels
+function tapped(fig, x, y) {
+  const hit = fig.pick(x, y), all = fig.partRects(), size = p => all.get(p)?.count || Infinity;
+  let best = hit, how = hit ? 0.35 * REACH : REACH + 1;
+  for (const [part, d] of fig.near(x, y, REACH)) if (part !== hit && (!hit || (size(part) < TINY && size(hit) > 3 * size(part))) && d < how) { best = part; how = d; }
+  return best;
+}
 
 // ---------- touch ----------
 function hookTouches(m) {
@@ -164,6 +251,7 @@ function hookTouches(m) {
     };
     m.flingId = requestAnimationFrame(step);
   }
+  const mark = on => { m.byHand = on; m.hooks.zoomed?.(on); };
   canvas.addEventListener('pointerdown', e => {
     canvas.setPointerCapture(e.pointerId);
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -195,11 +283,11 @@ function hookTouches(m) {
       const [a, b] = [...pts.values()];
       const d = Math.hypot(a.x - b.x, a.y - b.y);
       view.zoom = Math.max(1, Math.min(MAX_ZOOM, g.zoom * d / g.d));
-      const per = 1.95 / (canvas.clientHeight * view.zoom);   // meters per pixel, roughly
+      const per = 2 * fig.half() / (canvas.clientHeight * view.zoom);   // meters per pixel
       view.panX = view.zoom > 1.01 ? g.panX - ((a.x + b.x) / 2 - g.mx) * per : 0;
       view.panY = view.zoom > 1.01 ? g.panY + ((a.y + b.y) / 2 - g.my) * per : 0;
       apply();
-      m.hooks.zoomed?.(view.zoom > 1.01);
+      mark(view.zoom > 1.01);
     }
   });
   const up = e => {
@@ -212,18 +300,15 @@ function hookTouches(m) {
       const now = performance.now();
       // a second tap on the same spot zooms in there, or back out
       if (lastTap && now - lastTap.t < 320 && Math.hypot(x - lastTap.x, y - lastTap.y) < 30) {
+        const to = m.byHand ? BACK : { zoom: 2.9, panX: lastTap.at.x, panY: lastTap.at.y };
         lastTap = null;
-        if (view.zoom > 1.01) Object.assign(view, { zoom: 1, panX: 0, panY: 0 });
-        else {
-          const per = 1.95 / canvas.clientHeight;
-          Object.assign(view, { zoom: 2.6, panX: (x - r.width / 2) * per * Math.cos(view.yaw), panY: -(y - r.height / 2 + view.lift) * per });
-        }
-        apply();
-        m.hooks.zoomed?.(view.zoom > 1.01);
+        mark(!m.byHand);
+        glide(m, to, { dur: 320 });
       } else {
-        lastTap = { t: now, x, y };
+        m.tapAt = { x, y, t: now };
+        lastTap = { t: now, x, y, at: meters(m, x, y) };
         fig.render();
-        m.hooks.tap?.(fig.pick(x, y));
+        m.hooks.tap?.(tapped(fig, x, y));
       }
     } else if (g && g.kind === 'one' && e.timeStamp - g.t < 100 && Math.abs(g.vel) > 0.0006) {
       fling(g.vel);   // let go while still moving: it keeps turning

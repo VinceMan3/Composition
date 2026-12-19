@@ -3,7 +3,7 @@
 From the repository root:  python tools/check-all.py
 
 It builds the preview, serves both to itself, then runs each section of
-tools/test/run.py (the "# ---------- name" lines) as its own job, eight at a
+tools/test/run.py (the "# ---------- name" lines) as its own job, several at a
 time. Nothing is skipped, and a section that stops early counts as a failure.
 To run the checks in one go instead, see tools/README.md.
 """
@@ -13,7 +13,7 @@ from concurrent.futures import ThreadPoolExecutor
 TOOLS = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(TOOLS)
 RUN = os.path.join(TOOLS, 'test', 'run.py')
-AT_ONCE = 8
+AT_ONCE = max(8, min(14, (os.cpu_count() or 8) * 2 // 3))   # more on a bigger computer, never all of it
 SOURCE = open(RUN, encoding='utf-8').read()
 HEADS = [(i + 1, l.strip('# -')) for i, l in enumerate(SOURCE.split('\n')) if l.startswith('    # ---------- ')]
 
