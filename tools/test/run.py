@@ -57,6 +57,12 @@ for sheet in ['content/colors.css'] + sorted('styles/' + f for f in os.listdir(o
         depth += (ch == '{') - (ch == '}'); low = min(low, depth)
     check(f'{sheet}: every brace is closed, none extra', depth == 0 and low == 0, f'{depth} {low}')
 
+# The 3D figure has to load quickly on a phone.
+_size = os.path.getsize(os.path.join(REPO, 'model/figure.bin'))
+check('the 3D model is under 6 MB', _size < 6e6, str(_size))
+for _f in sorted(f for f in os.listdir(os.path.join(REPO, 'art')) if f.startswith('garage-')):
+    check(f'{_f} is under 250 KB', os.path.getsize(os.path.join(REPO, 'art', _f)) < 250e3)
+
 with sync_playwright() as p:
     # No 3D here, so these checks cover the flat drawing (what phones without
     # WebGL2 get, and what shows while the 3D figure loads). The 3D figure has
@@ -927,6 +933,7 @@ with sync_playwright() as p:
     check('the tabs are Map, Today, Notebook, Stats and More', labels == ['Map', 'Today', 'Notebook', 'Stats', 'More'], str(labels))
     page.evaluate(MAPSEED); page.reload(); page.wait_for_selector('.page')
     tab(page, 'map'); page.wait_for_selector('.map-stage.is-ready')
+    check('a phone that cannot draw him gets the flat drawing on paper, no garage behind it', page.locator('.is-room').count() == 0 and page.locator('.map-room').count() == 0)
     check('the map opens on the front', page.text_content('.map-heading') == 'Front' and page.locator('.mm-front.is-shown').count() == 1 and page.locator('.mm-back.is-shown').count() == 0)
     check('the drawing is in the page, so muscles can be tapped', page.locator('.map-fig .mm-front .mm-muscle').count() > 40)
     layers = page.evaluate("""() => [...document.querySelectorAll('.mm-front .mm-layer')].map(e => {
@@ -1256,9 +1263,18 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         check('3D: the flat drawing steps aside, the hint says how to spin', page.locator('.map-fig').evaluate("e => getComputedStyle(e).visibility") == 'hidden' and 'spin' in page.inner_text('.map-hint'))
         check('3D: no part of the flat drawing still shows (one body, not two)', page.evaluate("[...document.querySelectorAll('.map-fig *')].every(e => getComputedStyle(e).visibility === 'hidden')"))
+        covers = "(() => { const r = document.querySelector('.map-room').getBoundingClientRect(), s = document.querySelector('.map-stage').getBoundingClientRect(); return [s.left - r.left, s.top - r.top, r.right - s.right].map(Math.round); })()"
+        check('3D: the garage fills the page behind him', page.locator('.page-map.is-room').count() == 1 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
+        pic = page.evaluate("async () => { const u = getComputedStyle(document.querySelector('.map-room')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
+        check('3D: the garage picture loads, sharp enough for a phone', pic[0] >= 1400, str(pic)[:80])
+        if '_local' not in page.url:
+            show = page.evaluate("async () => (await import(new URL('app/figure/map3d.js', document.baseURI))).reach()")
+            small = [p for p, n in show.items() if n < 25]
+            check('3D: all 46 muscles show from some side, big enough to tap', len(show) == 46 and not small, str(small))
         st = page.locator('.map-stage').bounding_box()
-        page.mouse.click(st['x'] + st['width'] / 2 - 25, st['y'] + st['height'] * 0.27); page.wait_for_timeout(700)
+        page.mouse.click(st['x'] + st['width'] / 2 - 25, st['y'] + st['height'] * 0.37); page.wait_for_timeout(900)
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
+        check('3D: moving in close, the garage still fills the page', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
         page.click('.map-flex'); page.wait_for_timeout(300)
         check('3D: Flex it starts a move', page.evaluate("document.querySelector('.map-pose-btn') !== null"))
@@ -1307,6 +1323,7 @@ with sync_playwright() as p:
         page.click('.map-mode >> nth=1'); page.wait_for_timeout(300)
         check('3D: This week still works with the 3D figure', page.locator('.map-stage.is-week').count() == 1)
         page.click('.map-list-btn'); page.wait_for_timeout(300)
+        check('3D: the list is on paper, not in the garage', page.locator('.is-room').count() == 0)
         check('3D: the list hides the figure', page.locator('.map-3d').evaluate("e => getComputedStyle(e).visibility") == 'hidden')
         page.click('.map-list-btn'); tab(page, 'today'); tab(page, 'map'); page.wait_for_timeout(500)
         check('3D: coming back finds it at once, without loading the model again', page.locator('.map-stage.is-3d').count() == 1 and len([u for u in loads if u.endswith(('.bin', 'figure-0.txt'))]) == 1, str(loads))
@@ -1315,7 +1332,11 @@ with sync_playwright() as p:
     ctx, page, errors = open_app(gl, reduced_motion='reduce')
     tab(page, 'map')
     try:
-        page.wait_for_selector('.map-stage.is-3d', timeout=120000)
+        page.wait_for_selector('.map-stage.is-3d', timeout=120000); page.wait_for_timeout(300)
+        left = "document.querySelector('.map-room').getBoundingClientRect().left"
+        before = page.evaluate(left); s = page.locator('.map-stage').bounding_box()
+        page.mouse.move(s['x'] + 200, s['y'] + 400); page.mouse.down(); page.mouse.move(s['x'] + 130, s['y'] + 400, steps=6); page.mouse.up(); page.wait_for_timeout(200)
+        check('3D, reduced motion: the garage stays still while he turns', abs(page.evaluate(left) - before) < 0.5)
         page.click('.map-pose-btn'); page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(150)
         check('3D, reduced motion: a pose is struck at once', page.evaluate("document.querySelector('.map-pose') === null"))
     except Exception as e:

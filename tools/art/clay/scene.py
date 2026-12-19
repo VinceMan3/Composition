@@ -1,0 +1,227 @@
+import sys,os,time; from lib import *
+style,pose,out=sys.argv[1:4]; MAP=len(sys.argv)>6 and sys.argv[6]=='map'; EMPTY=len(sys.argv)>6 and sys.argv[6] in ('room','hall','map'); q=float(sys.argv[4]) if len(sys.argv)>4 else .5
+CAM=sys.argv[6] if len(sys.argv)>6 else 'wide'; Q=dict(wide=(1080,1440),torso=(1200,1200),arm=(1200,1000),plates=(1000,1300),walls=(1300,1000),face=(1000,1000),beams=(1400,900),feet=(1300,800),hands=(1300,700),room=(780,1688),hall=(1600,1000),map=(1480,1940)); random.seed(4); RES=tuple(int(v*q)//2*2 for v in Q[CAM]); sc=start(int(sys.argv[5]) if len(sys.argv)>5 else 40,RES); t0=time.time()
+S=dict(
+ bulb=dict(skin=((.50,.25,.15),(.12,.022,.014),(.14,.06,.035)),cloth=(.15,.01,.02),key=(1,.74,.50),fill=(.75,.35,.3),rim=(1,.42,.16)),
+ comic=dict(skin=((.62,.31,.18),(.13,.006,.012),(.12,.045,.03)),cloth=(.22,.01,.025),key=(1,.80,.58),fill=(.9,.25,.12),rim=(1,.35,.15)),
+ dim=dict(skin=((.36,.20,.145),(.15,.005,.012),(.08,.04,.035)),cloth=(.10,.006,.014),key=(1,.72,.52),fill=(.42,.26,.6),rim=(1,.22,.15)),
+ stand=dict(skin=((.50,.36,.27),(.13,.022,.018),(.40,.28,.20)),cloth=(.44,.31,.23),key=(1,.80,.60),fill=(.8,.4,.25),rim=(1,.5,.25)))[style]
+wall=mat('wall',(.022,.021,.024),.7,bump=.35,scale=30,var=.5); batten=mat('bat',(.032,.029,.031),.6,bump=.3,scale=40,var=.4)
+wood=mat('wood',(.07,.033,.017),.75,bump=.8,scale=35,var=.55); floor=mat('floor',(.022,.022,.024),.42,bump=.5,scale=160,var=.45,spec=.5)
+iron=mat('iron',(.02,.02,.022),.45,.6,bump=.5,scale=90,var=.5); paint=mat('paint',(.016,.016,.019),.38,.2,bump=.12,scale=120,var=.4); steel=mat('steel',(.42,.40,.38),.32,1,bump=.1,scale=200)
+vinyl=mat('vinyl',(.095,.006,.015),.34,bump=.16,scale=120,var=.25,spec=.55); ink=mat('ink',(.42,.38,.31),.7); rust=mat('rust',(.17,.065,.025),.75,.3,bump=.6,scale=80,var=.5); frame=mat('frame',(.065,.025,.013),.45,bump=.3,scale=60)
+cream=mat('cream',(.46,.36,.22),.8); red=mat('red',(.25,.015,.02),.6)
+# the room
+plank=woodmat('plank',((.022,.014,.010),(.060,.040,.027)),2,.7,.8,paint=(.015,.0145,.017),wear=.36); rail=woodmat('rail',((.030,.016,.010),(.09,.048,.027)),0,.7,.7,paint=(.024,.022,.025),wear=.55)
+beamw=woodmat('beam',((.045,.019,.009),(.15,.070,.032)),0,.72,1.0); roofw=woodmat('roof',((.05,.022,.010),(.16,.075,.033)),1,.75,.8)
+iron_=mat('iron',(.022,.021,.022),.42,.75,bump=.35,scale=150,var=.45); raised=mat('raised',(.30,.28,.25),.5,.6,bump=.2,scale=200,var=.3)
+chrome=mat('chrome',(.62,.61,.60),.2,1,bump=.03,scale=90); silver=mat('silver',(.50,.50,.50),.33,1,bump=.10,scale=160,var=.22); cord=mat('cord',(.012,.011,.011),.5); brass=mat('brass',(.35,.20,.07),.35,1); nail=mat('nail',(.09,.08,.075),.5,.9)
+WY=3.16                       # the face of the back wall
+box((0,-2,-.05),(7,11,.1),floor,bev=0)
+for x in (-1.22,1.22): box((x,-2,.001),(.008,11,.003),paint,bev=0)
+for y in (-2.2,.2,2.6): box((0,y,.001),(7,.008,.003),paint,bev=0)
+box((0,3.35,1.9),(7,.1,3.8),paint,bev=0); box((-3.2,-2,1.6),(.1,11,3.4),wall,bev=0); box((3.2,-2,1.6),(.1,11,3.4),wall,bev=0)
+R_=random.Random(8); x=-2.6; seams=[]
+while x<2.6:                  # boards of different widths, not quite flush
+    w=R_.uniform(.135,.20); y=WY+.02+R_.uniform(0,.006); box((x+w/2,y,1.25),(w-.005,.04,2.5),plank,rot=(0,R_.uniform(-.0015,.0015),0),bev=.0035); seams.append((x,w)); x+=w
+for s in (-1,1):
+    y=-3.0
+    while y<3.1: w=R_.uniform(.15,.22); box((s*3.13,y+w/2,1.25),(.04,w-.005,2.5),plank,bev=.0035); y+=w
+for z in (.085,2.27): box((0,WY-.018,z),(6.2,.036,.14),rail,bev=.005)
+for x,w in seams:
+    for z in (.085,2.27):
+        for dz in (-.035,.035): cyl((x+w/2+R_.uniform(-.02,.02),WY-.037,z+dz),(x+w/2,WY-.034,z+dz),.0045,nail,10)
+# trusses: every post and strut lands on timber
+BT=2.34; TIES=(-.9,.1,1.6,2.85)
+for y in TIES:
+    beam((-3.1,y,BT+.09),(3.1,y,BT+.09),.075,.18,beamw)
+    beam((0,y,BT+.18),(0,y,3.62),.07,.12,beamw)
+    for s in (-1,1):
+        beam((s*3.15,y,BT+.17),(0,y,3.72),.07,.15,beamw); beam((s*.06,y+.0,BT+.20),(s*1.25,y,3.11),.06,.10,beamw)
+for x in (-1.9,1.9): beam((x,-2,BT+.21),(x,3.15,BT+.21),.10,.06,beamw)
+import math as _m
+for s in (-1,1):
+    L_=_m.hypot(3.15,1.38); n_=19
+    for i in range(n_): k=(i+.5)/n_; o=beam((s*(3.15-3.15*k),-2.5,BT+.26+1.38*k+.02),(s*(3.15-3.15*k),3.3,BT+.26+1.38*k+.02),L_/n_-.006,.022,beamr:=roofw); o.rotation_euler.rotate_axis('X',-s*_m.atan2(1.38,3.15))
+# bare bulbs: a cable clipped along the underside of a tie beam, a lampholder screwed to the beam, a short drop
+def bulb(x,y,z,col,e):
+    cyl((x,y,BT-.022),(x,y,BT+.002),.034,paint,28,.003); cyl((x,y,BT-.045),(x,y,BT-.02),.012,brass,16)
+    cyl((x,y,z+.085),(x,y,BT-.03),.0042,cord,10); cyl((x,y,z+.048),(x,y,z+.092),.0185,cord,24,.003); cyl((x,y,z+.036),(x,y,z+.050),.0165,brass,20)
+    V=[];F=[];pr=[(.0005,-.040),(.014,-.0375),(.026,-.030),(.0345,-.016),(.0365,-.002),(.033,.012),(.025,.025),(.0175,.034),(.0150,.042)]; sg=36
+    for i in range(sg):
+        a=2*math.pi*i/sg; V+=[(r*math.cos(a),r*math.sin(a),h) for r,h in pr]
+    k=len(pr); F=[(i*k+j,((i+1)%sg)*k+j,((i+1)%sg)*k+j+1,i*k+j+1) for i in range(sg) for j in range(k-1)]
+    me=bpy.data.meshes.new('b'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('b',me); o.location=(x,y,z); bpy.context.collection.objects.link(o); me.materials.append(mat('glow',col,emit=e)); o.visible_shadow=False
+def cable(y,xs):
+    cu=bpy.data.curves.new('cable','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0042; sp=cu.splines.new('BEZIER'); pts=[]; x=-3.0
+    while x<=3.0: pts.append(x); x+=.5
+    pts=sorted(set(round(p,3) for p in pts if min(abs(p-q) for q in xs)>.12)|set(xs)); sp.bezier_points.add(2*len(pts)-2)
+    for i,p in enumerate(pts):
+        sp.bezier_points[2*i].co=(p,y-.041,BT+.03)
+        if i<len(pts)-1: sp.bezier_points[2*i+1].co=((p+pts[i+1])/2,y-.042,BT+.012)
+        box((p,y-.041,BT+.03),(.012,.012,.018),nail,bev=.001)
+    for b_ in sp.bezier_points: b_.handle_left_type=b_.handle_right_type='AUTO'
+    o=bpy.data.objects.new('cable',cu); bpy.context.collection.objects.link(o); cu.materials.append(cord)
+    for p in xs: cyl((p,y-.041,BT+.03),(p,y-.030,BT-.012),.0042,cord,8)
+B={'bulb':1,'comic':1.15,'dim':.45,'stand':.75}[style]
+for x,y,z,c,e in ((-1.02,1.6,2.10,(1,.42,.12),46),(.86,1.6,2.13,(1,.62,.32),34),(-.22,2.85,2.19,(1,.5,.2),28)):
+    bulb(x,y,z,c,e*B); light('POINT',(x,y,z-.02),(0,0,0),62*B*(1 if x>-.5 else 1.25),c,.05)
+cable(1.6,[-1.02,.86]); cable(2.85,[-.22])
+# a barbell the way they are made: thin shaft, shoulder, thick sleeve; plates slide up against the shoulder
+def bar(y,z,cx,half,lbs,sleeve=.26):
+    cyl((cx-half,y,z),(cx+half,y,z),.0145,chrome,28)
+    for s in (-1,1):
+        X=cx+s*half; cyl((X,y,z),(X+s*.018,y,z),.036,chrome,36,.003); cyl((X,y,z),(X+s*(.018+sleeve),y,z),.0245,chrome,36,.003); t=.018
+        for j,lb in enumerate(lbs): disc((X+s*(t+TH[lb]/2+.0005),y,z),(s,0,0),lb,iron_,raised,spin=.6*j+.3*s); t+=TH[lb]+.001
+        cyl((X+s*t,y,z),(X+s*(t+.022),y,z),.034,nail,32,.003)      # collar
+# power rack, back right, with the bar sitting in its hooks
+RX=1.02 if CAM=='map' else 1.20; RB=1.35
+for x in (RX,RX+1.1):
+    for y in (RB,RB+1): box((x,y,1.1),(.07,.07,2.2),paint)
+    box((x,RB+.5,2.165),(.07,.93,.07),paint); box((x,RB+.5,.035),(.07,1.3,.07),paint)
+for y in (RB,RB+1): box((RX+.55,y,2.165),(1.03,.07,.07),paint)
+for x in (RX,RX+1.1):
+    for i in range(17): cyl((x,RB-.0345,.35+.1*i),(x,RB-.037,.35+.1*i),.013,nail,16)
+    box((x,RB-.065,1.245),(.05,.075,.035),nail); box((x,RB-.098,1.277),(.05,.012,.06),nail); box((x,RB-.040,1.28),(.06,.010,.16),nail)
+bar(RB-.0725,1.277,RX+.55,.655,(45,45),.20)
+# maroon bench, turned to us, right
+def bench(x,y,rot,inc=.9):
+    e=bpy.data.objects.new('e',None); bpy.context.collection.objects.link(e); P=[]
+    P.append(box((0,-.30,.44),(.29,.36,.075),vinyl,bev=.02)); b=box((0,.0,.0),(.29,.80,.075),vinyl,bev=.02); b.location=(0,-.08+.40*math.cos(inc),.45+.40*math.sin(inc)); b.rotation_euler=(inc,0,0); P.append(b)
+    P+= [box((0,.06,.22),(.06,1.15,.06),paint),box((0,-.48,.04),(.46,.06,.06),paint),box((0,.62,.04),(.56,.06,.06),paint),beam((0,-.42,.06),(0,-.25,.40),.06,.05,paint),beam((0,.58,.06),(0,.16,.42),.06,.05,paint),beam((0,.45,.22),(0,.27,.72),.05,.04,paint)]
+    for o in P: o.parent=e
+    e.location=(x,y,0); e.rotation_euler=(0,0,rot)
+bench(*((.80,1.15) if MAP else (.93,.50)),math.radians(-38))
+# plate tree, left: pegs point at us and every plate sits on one
+def tree(x,y):
+    box((x,y,.68),(.07,.07,1.36),paint); box((x,y-.02,.025),(.46,.62,.05),paint)
+    for z,lb,k in ((.37,45,4),(.82,35,4),(1.20,25,3)):
+        cyl((x,y,z),(x,y-.30,z),.0240,chrome,32,.003); cyl((x,y-.030,z),(x,y-.052,z),.040,nail,32,.003); t=.053
+        for j in range(k): disc((x,y-t-TH[lb]/2,z),(0,-1,0),lb,iron_,raised,spin=(.5*j if j<k-1 else {45:-.12,35:.1,25:-.06}[lb])); t+=TH[lb]+.001
+tree(*((-.86,1.35) if MAP else (-.93,.50)))
+# two plates leaning on the back wall, side by side with air between them
+def lean(x,lb,spin=0):
+    th=math.atan(.24); r=RAD[lb]; h=TH[lb]/2; disc((x,WY-.037-(r*math.sin(th)+h*math.cos(th)),r*math.cos(th)+h*math.sin(th)),(0,-math.cos(th),math.sin(th)),lb,iron_,raised,spin)
+lean(-.56,45,.15); lean(-.02,35,-.1); lean(.50,45,-.2)
+# one jump rope over a hook
+def rope(x,z):
+    lea=mat('rope',(.20,.11,.05),.55,bump=.3,scale=300); hnd=woodmat('handle',((.12,.05,.02),(.25,.12,.05)),2,.4,.2)
+    cyl((x,WY,z),(x,WY-.085,z),.007,nail,14); cyl((x,WY-.085,z-.002),(x,WY-.085,z+.022),.007,nail,14); cyl((x,WY+.001,z),(x,WY-.006,z),.022,nail,24)
+    cu=bpy.data.curves.new('rope','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0055; cu.bevel_resolution=4
+    def run(P):
+        sp=cu.splines.new('NURBS'); sp.points.add(len(P)-1); sp.use_endpoint_u=True; sp.order_u=4
+        for p,q in zip(sp.points,P): p.co=(*q,1)
+    top=z+.0125
+    for j,(w,h) in enumerate(((.060,.40),(.078,.46),(.094,.50))):
+        y=WY-.022-.014*j; run([(x,y,top),(x,y,top),(x+.012,y,top),(x+w*.55,y,top-h*.22),(x+w,y,top-h*.62),(x+w*.8,y,top-h*.93),(x,y,top-h*1.03),(x-w*.8,y,top-h*.93),(x-w,y,top-h*.62),(x-w*.55,y,top-h*.22),(x-.012,y,top),(x,y,top),(x,y,top)])
+    y=WY-.066; run([(x-.034,y,z-.56),(x-.034,y,z-.4),(x-.026,y,z-.15),(x-.014,y,top-.004),(x,y,top),(x,y,top),(x+.014,y,top-.004),(x+.026,y,z-.15),(x+.036,y,z-.36),(x+.036,y,z-.50)])
+    o=bpy.data.objects.new('rope',cu); bpy.context.collection.objects.link(o); cu.materials.append(lea)
+    for s,l in ((-.034,.55),(.036,.49)): cyl((x+s,y,z-l),(x+s,y,z-l-.135),.0135,hnd,24,.004); cyl((x+s,y,z-l+.004),(x+s,y,z-l-.012),.0145,brass,24,.002)
+rope(-.70,1.36)
+# pictures
+def pic(k,x,z,w,h):
+    f=os.path.abspath(f'pic-{k}.png')
+    if not os.path.exists(f): return
+    fw=.035; y=WY-.016
+    for s in (-1,1): box((x+s*(w/2+fw/2),y,z),(fw,.032,h+2*fw),frame,bev=.005); box((x,y,z+s*(h/2+fw/2)),(w+.002,.032,fw),frame,bev=.005)
+    bpy.ops.mesh.primitive_plane_add(size=1,location=(x,WY-.010,z),rotation=(math.pi/2,0,0)); o=bpy.context.object; o.scale=(w+.004,h+.004,1)
+    m=mat('p'+k,(1,1,1),.28,spec=.35); n=NT(m); im=n.add('TexImage'); im.image=bpy.data.images.load(f); n.link(im.outputs[0],n.n['Principled BSDF'].inputs['Base Color']); o.data.materials.append(m)
+def flag(k,x,z,w,h):
+    f=os.path.abspath(f'pic-{k}.png')
+    if not os.path.exists(f): return
+    nx,nz=90,60; V=[];F=[]; U_=[]
+    for j in range(nz+1):
+        for i in range(nx+1):
+            a,b_=i/nx,j/nz; e=4*a*(1-a); sag=.022*e*(b_**2)-.006*e*(1-b_); hold=min(1,min(math.hypot(a-p,(b_-q)*h/w) for p in (0,1) for q in (0,1))*4)
+            yy=.010+hold*(.010+.007*math.sin(a*17+b_*3)*(1-b_*.4)+.004*math.sin(a*31-b_*6)+.004*math.sin(b_*9+a*4)); pull=.010*math.sin(math.pi*b_)
+            V.append((x+(a-.5)*(w-2*pull),WY-yy,z+(b_-.5)*h-sag)); U_.append((a,b_))
+    F=[(j*(nx+1)+i,j*(nx+1)+i+1,(j+1)*(nx+1)+i+1,(j+1)*(nx+1)+i) for j in range(nz) for i in range(nx)]
+    me=bpy.data.meshes.new('flag'); me.from_pydata(V,[],F); ul=me.uv_layers.new(); 
+    for lp in me.loops: ul.data[lp.index].uv=U_[lp.vertex_index]
+    me.shade_smooth(); o=bpy.data.objects.new('flag',me); bpy.context.collection.objects.link(o); m=mat('f'+k,(1,1,1),.8,bump=.15,scale=900,spec=.15); n=NT(m); im=n.add('TexImage'); im.image=bpy.data.images.load(f); n.link(im.outputs[0],n.n['Principled BSDF'].inputs['Base Color']); me.materials.append(m)
+    for p in (-1,1):
+        for q_ in (-1,1): cyl((x+p*(w/2-.014),WY,z+q_*(h/2-.014)),(x+p*(w/2-.014),WY-.016,z+q_*(h/2-.014)),.0075,brass,20,.001)
+if MAP: pic('boxing',-.80,1.98,.50,.383); flag('flag',.78,2.00,.48,.31); pic('levrone',.70,1.42,.30,.403)
+else: pic('boxing',-1.10,1.76,.60,.46); flag('flag',1.035,1.88,.48,.31); pic('levrone',.78,1.27,.32,.43)
+# ---- more of the gym (Dec 19): a heavy bag on a chain, a shop clock, a shelf with Papa's radio, a kettlebell, a towel
+leather=mat('leather',(.085,.014,.014),.42,bump=.35,scale=60,var=.4,spec=.5); tape=mat('tape',(.30,.27,.22),.8,bump=.2,scale=200); bak=mat('bak',(.05,.018,.008),.35,bump=.12,scale=90,var=.35); cloth_=mat('towel',(.42,.38,.31),.95,bump=.9,scale=260,var=.12)
+def bag(x,y,top=1.78,h=.98,r=.165):
+    for a in range(4):
+        q=math.pi/4+a*math.pi/2; cyl((x+r*.86*math.cos(q),y+r*.86*math.sin(q),top),(x,y,top+.24),.006,nail,10); 
+    n_=11
+    for i in range(n_):      # the chain, link by link
+        z=top+.25+i*(BT-top-.27)/n_; d=.012; e=(d,0) if i%2 else (0,d); cyl((x-e[0],y-e[1],z),(x-e[0],y-e[1],z+.034),.0042,nail,8); cyl((x+e[0],y+e[1],z),(x+e[0],y+e[1],z+.034),.0042,nail,8)
+    cyl((x,y,top-h),(x,y,top),r,leather,64,.03)
+    for z in (top-.05,top-h+.06): cyl((x,y,z-.012),(x,y,z+.012),r+.004,bak,64,.004)
+    for z in (top-h*.42,top-h*.48,top-h*.54): cyl((x,y,z-.026),(x,y,z+.026),r+.003,tape,64,.003)
+def clock(x,z,r=.13):
+    y=WY-.012; cyl((x,y+.012,z),(x,y-.030,z),r,paint,64,.008); cyl((x,y-.026,z),(x,y-.0315,z),r*.90,cream,64)
+    for i in range(12): a=i*math.pi/6; l=.022 if i%3==0 else .012; beam((x+math.sin(a)*(r*.84),y-.033,z+math.cos(a)*(r*.84)),(x+math.sin(a)*(r*.84-l),y-.033,z+math.cos(a)*(r*.84-l)),.005,.002,paint)
+    for a,l,w_ in ((5.02,r*.48,.009),(1.32,r*.70,.006)): beam((x,y-.035,z),(x+math.sin(a)*l,y-.035,z+math.cos(a)*l),w_,.002,paint)
+    cyl((x,y-.030,z),(x,y-.039,z),.008,red,20)
+def shelf(x,z,w=.62):
+    box((x,WY-.10,z),(w,.20,.028),rail,bev=.004)
+    for s in (-1,1): beam((x+s*(w/2-.07),WY-.01,z-.13),(x+s*(w/2-.07),WY-.16,z-.012),.022,.022,paint); box((x+s*(w/2-.07),WY-.008,z-.08),(.022,.012,.15),paint)
+    X=x-.07; Z=z+.014; box((X,WY-.10,Z+.085),(.27,.11,.17),bak,bev=.022); box((X-.045,WY-.157,Z+.085),(.145,.004,.115),cream,bev=.002)      # the radio
+    for i in range(9): box((X-.045,WY-.160,Z+.037+.012*i),(.135,.004,.004),bak,bev=0)
+    cyl((X+.085,WY-.154,Z+.055),(X+.085,WY-.172,Z+.055),.020,brass,28,.003); cyl((X+.085,WY-.154,Z+.115),(X+.085,WY-.160,Z+.115),.027,cream,28,.002); cyl((X+.10,WY-.06,Z+.16),(X+.20,WY-.05,Z+.40),.0022,chrome,8)
+    cyl((x+.16,WY-.10,Z),(x+.16,WY-.10,Z+.085),.042,steel,40,.004); cyl((x+.245,WY-.10,Z),(x+.245,WY-.10,Z+.07),.030,red,32,.004)
+def kettle(x,y,r=.095):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=r,segments=48,ring_count=28,location=(x,y,r*.9)); o=bpy.context.object; o.scale=(1,1,.93); bpy.ops.object.shade_smooth(); o.data.materials.append(iron_)
+    cu=bpy.data.curves.new('kh','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0165; cu.bevel_resolution=6; sp=cu.splines.new('NURBS'); P_=[(x-.062,y,r*1.45),(x-.075,y,r*2.05),(x-.055,y,r*2.60),(x+.055,y,r*2.60),(x+.075,y,r*2.05),(x+.062,y,r*1.45)]; sp.points.add(5); sp.use_endpoint_u=True; sp.order_u=4
+    for p,q in zip(sp.points,P_): p.co=(*q,1)
+    o=bpy.data.objects.new('kh',cu); bpy.context.collection.objects.link(o); cu.materials.append(iron_)
+if MAP: bag(-1.02,2.35,1.62,.92,.15); clock(0,1.98,.12); shelf(-.30,1.50,.52); kettle(.46,.86,.085); kettle(.62,.62,.075)
+else: bag(-1.62,1.9); clock(-.50,2.02,.12); kettle(.30,-.10,.085)
+# two silver dumbbells by his feet
+def bell(x,y,rot,r=.068):
+    c_,s_=math.cos(rot),math.sin(rot); P=lambda t:(x+c_*t,y+s_*t,r)
+    cyl(P(-.075),P(.075),.0135,silver,28); cyl(P(-.045),P(.045),.0160,nail,28,.003)
+    for k in (-1,1):
+        cyl(P(k*.060),P(k*.068),.026,silver,32,.002)
+        for j,q_ in enumerate((.86,1,1,.86)): cyl(P(k*(.068+.0235*j)),P(k*(.0910+.0235*j)),r*q_,silver,56,.004)
+        cyl(P(k*.160),P(k*.168),.020,nail,6,.002)
+bell(-.60,-.36,.35) if CAM!='map' else bell(-.62,.42,.35); bell(-.50,-.66,.10) if CAM!='map' else bell(-.52,.16,.08)
+# a loaded bar on the floor behind him
+bar(1.12,.225,0,.60,(45,45),.16)
+# him
+D=S; skin=clay('clay',D['skin'][0],D['skin'][1],D['skin'][2],sss=.06,amount={'bulb':.85,'comic':1,'dim':1,'stand':.75}[style],grain=.16,rough=.47)
+lift=0
+if not EMPTY: f,t=figure(pose,skin,trunks(D['cloth']))
+if style=='stand':
+    lift=.09; f.location.z=t.location.z=lift; bx=mat('base',(.16,.075,.035),.5,bump=.5,scale=25,var=.4); box((0,0,.045),(.98,.72,.09),bx,bev=.012)
+# the light: one hard key up and to the left like a bare bulb, a low warm bounce, a rim from behind
+k={'bulb':1,'comic':.95,'dim':.5,'stand':.95}[style]
+light('AREA',(-2.0,-1.75,2.28) if style=='dim' else (-2.35,-.95,2.25),(.05,0,1.05),(125 if style=='dim' else 112)*k,D['key'],.2)
+light('AREA',(1.5,-2.3,1.0),(0,0,.9),{'bulb':3,'comic':4,'dim':4,'stand':5}[style],D['fill'],1.2)
+light('AREA',(1.35,1.0,2.1),(0,0,1.1),{'bulb':80,'comic':95,'dim':70,'stand':60}[style],D['rim'],.4)
+light('AREA',(-1.3,1.2,1.7),(0,0,1.0),{'bulb':28,'comic':45,'dim':26,'stand':25}[style],D['rim'],.4)
+light('AREA',(0,-1.5,2.4),(0,2.6,1.0),{'bulb':22,'comic':34,'dim':9,'stand':16}[style],(1,.62,.36),1)
+sc.world.node_tree.nodes['Background'].inputs[0].default_value={'dim':(.010,.007,.018,1)}.get(style,(.016,.012,.012,1))
+cam=camera(*dict(wide=((0,-5.2,1.02),(0,0,1.035),76),torso=((0,-5.2,1.25),(0,0,1.335),225),arm=((.1,-5.2,1.4),(.36,0,1.50),330),face=((0,-5.2,1.6),(0,0,1.6),560),plates=((-.55,-3.2,.95),(-.86,.5,.72),88),walls=((0,-1.2,1.4),(-.78,3.1,1.62),95),beams=((0,-2.0,1.5),(0,2.0,2.35),52),feet=((.9,-5.1,.55),(0,0,.17),330),hands=((0,-5.2,1.55),(0,0,1.66),560),room=((0,-5.2,1.12),(0,0,.36),54),hall=((0,-5.2,1.3),(0,0,1.22),46),map=((0,-6.6,.95),(0,0,.95),69.9))[CAM])
+if MAP: cam.data.shift_y=.40/3.40*1940/1940
+
+sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.7 if CAM=='plates' else 0
+sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='16'
+sc.render.filepath=os.path.abspath(out+'-c.png'); print('built',time.time()-t0); bpy.ops.render.render(write_still=True); print('colour',time.time()-t0)
+# what the ink pass reads: object, crease, depth; then which way things face
+def over(kind):
+    m=bpy.data.materials.new(kind); m.use_nodes=True; n=NT(m); n.n.clear(); e=n.add('Emission'); o=n.add('OutputMaterial'); c=n.add('CombineColor'); n.link(c.outputs[0],e.inputs[0]); n.link(e.outputs[0],o.inputs[0])
+    if kind=='a':
+        r=n.add('ObjectInfo'); n.link(r.outputs['Random'],c.inputs[0]); a=n.add('Attribute'); a.attribute_name='crease'; n.link(a.outputs['Fac'],c.inputs[1]); d=n.add('CameraData'); v=n.add('Math'); v.operation='DIVIDE'; v.inputs[1].default_value=12; n.link(d.outputs['View Z Depth'],v.inputs[0]); n.link(v.outputs[0],c.inputs[2])
+    else:
+        g=n.add('NewGeometry'); s=n.add('SeparateXYZ'); n.link(g.outputs['Normal'],s.inputs[0])
+        for i in (0,2): v=n.add('Math'); v.operation='MULTIPLY_ADD'; v.inputs[1].default_value=.5; v.inputs[2].default_value=.5; n.link(s.outputs[i],v.inputs[0]); n.link(v.outputs[0],c.inputs[0 if i==0 else 1])
+        h=n.add('ObjectInfo'); n.link(h.outputs['Object Index'],c.inputs[2])
+    return m
+if not EMPTY: f.pass_index=1; t.pass_index=0   # the room on its own has nobody in it
+for o in bpy.data.objects:
+    if o.type=='LIGHT': o.hide_render=True
+# the cut edge of the trunks has to stay cut
+if not EMPTY:
+    me=t.data; 
+    import bmesh; bm=bmesh.new(); bm.from_mesh(me); ly=bm.verts.layers.float['cut']; bmesh.ops.delete(bm,geom=[v for v in bm.verts if v[ly]<0],context='VERTS'); bm.to_mesh(me); bm.free()
+cam.data.dof.use_dof=False; sc.cycles.samples=1; sc.cycles.use_denoising=False; sc.cycles.max_bounces=0; sc.cycles.filter_width=.01; sc.view_settings.view_transform='Raw'; sc.view_settings.look='None'; sc.world.node_tree.nodes['Background'].inputs[0].default_value=(0,0,0,1)
+sc.render.resolution_percentage=200
+for kd in 'an': bpy.context.view_layer.material_override=over(kd); sc.render.filepath=os.path.abspath(f'{out}-{kd}.png'); bpy.ops.render.render(write_still=True)
+print('done',time.time()-t0)

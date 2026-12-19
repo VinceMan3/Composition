@@ -491,7 +491,8 @@
 .map-stage.is-week .map-part[data-heat="4"]::before { background: var(--heat-4); }
 
 /* ---------- the live 3D figure ---------- */
-.map-3d { position: absolute; left: 0; top: 0; width: 100%; height: calc(100% - 28px); display: block; touch-action: none; }
+.map-3d { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; touch-action: none; animation: map-enter 420ms ease-out; }
+@keyframes map-enter { from { opacity: 0; } to { opacity: 1; } }
 /* the flat drawing stays laid out (the cards crop their close-ups from it) but out of sight;
    its shown side sets itself visible, so that has to be hidden too */
 .map-stage.is-3d .map-fig, .map-stage.is-3d .map-fig .mm-figure.is-shown { visibility: hidden !important; pointer-events: none; }
@@ -533,3 +534,71 @@
 .map-pose[aria-current="true"]::before { content: "✓ "; }
 .map-pose:active { background: rgba(233, 180, 44, .25); }
 :root[data-look="garage"] .map-pose:active { background: rgba(168, 41, 63, .22); }
+
+/* ---------- the garage he stands in ----------
+   The page itself gives way to a window into the room. The header is written
+   on the wall; the buttons and the cards are still paper. */
+.page-map.is-room { background: var(--desk); }
+.page-map.is-room .page-inner { background: none; }
+.page-map.is-room .map-stage { position: absolute; inset: 0; }
+.page-map.is-room .map-head { position: relative; z-index: 2; pointer-events: none; padding-left: 14px; padding-right: 12px; }
+.page-map.is-room .map-head button { pointer-events: auto; }
+.page-map.is-room .map-head::before {   /* shade behind the words, so they read on the rafters */
+  content: "";
+  position: absolute;
+  inset: -20px 0 -34px;
+  z-index: -1;
+  background: linear-gradient(180deg, var(--room-shade) 55%, transparent);
+}
+.page-map.is-room .map-kicker { color: var(--room-mark); }
+.page-map.is-room .map-heading { color: var(--room-ink); text-shadow: 2px 2px 0 var(--maroon), 0 2px 10px rgba(0, 0, 0, .6); }
+.map-room {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  background: var(--map-room) 0 0 / 100% 100% no-repeat;
+  pointer-events: none;
+  will-change: transform;
+}
+.map-room-soft { position: absolute; inset: 0; background: var(--map-room-soft) 0 0 / 100% 100% no-repeat; opacity: var(--soft, 0); }
+.map-room::after {   /* more floor below, for when he is lifted up above his card */
+  content: "";
+  position: absolute;
+  inset: 99.8% 0 auto;
+  height: 60%;
+  background: var(--map-room-soft) 0 100% / 100% 166.7% no-repeat;
+  transform: scaleY(-1);
+}
+.map-stage.is-list .map-room { display: none; }
+/* until he is here the room waits, without the flat drawing */
+.page-map.is-room .map-fig, .page-map.is-room .map-fig .mm-figure.is-shown { visibility: hidden !important; pointer-events: none; }
+.page-map.is-room .map-hint {
+  left: 50%;
+  right: auto;
+  bottom: 12px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  transform: translateX(-50%);
+  padding: 6px 12px 4px;
+  border-radius: 3px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--lift);
+}
+.page-map.is-room .map-legend { bottom: 10px; }
+.page-map.is-room .map-legend-title { display: none; }
+/* the bulb lights the room itself, so the paper's shading stays off it, all but the shadow under the rings */
+.stack:has(.page-map.is-room)::after { background: linear-gradient(180deg, rgba(0, 0, 0, .5), transparent 22px); }
+.page-map.is-room .map-poses-scrim { top: 118px; z-index: 3; }
+/* small phones: two rows of controls, and a card that leaves him room */
+@media (max-width: 380px) {
+  .map-kicker { display: none; }
+  .map-modes-row { flex-basis: auto; margin-top: 0; }
+  .map-buttons { order: 3; flex-basis: 100%; }
+  .map-mode { padding: 0 10px; }
+}
+@media (max-height: 700px) {
+  .page-map.is-room:has(.map-dock.is-open) .map-modes-row { display: none; }
+}
+

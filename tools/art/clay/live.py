@@ -1,0 +1,174 @@
+"""rest sculpt -> the light model the app draws: python live.py outdir [triangles]
+One skin, thinned down, borrowing the bones, the squeeze and the muscle numbers of the first model."""
+import sys,json,time,numpy as np,scipy.sparse as sp,fast_simplification as fs
+from scipy.spatial import cKDTree
+R='C:/Users/vince/OneDrive/Documents/Code/Composition/'
+out=sys.argv[1]; NT=int(sys.argv[2]) if len(sys.argv)>2 else 230000; t0=time.time(); say=lambda *a:print(*a,f'{time.time()-t0:.0f}s',flush=True)
+import os; SRC=os.environ.get('SRC','C:/Users/vince/OneDrive/Documents/Code/Composition/model/')
+I=json.load(open(SRC+'figure.json')); b=open(SRC+'figure.bin','rb').read(); n0,m0=np.frombuffer(b,np.uint32,2,4); off=12
+def take(dt,c):
+    global off; a=np.frombuffer(b,dt,c,off); off+=a.nbytes; return a
+pos=take(np.float32,n0*3).reshape(-1,3).astype(float); idx0=take(np.uint32,m0).reshape(-1,3); piece0=take(np.uint16,n0)
+nrm0=take(np.int8,n0*4).reshape(-1,4)/127; fib0=take(np.int8,n0*4).reshape(-1,4)/127; part0=take(np.uint8,n0); aoa=take(np.uint8,n0)/255; aob=take(np.uint8,n0)/255
+jn0=take(np.uint8,n0*4).reshape(-1,4); w0=take(np.uint8,n0*4).reshape(-1,4)/255; fx0=take(np.int8,n0*4).reshape(-1,4).astype(float); take(np.int8,n0*4); va0=take(np.int8,n0*4).reshape(-1,4).astype(float)
+B=I['bones']; NB=len(B); PN=I['parts']
+JP=json.load(open('poses.json'))['out']['rest']; MT=np.array(JP['mats']).reshape(-1,2,4)
+def carry(r,d,p):
+    q=r[:,:3];W=r[:,3:]; return p+2*np.cross(q,np.cross(q,p)+W*p)+2*(W*d[:,:3]-d[:,3:]*q+np.cross(q,d[:,:3]))
+def turn(r,v): q=r[:,:3]; return v+2*np.cross(q,np.cross(q,v)+r[:,3:]*v)
+def blend(jn,w):
+    r=0;d=0;r0=MT[jn[:,0],0]
+    for k in range(4): rk=MT[jn[:,k],0]; sg=np.where((r0*rk).sum(1)<0,-1,1)[:,None]*w[:,k:k+1]; r=r+rk*sg; d=d+MT[jn[:,k],1]*sg
+    L=np.linalg.norm(r,axis=1,keepdims=True); return r/L,d/L
+def forward(jn,w,taut,p):
+    r,d=blend(jn,w); st=sum(carry(MT[jn[:,k],0],MT[jn[:,k],1],p)*w[:,k:k+1] for k in range(4)); t=taut[:,None]; return carry(r,d,p)*(1-t)+st*t,r
+def unpose(jn,w,taut,q):      # back to standing: each point's move is a plain matrix, so turn it round
+    n=len(q); o,r=forward(jn,w,taut,np.zeros((n,3))); Mx=np.stack([forward(jn,w,taut,np.tile(e,(n,1)))[0]-o for e in np.eye(3)],2); return np.linalg.solve(Mx,(q-o)[...,None])[...,0],r*[-1,-1,-1,1]
+rest0=pos; nrm_rest=nrm0; pos,r_=forward(jn0,w0,np.clip(fx0[:,3]/127,0,1),pos); nrm0=np.c_[turn(r_,nrm0[:,:3]),nrm0[:,3]]
+f=np.load('rest.fig.npz'); V,F=f['V'].astype(np.float32),f['F'].astype(np.uint32); t=np.load('rest.trunks.npz')
+def vn(V,F):
+    a,b_,c=V[F[:,0]],V[F[:,1]],V[F[:,2]]; fn=np.cross(b_-a,c-a); N=np.stack([np.bincount(F.ravel(),np.repeat(fn[:,k],3),len(V)) for k in range(3)],1); return N/(np.linalg.norm(N,axis=1,keepdims=True)+1e-12)
+
+def out_(V,F):      # make sure every side faces out
+    a,b_,c=V[F[:,0]],V[F[:,1]],V[F[:,2]]; return F if np.einsum('ij,ij->i',a,np.cross(b_,c)).sum()>0 else F[:,::-1].copy()
+F=out_(V,F); Nh=vn(V,F); say('loaded',len(V))
+# ---- the cuts between muscles, drawn on a middling mesh: each one a smooth line, however ragged the border was
+P,T=fs.simplify(V,F,target_count=1000000,agg=2); _,hi=cKDTree(V).query(P,workers=-1); N=Nh[hi]; n1=len(P)
+def graph(T,n):
+    e=np.vstack([T[:,:2],T[:,1:],T[:,[2,0]]]); A=sp.coo_matrix((np.ones(len(e),np.float32),(e[:,0],e[:,1])),shape=(n,n)).tocsr(); A=A+A.T; A.data[:]=1; return sp.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1)).astype(np.float32)@A
+A1=graph(T,n1)
+def sm1(v,it,k=.6):
+    v=np.asarray(v,np.float32)
+    for _ in range(it): v=(1-k)*v+k*(A1@v)
+    return v
+JQ=json.load(open('poses.json'))['out']['rest']; hm=JQ['names'].index
+def there(n,k=0): return np.array(JQ['head' if k==0 else 'tail'][hm(n)])
+hc=there('head',0)+[0,.075,0]; keepit=np.clip((.150-np.linalg.norm((P-hc)/[1,1,1.05],axis=1))/.02,0,1)
+for sd_ in 'lr':
+    for bn,rr in (('hand.',.0),('foot.',.0)):
+        c0=there(bn+sd_); c1=there(('middle3.' if bn=='hand.' else 'toes.')+sd_,1); dr=c1-c0; tt=((P-c0)@dr)/(dr@dr); keepit=np.maximum(keepit,np.clip((tt+.02)/.12,0,1)*(np.linalg.norm(P-c0-np.clip(tt,0,1)[:,None]*dr,axis=1)<.12)*(tt<1.6))
+soft_=1-keepit; isab=sm1(f['part'][hi]==PN.index('abs')+1,6); V0=P.copy()
+for it in range(34): P=P+(.6*soft_*np.where(it<9,1,1-.75*isab))[:,None].astype(np.float32)*((A1@P)-P)
+lost=((V0-P)*N).sum(1); P=P+N*(sm1(lost,40)*soft_)[:,None].astype(np.float32); N=vn(P,T)
+GN=['none','chest-upper','chest-middle','front-delts','side-delts','rear-delts','biceps-long','biceps-short','brachialis','triceps-long','triceps-lateral','triceps-medial','brachioradialis','wrist-flexors','wrist-extensors','traps-upper','lats','infraspinatus','abs','external-oblique','serratus','rectus-femoris','vastus-lateralis','vastus-medialis','sartorius','tfl','adductor-longus','gastroc-medial','gastroc-lateral','soleus','tibialis-anterior']
+L1=f['lab'][hi]; from scipy.sparse.csgraph import connected_components as cc
+ee=np.vstack([T[:,:2],T[:,1:],T[:,[2,0]]]); ee=ee[L1[ee[:,0]]==L1[ee[:,1]]]; _,isl=cc(sp.coo_matrix((np.ones(len(ee),np.int8),(ee[:,0],ee[:,1])),shape=(n1,n1)),directed=False); tiny=np.bincount(isl)[isl]<np.where(L1==0,900,420)   # crumbs of one muscle lying on another
+FL=np.zeros((n1,len(GN)),np.float32); FL[np.arange(n1),L1]=~tiny; FL=sm1(FL,int(os.environ.get('IT','80'))); o2=np.argsort(-FL,1)[:,:2]; la,lb=o2.T; r_i=np.arange(n1); d1=FL[r_i,la]-FL[r_i,lb]
+e=np.unique(np.sort(np.vstack([T[:,:2],T[:,1:],T[:,[2,0]]]).astype(np.int64),1),axis=0); ln=np.linalg.norm(P[e[:,0]]-P[e[:,1]],axis=1)+1e-6; gd=np.zeros(n1)
+for i,j in ((e[:,0],e[:,1]),(e[:,1],e[:,0])): np.maximum.at(gd,i,np.abs((FL[j,la[i]]-FL[j,lb[i]])-d1[i])/ln)
+gd=sm1(gd,4); dist=d1/np.maximum(gd,8.)
+DP=np.ones((len(GN),)*2); DP[0]=DP[:,0]=0; leg=[GN.index(x) for x in GN[21:]]; DP[np.ix_(leg,leg)]=.62
+def cut(a,b,v): i,j=GN.index(a),GN.index(b); DP[i,j]=DP[j,i]=v
+cut('abs','external-oblique',.42); cut('serratus','external-oblique',.5); cut('serratus','lats',.6); cut('chest-upper','chest-middle',.30); cut('abs','chest-middle',.7); cut('side-delts','front-delts',.7); cut('biceps-long','biceps-short',.45); cut('lats','external-oblique',.5); cut('serratus','chest-middle',.6); cut('rectus-femoris','vastus-lateralis',.75); cut('gastroc-medial','gastroc-lateral',.8); cut('wrist-flexors','wrist-extensors',.6); cut('brachioradialis','wrist-extensors',.6); cut('brachioradialis','wrist-flexors',.6); cut('triceps-long','triceps-lateral',.6); cut('triceps-medial','triceps-lateral',.4); cut('triceps-medial','triceps-long',.4)
+quiet=sm1((f['part'][hi]==255)|(L1==0),8); dep=DP[la,lb]*np.clip(1-1.6*quiet,0,1)
+gv=sm1(np.exp(-(dist/.0034)**2)*dep,2); pil=sm1((1-np.exp(-(dist/.015)**2))*(la>0)*np.clip(1-1.6*quiet,0,1),8)
+P=P+N*(.0024*pil-.0031*gv)[:,None].astype(np.float32)
+V1,F1,g1_=P.astype(np.float32),T.astype(np.uint32),gv; N1=vn(V1,F1); hi1=hi; say('cuts')
+P,T=fs.simplify(V1,F1,target_count=NT,agg=3); say('thinned',len(P),len(T))
+tv,tf=t['V'].astype(np.float32),t['F'].astype(np.uint32); 
+tf=tf if (vn(tv,tf)*(tv-tv.mean(0))).sum(1).mean()>0 else tf[:,::-1].copy(); Nt=vn(tv,tf)
+At0=graph(tf,len(tv)); D,k=cKDTree(V1).query(tv,k=8,workers=-1); hgt=np.max(((tv[:,None]-V1[k])*N1[k]).sum(2)*0+((tv[:,None]-V1[k])*N1[k]).sum(2),1); need=np.clip(.0052-hgt,0,.03); up=need.copy()
+for _ in range(14): up=np.maximum(need*.9,.5*up+.5*(At0@up))
+tv=(tv+Nt*up[:,None]).astype(np.float32); Nt=vn(tv,tf); print('cloth lifted',up.max())
+tp,tt=fs.simplify(tv,tf,target_count=15000,agg=3)
+# the skin under the trunks is never seen: drop what lies well inside their edge
+D,k=cKDTree(tv).query(P,workers=-1); gone=(D<.012)&(t['cut'][k]>.010); T=T[~gone[T].all(1)]; u,inv=np.unique(T,return_inverse=True); P=P[u]; T=inv.reshape(-1,3)
+_,h1=cKDTree(V1).query(P,workers=-1); N=N1[h1]; groove=gv[h1]; hi=hi1[h1]; hair=f['hair'][hi]; cav=f['cav'][hi]; ao=f['ao'][hi]; lab=f['lab'][hi]; fib=f['fib'][hi]; fpart=f['part'][hi]
+onhead=fpart==255; ns=len(P)
+JQ=json.load(open('poses.json'))['out']['rest']; qh,dh=np.array(JQ['mats']).reshape(-1,2,4)[JQ['names'].index('head')]; Rh=lambda v:v+2*np.cross(qh[:3],np.cross(qh[:3],v)+qh[3]*v); trh=2*(qh[3]*dh[:3]-dh[3]*qh[:3]+np.cross(qh[:3],dh[:3])); Rm=np.stack([Rh(e_) for e_ in np.eye(3)],1)
+h_=((P-trh)@Rm-[0,1.53,-.01])/1.07+[0,1.53,-.01]; x_=np.abs(h_[:,0]); y_=h_[:,1]-1.606; z_=h_[:,2]+.01; fr=onhead&(z_>.045)
+brow=np.exp(-((y_-.0255-.20*(x_-.027)+14*np.clip(x_-.036,0,1)**2)/.0042)**4)*np.clip((x_-.009)/.004,0,1)*np.clip((.050-x_)/.006,0,1)
+eye_=np.exp(-((y_-.0100-.16*(x_-.029))/.0016)**2)*np.clip((x_-.017)/.003,0,1)*np.clip((.043-x_)/.004,0,1); iris=np.clip(1.6-np.hypot(x_-.0285,y_-.0056)/.0030,0,1)
+lip=np.exp(-((y_+.0520)/.0016)**2)*np.clip((.024-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.9,eye_*.8,iris*.95,lip*.75]),0)
+_,hi=cKDTree(tv).query(tp,workers=-1); Nt=Nt[hi]; tp=tp+Nt*(.0022*np.clip(t['cut'][hi]/.004,.45,1))[:,None].astype(np.float32)
+D,k=cKDTree(tv).query(P,workers=-1); P=P-N*(np.clip((.016-D)/.006,0,1)*(.35+.65*np.clip((t['cut'][k]-.001)/.004,0,1))*.0050)[:,None]      # tucked in under the cloth
+A=graph(T,ns)
+def smooth(v,it,k=.6,A=A):
+    v=np.asarray(v,np.float32)
+    for _ in range(it): v=(1-k)*v+k*(A@v)
+    return v
+# ---- bones' hold: from the nearest points of the first model that face the same way, then evened out over the skin
+used=np.unique(idx0); o=pos[used]; on=nrm0[used][:,:3]
+def near(P,N,K=10):
+    D,q=cKDTree(o).query(P,k=K,workers=-1); W=np.exp(-(D/.006)**2)+1e-4/(D+1e-3); W*=np.clip((on[q]*N[:,None]).sum(2)+.35,.02,1)
+    return used[q],W/W.sum(1,keepdims=True)
+q,W=near(P,N); Wb=np.zeros((ns,NB),np.float32); j=jn0[q]; ww=(w0[q]*W[...,None]).reshape(ns,-1); np.add.at(Wb,(np.repeat(np.arange(ns),ww.shape[1]),j.reshape(ns,-1).ravel()),ww.ravel())
+names=[b_['name'] for b_ in B]; hb=names.index('head')
+Hd=np.array(B[hb]['head']);
+hk=onhead&(P[:,1]>B[hb]['head'][1]+.02); Wb[hk]=0; Wb[hk,hb]=1
+fing=np.array([any(s in n_ for s in('index','middle','ring','pinky','thumb','hand','toes')) for n_ in names]); fw=Wb[:,fing].sum(1)
+S1=smooth(Wb,6); S2=smooth(S1,34)
+mix=np.clip(fw*1.6,0,1)[:,None]; Wb=S2*(1-mix)+smooth(Wb,2)*mix
+taut=smooth((fx0[q][...,3]*W).sum(1),10); taut=np.where(onhead,0,taut)
+flex=smooth(np.stack([(fx0[q][...,c]*W).sum(1) for c in range(3)],1),14); vac=smooth(np.stack([(va0[q][...,c]*W).sum(1) for c in range(3)],1),6)
+flex[onhead]=0
+say('bones')
+# ---- which muscle: what was laid on wins, ragged borders ironed out
+part=part0[q[:,0]].astype(int); part[onhead]=0
+one=np.zeros((ns,47),np.float32); one[np.arange(ns),part]=1
+GR=[('chest-upper',),('chest-middle','chest-lower'),('front-delts',),('side-delts',),('rear-delts',),('biceps-long',),('biceps-short',),('brachialis',),('triceps-long',),('triceps-lateral',),('triceps-medial',),('brachioradialis',),('wrist-flexors',),('wrist-extensors',)]
+for i,g in enumerate(GR):
+    if i in(0,1,2): continue
+    k=(lab==i+1)&~np.isin(part,[PN.index(a)+1 for a in g]); one[k]=0; one[k,PN.index(g[0])+1]=1
+one=smooth(one,7); part=one.argmax(1); calm=smooth(np.clip((one.max(1)-.5)*2.3,0,1),2); part[onhead]=0; calm0=calm; had=np.bincount(part,minlength=47).astype(float); on1=np.zeros_like(one); on1[np.arange(ns),part]=1; on1=smooth(on1,26); bias=np.ones(47)      # iron the borders, each muscle keeping its size
+for _ in range(60): now=np.bincount((on1*bias).argmax(1),minlength=47); bias*=np.clip(np.where(had>0,(had+1)/(now+1),1),.5,2)**.35
+one=(on1*bias).astype(np.float32); part=one.argmax(1)
+from scipy.sparse.csgraph import connected_components as cc
+import scipy.sparse as sp
+ed=np.vstack([T[:,[0,1]],T[:,[1,2]]]); RF=PN.index('rectus-femoris')+1
+for rnd in range(2):                                        # no stray patches: the kneecap is bone, the rest joins what is round it
+    e=ed[part[ed[:,0]]==part[ed[:,1]]]; _,lb=cc(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(ns,ns)),False); sz=np.bincount(lb)
+    for p in range(1,47):
+        k=part==p; big=sz[lb[k]].max(); bad=k&(sz[lb]<(.6 if p==RF else .3)*big)
+        if bad.any(): one[bad,p]=0; one[bad,0]=1 if p==RF else one[bad,0]
+    part=one.argmax(1)
+part[onhead]=0; o2=np.sort(one,1); side=np.argsort(one,1)[:,-2]; sure=(o2[:,-1]-o2[:,-2])/(o2[:,-1]+o2[:,-2]+1e-9); side[onhead]=0; sure[onhead]=1;
+flex=flex*calm0[:,None]
+keep={p:0 for p in range(1,47)}
+for p in keep: keep[p]=int((part==p).sum())
+print('fewest points',sorted((v,PN[k-1]) for k,v in keep.items())[:6])
+fib-=(fib*N).sum(1,keepdims=True)*N; fib/=np.linalg.norm(fib,axis=1,keepdims=True)+1e-9
+# ---- open sky: how shut in each spot is, worked out fresh on the new skin
+def sky(P,N,occP,occN,seed=1):
+    import numba as nb
+    vx=.005; lo=occP.min(0)-.1; dm=np.ceil((occP.max(0)+.1-lo)/vx).astype(int); g=np.zeros(dm,np.bool_); c=((occP-occN*.0065-lo)/vx).astype(int); g[c[:,0],c[:,1],c[:,2]]=True
+    rng=np.random.default_rng(seed); d=rng.normal(size=(96,3)); d/=np.linalg.norm(d,axis=1,keepdims=True)
+    @nb.njit(parallel=True)
+    def go(P,N,g,lo,d):
+        o=np.zeros(len(P),np.float32)
+        for i in nb.prange(len(P)):
+            s=0.;h=0.
+            for k in range(len(d)):
+                c=N[i,0]*d[k,0]+N[i,1]*d[k,1]+N[i,2]*d[k,2]
+                if c<=.08: continue
+                s+=c; r=.010; hit=0.
+                while r<.22:
+                    x=int((P[i,0]+N[i,0]*.005+d[k,0]*r-lo[0])/vx);y=int((P[i,1]+N[i,1]*.005+d[k,1]*r-lo[1])/vx);z=int((P[i,2]+N[i,2]*.005+d[k,2]*r-lo[2])/vx)
+                    if x<0 or y<0 or z<0 or x>=g.shape[0] or y>=g.shape[1] or z>=g.shape[2]: break
+                    if g[x,y,z]: hit=1.-r/.22; break
+                    r+=.005
+                h+=c*hit
+            o[i]=1.-h/max(s,1e-6)
+        return o
+    return go(P.astype(np.float64),N.astype(np.float64),g,lo,d)
+allP=np.vstack([P,tp]); allN=np.vstack([N,Nt]); al=sky(allP,allN,V1,N1); ao=smooth(al[:ns],2); aot=al[ns:]
+say('sky',ao.min(),np.percentile(ao,[5,50,95]))
+groove=np.maximum(groove*.85,np.clip(-cav*0,0,1))
+# ---- the trunks follow the skin beneath them
+_,kt=cKDTree(P).query(tp,k=6,workers=-1); avg=lambda a:a[kt].mean(1)
+# skin under them was cut away, so ask the first model too
+qt,Wt=near(tp,Nt); Wbt=np.zeros((len(tp),NB),np.float32); j=jn0[qt]; ww=(w0[qt]*Wt[...,None]).reshape(len(tp),-1); np.add.at(Wbt,(np.repeat(np.arange(len(tp)),ww.shape[1]),j.reshape(len(tp),-1).ravel()),ww.ravel())
+At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)*calt[:,None]*.75; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
+rimD,_=cKDTree(tp).query(P[:1]) ; cutt=t['cut'][hi]; band=t['band'][hi]
+# ---- put it together
+T2=np.vstack([T,tt+ns]).astype(np.uint32); n=ns+len(tp)
+Wa=np.vstack([Wb,Wbt]); top=np.argsort(-Wa,1)[:,:4]; tw=np.take_along_axis(Wa,top,1); tw/=tw.sum(1,keepdims=True); wq=np.round(tw*255).astype(int); wq[:,0]+=255-wq.sum(1)
+mat=np.r_[np.round(100*smooth(hair,3)),np.full(len(tp),200)]      # 0 skin, 1 hair, 2 trunks
+P2=np.vstack([P,tp]); TA=np.r_[taut,np.zeros(len(tp))]; P2,ri=unpose(top,wq/255,np.clip(np.round(TA),0,127)/127,P2); P2=P2.astype(np.float32); PNN=np.vstack([N,Nt])
+FX=np.vstack([np.c_[flex,taut],np.c_[fxt,np.zeros(len(tp))]]); VA=np.vstack([vac,vat]); PT=np.r_[part,pt_]
+fl=P2+FX[:,:3]*I['flexScale']; Nf=vn(fl,T2); Nr=vn(P2,T2); NN=turn(ri,PNN); NF=NN+(Nf-Nr); NF/=np.linalg.norm(NF,axis=1,keepdims=True)+1e-9; NF=np.where(np.isfinite(NF),NF,NN)
+NN=np.nan_to_num(NN); 
+GV=np.r_[np.maximum(np.where(onhead,0,groove),inkf),np.clip((.0075-cutt)/.002,0,1)*.0]; AO=np.r_[ao,aot]; FB=turn(ri,np.vstack([fib,np.zeros((len(tp),3))]))
+# order the points the way the triangles use them, which packs far smaller
+order=np.unique(T2.ravel(),return_index=True); seq=order[0][np.argsort(order[1])]; inv=np.empty(n,int); inv[seq]=np.arange(len(seq))
+np.savez(out+'/live.npz',P=P2[seq],T=inv[T2],N=NN[seq],NF=NF[seq],fib=FB[seq],part=PT[seq],mat=mat[seq],ao=AO[seq],groove=GV[seq],jn=top[seq],w=wq[seq],flex=FX[seq],vac=VA[seq],side=np.r_[side,tside][seq],sure=np.r_[sure,tsure][seq]); say('saved',len(seq),len(T2))
