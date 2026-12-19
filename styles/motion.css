@@ -91,6 +91,9 @@
 .sheet-down .sheet-hinge { animation: sheet-trail var(--flip) linear both; }
 .sheet-down .sheet-face::after { animation: face-light var(--flip) ease-out both; }
 
+/* ---------- the pile: the other tabs, drawn and waiting under the open page ---------- */
+.page.is-parked { z-index: 0; }
+
 /* ---------- the quick turn between inner pages (app/router.js) ---------- */
 @keyframes turn-up { to { transform: rotateX(97deg); } }
 @keyframes turn-down {

@@ -21,6 +21,9 @@ no build step. Put the folder on any web host and it runs.
 - `app/router.js` turns pages. The address ends in a page name such as
   `#cover` or `#today`; the cover has no tab, and the "Composition" name at
   the top opens it; the list of pages is `ROUTES` at the top of the file.
+  The five tabs are kept, already drawn, in a pile under the open page, so a
+  turn starts at once and each tab is where you left it; they are written out
+  again in a quiet moment once something they show has changed.
 - `app/flip.js` builds the bending sheet for the page flip; the timing is in
   `styles/motion.css`.
 - `app/pages/` has one file per page. Each exports `render(el, ctx)` and

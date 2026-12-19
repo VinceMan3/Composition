@@ -9,6 +9,7 @@ import * as rest from './rest.js';
 import { collect } from './awards.js';
 import { startOffline } from './offline.js';
 import { toast, shortDate } from './ui.js';
+import { dateKey } from './log.js';
 import { startRouter } from './router.js';
 import { startFeel, tabMarker } from './feel.js';
 import * as cover from './pages/cover.js';
@@ -105,11 +106,26 @@ const router = startRouter({
     marker.show(name === 'cover' ? '' : tabName);
   },
   onFlip(forward, quick) { sound.play(quick ? 'flick' : 'flip'); },
+  // A page is out of date once something it shows was written, or the day has
+  // changed. Only Today shows the page being written.
+  stamp(name) {
+    const { book, draft } = store.writes();
+    return [dateKey(), book, name === 'today' ? draft : ''].join(' ');
+  },
 });
+store.onWrite(router.changed);
 
-// Phones only allow sound after a touch.
-document.addEventListener('pointerdown', sound.unlock, { passive: true });
-document.addEventListener('keydown', sound.unlock);
+// Phones only allow sound after a touch, and iPhones only count the touch once
+// the finger lifts.
+for (const name of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(name, sound.unlock, { passive: true, capture: true });
+
+// Tapping the tab you are already on goes back to the top of its page.
+document.querySelector('.tabs').addEventListener('click', event => {
+  const tab = event.target.closest('.tab');
+  if (!tab || tab.dataset.tab !== router.current()) return;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  router.page().scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
+});
 
 // Every button gets a light tap sound, unless it makes its own sound
 // (data-sound="none") or it is about to turn the page.

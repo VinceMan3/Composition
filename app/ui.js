@@ -185,6 +185,17 @@ export function comingList(label, items) {
   );
 }
 
+// Do something that moves things around on a page, and keep `el` exactly where
+// it is on the screen. Safari, unlike Chrome, lets the page jump otherwise.
+export function holdStill(el, change) {
+  const page = el && el.closest('.page');
+  const before = page && el.getBoundingClientRect().top;
+  change();
+  if (!page || !el.isConnected) return;
+  const moved = el.getBoundingClientRect().top - before;
+  if (Math.abs(moved) > 0.5) page.scrollTop += moved;
+}
+
 let toastTimer = 0;
 export function toast(message) {
   const el = document.getElementById('toast');

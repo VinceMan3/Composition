@@ -110,16 +110,35 @@ export function isSaving() {
   return persistent;
 }
 
+// How many times each part has been written to. A page compares these with what
+// they were when it was drawn, to know whether it is out of date (router.js).
+// 'draft' is today's page, which changes with every set; 'book' is all the rest.
+const written = { book: 0, draft: 0 };
+let listener = null;
+function wrote(part) {
+  written[part] += 1;
+  if (listener) listener(part);
+}
+export function writes() {
+  return written;
+}
+export function onWrite(fn) {
+  listener = fn;
+}
+
 // Change the saved data: store.update(d => { d.settings.sound = false; })
-export function update(change) {
+// When only today's page changed, say so: store.update(change, 'draft')
+export function update(change, part = 'book') {
   change(data);
   save();
+  wrote(part);
 }
 
 // For typing: save shortly after the last keystroke instead of on every one.
 let later = 0;
-export function updateSoon(change) {
+export function updateSoon(change, part = 'book') {
   change(data);
+  wrote(part);
   clearTimeout(later);
   later = setTimeout(() => { later = 0; save(); }, 300);
 }
@@ -153,5 +172,6 @@ export function importText(text) {
   if (!restored) return false;
   data = restored;
   save();
+  wrote('book');
   return true;
 }

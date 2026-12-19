@@ -260,5 +260,17 @@ export function render(el, ctx) {
     h('p', { class: 'version credits' }, w.credits),
   );
 
-  return () => clearTimeout(disarm);
+  return {
+    keepsUp: () => true,
+    cleanUp() { clearTimeout(disarm); },
+    // Put the backup boxes away when leaving, so an old backup never lies around
+    // looking like a fresh one.
+    onHide() {
+      backupBox.value = '';
+      backupBox.hidden = true;
+      copyBtn.hidden = true;
+      restoreBox.value = '';
+      stamp.hidden = true;
+    },
+  };
 }

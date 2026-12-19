@@ -86,15 +86,37 @@ The rule: each tab opens on the one thing you came for, with no scrolling. Every
 - He looks right standing, from all sides, before any pose is judged.
 - No slower to open than today (first paint 328 ms on the simulated slow phone).
 
-## Vince's answers
+## Vince's answers (Dec 19)
 
-(to fill in)
+1. **Layouts:** agrees with the pick: paper dividers inside each tab, and one lift at a time on Today. Stills first, then the build.
+2. **When he floats:** only when he is spun up and down.
+3. **Jumping to the top:** after adding a lift, he thinks. The progress was saved, but the page jumped back up as if it had reset.
+4. **Stickers:** likes the shorter list. The powerlifting ones are his favorites: keep those, and maybe add even harder ones.
+5. **Stickers already earned:** start fresh, under the new list (step 8). Pages, maxes and weigh-ins are not touched.
+6. **New or worn:** a little worn. What matters most is that it looks real, like you could touch it, and 3D.
+7. **His friend's back double biceps on Stats:** scrap it, along with its "Art by" credit, once the new sketch is in.
+8. **WebKit, the engine behind Safari, for testing:** yes.
 
-## Two unsteady checks
+**Papa Al's real notebook.** Vince sent two photos. They stay on his laptop, in `tools/preview/style-sheet/papas-notebook/`, because this repository is public. What they show:
 
-On Dec 19, with only notes changed, two full runs each had one failure, and not the same one:
+- A pocket pad bound along the top by a thin dark wire, 15 loops, each through a round hole whose rim has worn to bare cream card.
+- The two corners away from the wire are cut off at a slant, not rounded.
+- Cover: smooth, slightly glossy sky blue card, with the cream core showing along every edge and a few soft scuffs.
+- Two pictures cut out of magazines by hand and glued on, yellowed, with a red pen line drawn around each figure and his name in red pen.
+- Inside: cream paper browned at the edges, pale blue-green rules, the writing of the page behind faintly showing through, and the stack of pages and the blue cover visible past the edge.
+- Purple-blue and black pen, all capitals, slanted, with a hand-ruled line between entries: "B.P. 225 LBS, OLY. SET".
 
-- "backup: it can be saved as a dated file", on both builds, in the first run. It passed in the second.
-- "stickers: no console errors", on the app, in the second run: the request for `art/garage-up.webp` failed.
+## Step 1, quick and steady: built Dec 19
 
-Each section passes three times out of three on its own, so they seem to depend on how busy the laptop is. The causes are not proven. Likely ones: the "saved" message (up for 2.4 seconds) was gone before the check read it, and a page reload cut off a picture that was still loading. Find the causes and make both steady in step 1, without loosening what they check. A clean run is 551 on the app and 546 on the preview.
+- **The tabs are kept, not rebuilt.** All five lie drawn under the open page (`app/router.js`), so a turn starts at once and each tab is where you left it. When something is written, the others are brought up to date in a quiet moment.
+- **No jumps.** Adding a set, moving to another set or adding a lift redraws only that lift, and what you tapped stays put. A lift you add is scrolled into full view, with a second look after the turn in case an iPhone put the page back to its top.
+- **The page sound** is a low, soft hush that sinks instead of rising. It starts a hair late on purpose, so its beginning is never clipped, and a phone that put its sound to sleep wakes it first and then plays all of it.
+- **Speed,** on the laptop slowed down four times: measured the same way before and after, the first turn to a tab went from as long as 114 ms down to 54 ms or less, and later turns from 26 to 69 ms to 23 to 43 ms. The bigger change is that no page is built during a turn any more. (The 102 to 246 ms above was measured another way, so it can't be set beside these.)
+- **Not proven yet:** the blank moment and the jump have only been tested in WebKit on the laptop. Only Vince's iPhone can say whether they are gone.
+
+## The two unsteady checks: found and fixed
+
+- "stickers: no console errors": a reload cut off a picture that was still loading, which the checks counted as an error. Anything dropped outside a reload still counts.
+- "backup: it can be saved as a dated file": the "saved" message was gone before a busy laptop looked. It is now read right after the tap.
+- Speed is now measured by itself at the end of a full run, since 14 browsers at once make any phone look slow.
+A clean full run is 577 on the app and 568 on the preview.

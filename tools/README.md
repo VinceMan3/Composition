@@ -5,9 +5,9 @@ app itself still needs no build step.
 
 | File | What it does |
 | --- | --- |
-| `check-all.py` | Runs every check on the app and the preview, many at a time (just under two minutes) |
+| `check-all.py` | Runs every check on the app and the preview, many at a time (under three minutes) |
 | `phone.py` | Shows the app on your phone over the home Wi-Fi |
-| `test/run.py` | The full set of checks (519 at last count), run in a real browser |
+| `test/run.py` | The full set of checks (577 at last count), run in a real browser |
 | `test/common.py` | Shared setup for the checks: fonts, error capture, screenshots |
 | `build-preview.py` | Packs the app into one page for a Claude preview, in `tools/preview/` |
 | `serve.sh` | Starts the two local servers the checks use |
@@ -38,6 +38,13 @@ does not work on this computer, so call that Python by its full name:
 The quick way, everything at once:
 
     python3 tools/check-all.py
+
+While building, add words to run only the sections with those words in their
+names: `python3 tools/check-all.py stickers "3D"`. Sections marked "alone"
+measure speed, so they run last with nothing else going on.
+
+The checks for Safari need its engine once: `python -m playwright install webkit`.
+Without it they print SKIP.
 
 Or one after another.
 
