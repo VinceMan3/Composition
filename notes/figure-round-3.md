@@ -31,9 +31,9 @@ The pictures and scripts are only on his laptop, in `tools/preview/style-sheet/`
 - **Back wall plates:** set closer together than they are wide.
 - **Bulbs:** the cords stop at a fixed height where there is no beam. Hang them from a beam, with a hook or a wire along it.
 
-## To settle with Vince
-- The app is headed for a public launch. The boxing photos, the Arnold flag and the Levrone photo belong to other people, and so do the likenesses. Suggested: original art in the same spirit for the app (our own two fighters, our own flag), and for Levrone either permission or a pose tribute that doesn't copy the photo or his face. His call.
-- What the flag should say.
+## Settled with Vince (Dec 19)
+- Original art is okay, kept very close to the originals, old school black and white. Check rights before launch: being easy to find online does not make the photos free to use, and a near trace can still count as a copy.
+- The flag says BURN YOUR BOATS.
 
 ## Done means
 A new pair, lights up and lights down, plus close-ups of the torso, an arm and the plates, each checked up close for floating, overlapping or blurry parts before he sees it.

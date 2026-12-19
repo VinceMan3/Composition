@@ -12,8 +12,10 @@
 //   leg:  { l, r, '*': { flex, abd, rot, knee, ankle, toes } }
 //        flex = thigh forward, abd = out to the side, rot = toes out, knee = bent,
 //        ankle = toes pointed down, toes = toes bent up
+//        The feet are then set on the floor (plant.js); air = this foot is off it, kneel = on this knee
 //   flex: { group or part: amount }, vac: 0..1, face: degrees the viewer moves round to
 import * as THREE from './three.module.js';
+import { plantFeet } from './plant.js';
 
 const D = Math.PI / 180;
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -84,7 +86,7 @@ export function makePoser(fig, { groups, parts }) {
       set(`foot.${s}`, qa(X, l.ankle || 0));
       set(`toes.${s}`, qa(X, -(l.toes || 0)));
     }
-    return q;
+    return plantFeet(rig, q, legs);
   }
 
   // how hard each part squeezes: names can be groups or parts

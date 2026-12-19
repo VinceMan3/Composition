@@ -12,7 +12,13 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 
 5. **Night of Dec 18, on the Windows laptop:** checks and the phone server set up (PR #24). Explore mode: a style sheet of four stills, waiting on Vince's pick: 1 Bulb light, 2 Comic book, 3 Dim garage, 4 On the stand. They are only on his laptop, in `tools/preview/style-sheet/` (not in git), with the throwaway scripts in `recipe/`. How they were made: the app's own posed model, its gaps closed into one clay skin, a sculpted head and trunks added, rendered in Blender, then an ink pass. His reference pictures: warm bulb-lit garage gyms with maroon benches, and clay bodybuilder sculptures he feels he can touch.
 
-6. **Vince picked still 1, Bulb light,** as the figure's look (Dec 18). Still 3, Dim garage, is liked as the same room with the lights down, maybe for the dim garage look. Comic book was too much on the eyes and hid the anatomy; the stand was extra. His notes: keep the face strong and masculine but simpler, a comic character and not a real person, no butt chin; the maroon trunks stay; add a boxing poster, jump ropes and iron dumbbells. Round 2 stills with all of that are in `tools/preview/style-sheet/round-2-*.png`. The poster is our own drawing, because a real Rocky poster needs rights for a public launch. **Next:** round 3 of the stills, from his notes in `notes/figure-round-3.md`. A written build plan comes after he approves the look.
+6. **Vince picked still 1, Bulb light,** as the figure's look (Dec 18). Still 3, Dim garage, is liked as the same room with the lights down, maybe for the dim garage look. Comic book was too much on the eyes and hid the anatomy; the stand was extra. His notes: keep the face strong and masculine but simpler, a comic character and not a real person, no butt chin; the maroon trunks stay; add a boxing poster, jump ropes and iron dumbbells. Round 2 stills with all of that are in `tools/preview/style-sheet/round-2-*.png`. The poster is our own drawing, because a real Rocky poster needs rights for a public launch. Round 3 followed his notes in `notes/figure-round-3.md` (see 7). Then a written build plan.
+
+7. **Round 3 of the stills is made (Dec 19),** and Vince calls it a significant improvement. **Next:** round 4, then the plan, then the first step or two of the build. His notes, answers and the rules for that night are in `notes/figure-round-4.md`. The stills: `tools/preview/style-sheet/round-3-*.png` (lights up, lights down, the pair, and close-ups of the torso, an arm and the plates, plus the wall pictures on their own). Still explore mode, nothing in the app.
+   - **Figure:** fuller triceps, biceps, shoulders and forearms, a clean armpit, cuts between the muscles, and grain carved along the model's own fibers. The face was redone crisper: level eyes, strong brow, nobody in particular. Trunks kept.
+   - **Garage:** plates have real holes and sit on pegs and bars, nothing overlaps, bulbs hang from lampholders screwed to the beams with a clipped cable, worn plank walls, sawn beams, one jump rope, silver dumbbells. The bench is untouched. The plates read "PAPA AL'S"; Vince wants them to read YORK instead.
+   - **Walls:** Vince's answers (Dec 19): original art is fine but should stay very close to the originals and look old school, and the flag says BURN YOUR BOATS. All three pictures are our own renders of our own figure, with no real faces and no brand names: two boxers with flashbulbs, the flag, and a Kevin Levrone tribute (his pose only, no name on it). **Check rights before launch:** they echo other people's photos, so get a rights check or move them further from the references before anything public.
+   - **Recipe** (in `recipe/`, run in this order, copies in a scratch folder): `pose.py poses.json`; `clay.py pose pose.npz .0025`; `sculpt.py pose` (replaces `head.py`; uses `arms.py` and `face.py`); `art.py boxing`, `levrone` or `flag` (needs the poses boxer-a, boxer-b, tribute and spread); `go.sh bulb wide 1.5 128` (runs `scene.py` and `post.py`; the cameras are wide, torso, arm, plates, walls, face, beams). One figure takes about 3 minutes, a full-size still about 3.
 
 ## Dec 17 evening
 1. PRs #19 (header sketches), #20 (feel pass) and #21 (3D figure in the Map tab) are merged into `main` (Dec 18).
@@ -57,7 +63,8 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 
 ## Open with Vince
 - Before launch: confirm his friend is fine with public use of the back double biceps sketch and the "Art by" credit.
-- Reference images for the comic clay look; what goes in the garage scene.
+- His verdict on round 4, and on the plan for the new look.
+- Before launch: rights check on the boxing picture, the flag and the Levrone tribute.
 
 ## Later
 See `notes/roadmap.md`. Older ideas: food log, lessons, programs (dropped for now); accounts and sync; rest-break games, trainer mode, news page.
