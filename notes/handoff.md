@@ -20,6 +20,13 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
    - **Walls:** Vince's answers (Dec 19): original art is fine but should stay very close to the originals and look old school, and the flag says BURN YOUR BOATS. All three pictures are our own renders of our own figure, with no real faces and no brand names: two boxers with flashbulbs, the flag, and a Kevin Levrone tribute (his pose only, no name on it). **Check rights before launch:** they echo other people's photos, so get a rights check or move them further from the references before anything public.
    - **Recipe** (in `recipe/`, run in this order, copies in a scratch folder): `pose.py poses.json`; `clay.py pose pose.npz .0025`; `sculpt.py pose` (replaces `head.py`; uses `arms.py` and `face.py`); `art.py boxing`, `levrone` or `flag` (needs the poses boxer-a, boxer-b, tribute and spread); `go.sh bulb wide 1.5 128` (runs `scene.py` and `post.py`; the cameras are wide, torso, arm, plates, walls, face, beams). One figure takes about 3 minutes, a full-size still about 3.
 
+8. **Night of Dec 19: round 4, the plan and its first two steps are done.** Details, choices made and weak spots: `notes/night-log.md`. The plan: `notes/look-plan.md`.
+   - **Stills:** `tools/preview/style-sheet/round-4-*.png` (laptop only). Start with `round-4-pair.png`, then torso, hands, feet, plates, walls, wall-art, and the two pose sheets.
+   - **Step 1, feet on the floor (PR 28):** `app/figure/plant.js` settles the legs of every pose. A leg in `poses.js` can say `air: true` or `kneel: true`.
+   - **Step 2, the room:** `art/garage-*.webp` behind the notebook, set by `--room` and `--room-wide` in `content/colors.css`; how much shows is `--room-top`, `--room-side` and `--room-bottom` at the top of `styles/base.css`. Offline cache is now `composition-v5`.
+   - **Next:** Vince's verdict on round 4 and the three questions at the end of the plan, then step 3 (the notebook's materials, page by page) and step 4 (a test of the new clay skin).
+   - **Recipe changes:** run `pose.py poses.json`, then `make.sh pose c` (clay and sculpt), `look.py pose out.png views` for a quick check from any side, then `full.sh` for the whole set (about 17 minutes). Never start two Blenders at the same second. Round 3's scripts are in `recipe/round-3/`.
+
 ## Dec 17 evening
 1. PRs #19 (header sketches), #20 (feel pass) and #21 (3D figure in the Map tab) are merged into `main` (Dec 18).
 2. Vince tried them Dec 17 evening: the feel is nice; keep the new moves silent (no new sounds, no buzz). Two bugs fixed: two bodies on the Map tab after turning, and the back double biceps sketch huge and stretched on Today (a stray brace in motion.css). Checks catch both, plus unbalanced braces in any stylesheet.
@@ -40,7 +47,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 ## Working in Claude Code on Vince's computer
 1. Clone once: `git clone https://github.com/VinceMan3/Composition.git`, then `cd Composition` and run `claude`. It reads `CLAUDE.md` on its own.
 2. Branch from `main`, open a pull request with `gh pr create`, merge it yourself with `gh pr merge --merge` (Vince's standing rule, Dec 18).
-3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 509 and 506 passes. **On Vince's Windows laptop this is set up already (Dec 18):** see "On Windows" in `tools/README.md`; `tools/check-all.py` runs everything in just under two minutes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
+3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 519 and 515 passes. **On Vince's Windows laptop this is set up already (Dec 18):** see "On Windows" in `tools/README.md`; `tools/check-all.py` runs everything in just under two minutes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
 4. **Phone preview from the laptop:** the claude.ai preview page can't be updated from Claude Code. Instead, serve the app on the Wi-Fi with `tools/phone.py`; it prints the address to open on the iPhone (same Wi-Fi). Only the app's own files are shared. Windows blocks it until Vince allows it through the firewall once. Offline caching won't run there (it needs https), everything else does. For friends, use GitHub Pages.
 5. Reference images: Vince can drag pictures into the terminal or put them in a folder and name the path.
 6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and `art/paper.webp` to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). Sketches: `tools/art/hires.py`, `tools/art/sk.sh name pose yaw zoom pan panX seed`, then `tools/art/ballpoint.py`.
@@ -52,7 +59,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 4. Phone preview: publish `tools/preview/composition-preview.html` as `index.html` plus any new or changed `art/` files (patch mode keeps the rest); publish `model/figure-0.txt`, `figure-1.txt` and `figure.json` only when the model changes.
 
 ## What is built (all in `main`)
-- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v4`), home-screen icon. 97 lifts plus custom lifts.
+- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v5`), home-screen icon. 97 lifts plus custom lifts.
 - Notebook: filed pages under a heading per month; a find box with more than five pages.
 - Map tab: the live 3D figure (`app/figure/`, model in `model/`) with spin, zoom, taps from any angle, 15 poses, Flex it per muscle group, This week shading; the flat graphite figure as fallback. Baseball card per muscle, part tabs, list.
 - Stats: Big Three, levels, Wilks and DOTS, charts, weigh-ins, Tape measure, Progress photos (on the phone only), calendar, records, score calculator, Meet day with countdown.
@@ -64,7 +71,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 ## Open with Vince
 - Before launch: confirm his friend is fine with public use of the back double biceps sketch and the "Art by" credit.
 - His verdict on round 4, and on the plan for the new look.
-- Before launch: rights check on the boxing picture, the flag and the Levrone tribute.
+- Before launch: rights check on YORK on the plates, the boxing picture, the flag and the Levrone tribute. All of them now show in the app behind the notebook.
 
 ## Later
 See `notes/roadmap.md`. Older ideas: food log, lessons, programs (dropped for now); accounts and sync; rest-break games, trainer mode, news page.

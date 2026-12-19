@@ -7,7 +7,7 @@ app itself still needs no build step.
 | --- | --- |
 | `check-all.py` | Runs every check on the app and the preview, many at a time (just under two minutes) |
 | `phone.py` | Shows the app on your phone over the home Wi-Fi |
-| `test/run.py` | The full set of checks (509 at last count), run in a real browser |
+| `test/run.py` | The full set of checks (519 at last count), run in a real browser |
 | `test/common.py` | Shared setup for the checks: fonts, error capture, screenshots |
 | `build-preview.py` | Packs the app into one page for a Claude preview, in `tools/preview/` |
 | `serve.sh` | Starts the two local servers the checks use |
