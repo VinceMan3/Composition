@@ -22,8 +22,8 @@ for s in (-1,1):      # a loose nub under the outer chest
     sl,g=sub(np.array([.103*s,1.205,.09]),.07); k=np.exp(-(((g-[.103*s,1.205,.09])/[.034,.026,.06])**2).sum(-1)**2); sd[sl]=sd[sl]*(1-k)+(ni.gaussian_filter(sd[sl],7)-.002)*k
 say('arms')
 for s in (-1,1):      # the slope from neck to shoulder, filled and smooth
-    sl,g=sub(np.array([.07*s,1.47,-.04]),.13); Rr=g-[.072*s,1.468,-.048]; f=-sd[sl]; k=np.exp(-((Rr/[.07,.05,.06])**2).sum(-1)**2); f=f*(1-k)+(ni.gaussian_filter(f,7)-.002)*k
-    ct,st=np.cos(-.42*s),np.sin(-.42*s); X=Rr[...,0]*ct+Rr[...,1]*st; Y=-Rr[...,0]*st+Rr[...,1]*ct; sd[sl]=-U(f,eg(X,Y,Rr[...,2]+.008,.088,.027,.033),.020)
+    sl,g=sub(np.array([.07*s,1.47,-.04]),.13); Rr=g-[.072*s,1.468,-.048]; f=-sd[sl]; k=np.exp(-((Rr/[.075,.055,.06])**2).sum(-1)**2); f=f*(1-k)+(ni.gaussian_filter(f,8)+.0095)*k     # f is negative inside, so this takes the top down
+    ct,st=np.cos(-.42*s),np.sin(-.42*s); X=Rr[...,0]*ct+Rr[...,1]*st; Y=-Rr[...,0]*st+Rr[...,1]*ct; sd[sl]=-U(f,eg(X,Y+.013,Rr[...,2]+.008,.088,.024,.033),.022); sd[sl]=sd[sl]*(1-k)+ni.gaussian_filter(sd[sl],3.5)*k
 if pose=='tribute':      # fill behind the collarbone under the raised arm
     a,b=bone('neck')[0]+[0,-.015,-.015],bone('upperarm.l')[0]; sl,g=sub((a+b)/2,.19); d_=b-a; t_=np.clip(((g-a)@d_)/(d_@d_),0,1); sd[sl]=-U(-sd[sl],np.linalg.norm(g-a-t_[...,None]*d_,axis=-1)-.046,.03)
 # ---- feet: a padded heel, a full outer edge and ball, five toes, and a flat sole on the floor
@@ -52,9 +52,9 @@ def ell(cx,cy,cz,a,b,c_,tilt=0):
     X=x-cx;Y=y-cy;Z=z-cz; ct,s=np.cos(tilt),np.sin(tilt); Y,Z=Y*ct-Z*s,Y*s+Z*ct; return eg(X,Y,Z,a,b,c_)
 exec(open('face.py').read())
 ish=f<.004; body=-sd[sl]
-egg=ell(0,0,0,.08,.12,.11); away=np.where((y>-.075)&(egg<.02),.03,-1); body=np.maximum(body,np.where(away>0,away,body))
+egg=ell(0,0,0,.08,.12,.11); body=-U(-body,-np.minimum((y+.075)*.8,.02-egg).clip(-.06,.03),.018)      # make room for the head, easing out of the neck with no step
 na=bone('neck')[0]+[0,0,-.004]; nb=Rm(np.array([0,1.590,-.034]))+tr; dn=nb-na; tn=np.clip(((g-na)@dn)/(dn@dn),0,1); nape=np.linalg.norm(g-na-tn[...,None]*dn,axis=-1)-.047
-sd[sl]=-U(U(body,f,.012),nape,.016); keep=sd[sl].copy(); sd=ni.gaussian_filter(sd,.8); sd[sl]=np.where(ish|(np.abs(y)<.11)&(y>-.08),ni.gaussian_filter(keep,.5),sd[sl]); say('head')
+sd[sl]=-U(U(body,f,.016),nape,.030); kn=np.exp(-((y+.070)/.034)**4)*np.clip((.030-z)/.03,0,1); sd[sl]=sd[sl]*(1-kn)+ni.gaussian_filter(sd[sl],6)*kn; ish=ish&(kn<.5); keep=sd[sl].copy(); sd=ni.gaussian_filter(sd,.8); sd[sl]=np.where(ish|(np.abs(y)<.11)&(y>-.08),ni.gaussian_filter(keep,.5),sd[sl]); say('head')
 lb_,_=ni.label(sd>0); big_=np.bincount(lb_.ravel()); big_[0]=0; sd[(lb_>0)&(lb_!=big_.argmax())]=-.004; del lb_
 V,F,N,_=measure.marching_cubes(sd,0); F=F.astype(np.int64)
 # one finer mesh: every triangle in four
@@ -82,7 +82,7 @@ q3=cnt==3; a,b,c=F[q3].T; ma,mb,mc=mk[q3].T; out+=[np.c_[a,ma,mc],np.c_[ma,b,mb]
 H=toH(Vw); hi=np.where((np.linalg.norm((H-[0,1.62,-.01])/[.11,.15,.14],axis=1)<1)&(H[:,1]>1.606-.085))[0]; h=H[hi]
 for _ in range(4):
     v=headf(h); gr=np.stack([(headf(h+d_)-headf(h-d_))/8e-4 for d_ in np.eye(3)*4e-4],1); ln=np.linalg.norm(gr,axis=1,keepdims=True)+1e-6
-    if _==0: wh=np.clip((h[:,1]-1.606+.078)/.022,0,1)*(np.abs(v)<.007)
+    if _==0: wh=np.clip((h[:,1]-1.606+.078)/.022,0,1)*np.clip((.008-np.abs(v))/.005,0,1); bk=np.clip((.035-(h[:,2]+.01))/.02,0,1); wh=wh*(1-bk*(1-np.clip((h[:,1]-1.606+.040)/.016,0,1)))
     h=h-((v/ln[:,0]).clip(-.002,.002)*wh)[:,None]*gr/ln
 Vw[hi]=(((h-[0,1.53,-.01])*1.07+[0,1.53,-.01])@Rmat.T)+tr; V=(Vw-lo)/vx
 say('mesh',n,len(F))
@@ -95,6 +95,10 @@ _,I=cKDTree(B['V']).query(Vw,workers=-1)
 hh=((Vw-tr)@Rmat-[0,1.53,-.01])/1.07+[0,1.53,-.01]; onhead=np.linalg.norm((hh-[0,1.62,-.01])/[.1,.135,.13],axis=1)<1
 hy=hh[:,1]-1.606; hz=hh[:,2]+.01; line=.078-.026*np.clip((np.abs(hh[:,0])-.034)/.02,0,1)*np.clip((hz-.01)/.03,0,1)-np.clip((.040-hz)/.05,0,1)*.075-np.clip((-.02-hz)/.06,0,1)*.045
 ear=((np.abs(hh[:,0])-.078)/.013)**2+((hy-.012)/.031)**2+((hz+.010)/.021)**2; ishair=onhead&(hy>line+.002)&(ear>1)
+hf_=np.where(onhead)[0]; L_=dict(globals()); L_.update(x=np.abs(hh[hf_,0]),sx=hh[hf_,0],y=hh[hf_,1]-1.606,z=hh[hf_,2]+.01)
+def _el(cx,cy,cz,a,b,c_,tilt=0):
+    X=L_['x']-cx;Y=L_['y']-cy;Z=L_['z']-cz; ct,s=np.cos(tilt),np.sin(tilt); return eg(X,Y*ct-Z*s,Y*s+Z*ct,a,b,c_)
+L_['ell']=_el; exec(open('face.py').read(),L_); on_=np.zeros(n,bool); on_[hf_]=(L_['hair']<.0009)&(ear[hf_]>1); ishair=on_|(ishair&(hz<-.02)&(hy>line+.004))      # hair is colored as far as its own shape goes
 part=np.where(onhead,255,B['part'][I]).astype(int); piece=np.where(onhead,999,B['piece'][I]); rest=smooth(B['rest'][I],6)
 # ---- which muscle, with the ragged borders ironed out
 grp=dict(); GR=[('chest-upper',),('chest-middle','chest-lower'),('front-delts',),('side-delts',),('rear-delts',),('biceps-long',),('biceps-short',),('brachialis',),('triceps-long',),('triceps-lateral',),('triceps-medial',),('brachioradialis',),('wrist-flexors',),('wrist-extensors',),('traps-upper','traps-middle','traps-lower','rhomboids'),('lats','teres-major','teres-minor'),('infraspinatus',),('abs',),('external-oblique',),('serratus',),('rectus-femoris',),('vastus-lateralis',),('vastus-medialis',),('sartorius',),('tfl','glute-med'),('adductor-longus','adductor-magnus','gracilis','pectineus'),('gastroc-medial',),('gastroc-lateral',),('soleus',),('tibialis-anterior',)]
@@ -169,7 +173,7 @@ sl,g=sub(cen,.36 if SH else .26); z0=np.array([s_.start for s_ in sl]); h=(g-tp)
 if not SH:
     soft=np.maximum(ni.gaussian_filter(body,8)+.0070,ni.gaussian_filter(body,2.5)+.0056)
     # a natural, modest front
-    k=(np.abs(h[...,0])<.004)&(np.abs(h[...,1]-.865)<.004)&(soft>0); zf=h[...,2][k].max(); soft=-U(-soft,eg(h[...,0],h[...,1]-.868,h[...,2]-(zf-.012),.043,.052,.030),.034); soft=ni.gaussian_filter(soft,1.5)
+    k=(np.abs(h[...,0])<.004)&(np.abs(h[...,1]-.865)<.004)&(soft>0); zf=h[...,2][k].max(); soft=-U(-soft,eg(h[...,0],h[...,1]-.866,h[...,2]-(zf-.007),.045,.054,.034),.034); soft=ni.gaussian_filter(soft,1.5)
     low=lambda r:(lambda ax,fr:fr*(.792+.153*np.clip(ax/.17,0,1.3)**1.15)+(1-fr)*(.797+.103*np.clip(ax/.17,0,1.3)**1.5))(np.sqrt(r[...,0]**2+.012**2),(lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)))
     top=lambda r:.985-.018*np.clip((r[...,2]+.02)/.1,0,1); cutf=lambda r,p:np.minimum(r[...,1]-low(r),top(r)-r[...,1])
 else:

@@ -1478,6 +1478,37 @@ with sync_playwright() as p:
               return off;
             }""")
             check('3D: both feet are on the floor in every pose and every Flex it move', feet == [], str(feet))
+            # every pose change, played through on a clock of its own: a foot on the floor must not slide
+            slide = page.evaluate("""async () => {
+              const get = f => import(new URL('app/figure/' + f, document.baseURI).href);
+              const [{ makeSkeleton }, { makePoser }, { POSES, GROUPS }] = await Promise.all(['skeleton.js', 'poser.js', 'poses.js'].map(get));
+              const info = await (await fetch('model/figure.json')).json();
+              const rig = makeSkeleton(info.bones), ankles = ['l', 'r'].map(s => rig.index('foot.' + s)), toes = ['l', 'r'].map(s => rig.index('toes.' + s));
+              const real = [performance.now, window.requestAnimationFrame, window.cancelAnimationFrame];
+              let now = 0, due = [], last = null, slid = 0;
+              const spots = () => toes.map(i => rig.posHead[i].clone());
+              const fig = { rig, flex: new Float32Array(48), posed() {
+                rig.update();
+                const at = spots(), low = Math.min(...at.map(p => p.y));
+                at.forEach((p, j) => { if (p.y < low + 0.001 && last[j].y < low + 0.002) slid += Math.hypot(p.x - last[j].x, p.z - last[j].z); });
+                last = at;
+              } };
+              const poser = makePoser(fig, { groups: GROUPS, parts: info.parts });
+              const off = [], list = POSES.filter(p => !Object.values(p.leg || {}).some(l => l.kneel || l.air));
+              try {
+                performance.now = () => now;
+                window.requestAnimationFrame = f => due.push(f);
+                window.cancelAnimationFrame = () => { due = []; };
+                last = spots(); poser.snap(poser.stand);
+                for (const p of [...list, poser.stand]) {
+                  slid = 0; last = spots(); poser.go(p, { dur: 950 });
+                  for (let i = 0; i < 200 && due.length; i++) { now += 16.7; const f = due; due = []; f.forEach(x => x(now)); }
+                  if (slid > 0.02) off.push((p.name || 'standing') + ' ' + Math.round(slid * 1000) + ' mm');
+                }
+              } finally { [performance.now, window.requestAnimationFrame, window.cancelAnimationFrame] = real; }
+              return off;
+            }""")
+            check('3D: he steps from pose to pose; a foot on the floor never slides', slide == [], str(slide))
         page.click('.map-pose-btn'); page.wait_for_timeout(500)
         rows = page.locator('.map-pose').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))

@@ -27,6 +27,66 @@ export function soles(rig, s) {
   return [...at('foot', SOLE.foot), ...at('toes', SOLE.toes)];
 }
 
+// Bends one knee until the leg is as long as the space it has, then aims it, so the ankle lands on want.
+function reachFor(rig, q, L, want, world) {
+  const shinLen = rig.head[L.foot].clone().sub(rig.head[L.shin]);
+  const thighLen = rig.head[L.shin].clone().sub(rig.head[L.thigh]);
+  const thighW = world(L.thigh);
+  const bend = k => new THREE.Quaternion().setFromAxisAngle(X, k * D);
+  const reach = k => thighLen.clone().add(shinLen.clone().applyQuaternion(bend(k)));
+  const room = want.clone().sub(L.hip);
+  let lo = 0, hi = 150;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (reach(m).length() > room.length()) lo = m; else hi = m; }
+  const k = (lo + hi) / 2;
+  const turn = new THREE.Quaternion().setFromUnitVectors(reach(k).applyQuaternion(thighW).normalize(), room.normalize());
+  q[L.thigh].copy(world(rig.index('pelvis')).invert().multiply(turn.multiply(thighW)));
+  q[L.shin].copy(bend(k));
+}
+
+const worldOf = (rig, q) => i => { const w = q[i].clone(); for (let p = rig.parent[i]; p >= 0; p = rig.parent[p]) w.premultiply(q[p]); return w; };
+const legIds = (rig, s) => { const id = n => rig.index(`${n}.${s}`); return { s, thigh: id('thigh'), shin: id('shin'), foot: id('foot'), toes: id('toes') }; };
+
+// Where both feet are in a pose: each ankle, and which way the foot and toes point.
+export function footprints(rig, q) {
+  for (let i = 0; i < rig.n; i++) rig.q[i].copy(q[i]);
+  rig.update();
+  const world = worldOf(rig, q);
+  return { hips: rig.root.y, legs: ['l', 'r'].map(s => { const L = legIds(rig, s); return { ankle: rig.posHead[L.foot].clone(), foot: world(L.foot), toes: world(L.toes) }; }) };
+}
+
+// From one pose to the next he steps: the left foot goes while the right one holds, then
+// the other way round. t runs 0 to 1; q is how the body is turned just now, and the legs in
+// it are set so each foot is either exactly where it stands or on its way through the air.
+const ease = t => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
+export function stepFeet(rig, q, from, to, t) {
+  const world = worldOf(rig, q);
+  const go = [ease((t - 0.04) / 0.46), ease((t - 0.46) / 0.46)];
+  const legs = ['l', 'r'].map((s, j) => {
+    const a = from.legs[j], b = to.legs[j], k = go[j], far = Math.hypot(b.ankle.x - a.ankle.x, b.ankle.z - a.ankle.z);
+    const want = a.ankle.clone().lerp(b.ankle, k);
+    want.y += Math.min(0.055, far * 0.4) * Math.sin(Math.PI * k);
+    return { ...legIds(rig, s), want, footW: a.foot.clone().slerp(b.foot, k), toesW: a.toes.clone().slerp(b.toes, k) };
+  });
+  for (let i = 0; i < rig.n; i++) rig.q[i].copy(q[i]);
+  rig.root.y = from.hips + (to.hips - from.hips) * ease(t);
+  rig.update({ ground: false });
+  // the hips come down a touch when a foot is out of reach
+  let sink = 0;
+  for (const L of legs) {
+    L.hip = rig.posHead[L.thigh].clone();
+    const long = (rig.head[L.foot].distanceTo(rig.head[L.shin]) + rig.head[L.shin].distanceTo(rig.head[L.thigh])) * 0.998;
+    const flat = Math.hypot(L.hip.x - L.want.x, L.hip.z - L.want.z);
+    sink = Math.max(sink, L.hip.y - L.want.y - Math.sqrt(Math.max(0.01, long * long - flat * flat)));
+  }
+  rig.root.y -= sink;
+  for (const L of legs) {
+    L.hip.y -= sink;
+    reachFor(rig, q, L, L.want, world);
+    q[L.foot].copy(world(L.shin).invert().multiply(L.footW));
+    q[L.toes].copy(L.footW.clone().invert().multiply(L.toesW));
+  }
+}
+
 export function plantFeet(rig, q, legs = {}) {
   const floor = rig.floorY;
   const turned = rig.q.map(x => x.clone());
@@ -69,11 +129,9 @@ export function plantFeet(rig, q, legs = {}) {
 
   for (const L of legsOf) {
     const shinLen = rig.head[L.foot].clone().sub(rig.head[L.shin]);
-    const thighLen = rig.head[L.shin].clone().sub(rig.head[L.thigh]);
     const thighW = world(L.thigh);
     const bend = k => new THREE.Quaternion().setFromAxisAngle(X, k * D);
     const want = L.ankle.clone(); want.y = L.need + drop;       // still in the frame before the hips come down
-    const own = L.own.knee || 0;
     let lo, hi, gap;
     if (L.own.kneel) {
       // the thigh stays, the shin swings until the toes touch
@@ -82,15 +140,7 @@ export function plantFeet(rig, q, legs = {}) {
       for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (gap(m) > 0) hi = m; else lo = m; }
       q[L.shin].copy(bend((lo + hi) / 2));
     } else {
-      // bend the knee until the leg is as long as the space it has, then aim it at the foot
-      const reach = k => thighLen.clone().add(shinLen.clone().applyQuaternion(bend(k)));
-      const room = want.clone().sub(L.hip);
-      lo = 0; hi = 150;
-      for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (reach(m).length() > room.length()) lo = m; else hi = m; }
-      const k = (lo + hi) / 2;
-      const turn = new THREE.Quaternion().setFromUnitVectors(reach(k).applyQuaternion(thighW).normalize(), room.clone().normalize());
-      q[L.thigh].copy(world(pelvis).invert().multiply(turn.multiply(thighW)));
-      q[L.shin].copy(bend(k));
+      reachFor(rig, q, L, want, world);
     }
     q[L.foot].copy(world(L.shin).invert().multiply(L.footW));
     q[L.toes].copy(L.footW.clone().invert().multiply(L.toesW));

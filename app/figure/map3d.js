@@ -8,8 +8,9 @@
 // hands him a stage to stand on and is told about taps.
 //
 // The garage behind him is a picture. It knows how big a meter is and where the
-// floor is, so his feet stay on it whatever the pose; it slides a little as he
-// turns, and goes soft, like a lens, when you move in close.
+// floor is, and it moves with the spot between his feet, so they stay planted
+// however he is posed, turned or tilted. It goes soft, like a lens, when you
+// move in close.
 //
 // The model is made from the Z-Anatomy models (CC BY-SA 4.0); the scripts that
 // make it are in tools/art/clay/.
@@ -26,7 +27,8 @@ const MODEL = () => window.COMPOSITION_MODEL || 'model/figure.bin';
 const INFO = 'model/figure.json';
 
 const SPIN = 0.02;                    // turn per pixel dragged: a full turn in about a screen width
-const TILT = 22 * Math.PI / 180;      // how far it tilts up or down
+const TILT = 20 * Math.PI / 180;      // how far you can look down on him
+const LOW = -3 * Math.PI / 180;       // and up at him: any lower and you would be under the floor
 const MAX_ZOOM = 5;
 const CLOSE = 2.3;                    // how far a tap moves in, at most
 // The garage picture (art/garage-map-*.webp): meters across and up, and where on
@@ -67,14 +69,13 @@ async function make() {
 }
 
 // Keeps the garage picture in step with him.
-function placeRoom(m, { ppm, floorY, w, h, view }) {
+function placeRoom(m, { ppm, floorX, floorY, w, h, view }) {
   const room = m.room;
   if (!room) return;
   const z = 1 + (view.zoom - 1) * 0.45;       // the wall is further off, so it grows less
   const wide = Math.max(ROOM.wide * ppm, w * 1.06), tall = wide * ROOM.tall / ROOM.wide;
-  const sway = still() ? 0 : Math.sin(view.yaw) * Math.min(9, (wide - w) / 2);
-  const x = w / 2 + sway - view.panX * ppm * 0.45 * z;
-  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift + view.pitch * 60;
+  const x = w / 2 + (floorX - w / 2) * z - view.panX * ppm * 0.45 * z;
+  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift;
   // never past the picture's own edges
   const left = Math.min(0, Math.max(w - wide * z, x - ROOM.x * wide * z));
   room.style.width = `${wide}px`;
@@ -276,7 +277,7 @@ function hookTouches(m) {
       const dt = Math.max(1, e.timeStamp - g.t);
       g.vel = g.vel * 0.6 + (-(e.clientX - g.last) * SPIN / dt) * 0.4;
       g.t = e.timeStamp; g.last = e.clientX;
-      view.pitch = Math.max(-TILT, Math.min(TILT, g.pitch + dy * 0.006));
+      view.pitch = Math.max(LOW, Math.min(TILT, g.pitch + dy * 0.006));
       apply();
       m.hooks.spun?.(Math.cos(view.yaw) >= 0 ? 'front' : 'back');
     } else if (g.kind === 'two' && pts.size >= 2) {
