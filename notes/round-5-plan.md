@@ -1,0 +1,95 @@
+# Round 5: make it quick, then make it solid
+
+Dec 19, 2026. A draft for Vince to push on, from his notes after trying PRs 30 to 34 on his phone. Nothing here is built yet. His answers go at the bottom.
+
+## What Vince said (Dec 19, morning)
+
+**Keep:** the garage framing the notebook; the additions to the gym; the new sketches on Today and Notebook; the enamel and stitched look; how muscles are highlighted; the card angles on the semimembranosus, glutes and calves. "The most progress I've seen in one go." Take time, double check everything, top quality over speed.
+
+**Change:**
+
+1. Muscle fibers: bring a tiny bit back, only where it makes sense, such as muscles that are flexed. The problem was never the fibers, it was the same texture all over. A little goes a long way.
+2. His feet should stay planted; otherwise he is floating.
+3. Biceps and triceps still a tad oversized. Traps too tall when he just stands (but he likes that they got bigger).
+4. Trunks: better; a slightly fuller front.
+5. Gym: one kettlebell cuts through the bench, and the squat rack goes through the bench.
+6. Switching tabs is not smooth: the new page goes blank, then comes back, and the sound sometimes gets cut off.
+7. The page sound is like ripping a sheet out. It should be subtle.
+8. After tapping something such as a new lift, the screen jumps to the top and he has to scroll back down.
+9. Reorganize inside the tabs. Keep the five tabs, but everything should be "just where it needs to be": log a workout, see muscles and check stats with hardly a thought. He wants to see ideas.
+10. Stats: same back pose, redrawn in the style of the new sketches.
+11. The notebook is a flat thing in a 3D room. Rings, headings, stickers and the muscle card should all look real and solid.
+12. Poses: the strip shows too few. List them all beside him, where there is room.
+13. Face: the top of the nose sticks out too much. The line across the neck at the traps looks disconnected.
+14. Stickers: fewer, harder to earn, better made. The gloves and ribbons need the upgrade too.
+
+## What I found when I looked
+
+- **Tab switching.** Every switch throws the old page away and builds the new one from nothing, before anything moves. On a simulated slow phone (4 times slower than the laptop) that is a pause of 102 to 246 ms, longest going to the Map, for a turn that only lasts 180 ms. The blank moment is probably the iPhone painting a big page it has only just been handed. That part is a guess until it is seen on an iPhone.
+- **The scroll.** It is the same cause: a page built from nothing opens at its top, so coming back to Stats, Notebook or the lift library loses your place. Adding a lift to Today did scroll to the new lift in Chrome, five times out of five, so if it jumps on the iPhone that is a Safari difference to track down.
+- **The sound.** The page sound is mostly rising hiss, which is why it reads as tearing. The cut-off is not explained yet; the likely cause is the phone waking its sound up in the same moment it is busy building the page.
+- **How long the pages are** (in screens, on a 390 px phone, with the test notebook): Stats 3.7, More 2.9, Notebook 1.7 and growing with each page filed, the lift library 8.1, the sticker book 4.0. On Today each lift with a few sets takes over half a screen, so five lifts is about 3.7 screens.
+- **The gym.** In `tools/art/clay/scene.py` the bench stands at (.80, 1.15), the rack post at (1.02, 1.35) and the kettlebells at (.46, .86) and (.62, .62): too close together. The other room picture uses its own spots and needs the same look.
+- **Feet.** They are on the floor in all 15 held poses. What is left is the move between poses, where the feet slide, the turn, where he spins like a figure on a plate while the room stays still, and a floor shadow that is faint right under his feet.
+
+## The order, and why
+
+**First: steps 1 and 2.** He uses the tabs every minute he has the app open, and nothing looks professional while the page blinks. Steps 1, 3 and 4 need no more decisions. Steps 5 to 8 wait for Vince to pick from the stills in step 2.
+
+| Step | What changes | Mode |
+| --- | --- | --- |
+| 1. Quick and steady | Pages stay ready instead of being rebuilt, so a switch starts at once and keeps your place. No blank moment. A soft, short page sound that always plays to the end. No jumps after a tap, anywhere | build |
+| 2. Stills to pick from | Two or three layouts for Today, Notebook, Stats, More and the pose list; two or three versions of the solid notebook (rings, cover, headings) and the muscle card | explore |
+| 3. The figure | Fibers that rise only in a squeezed muscle; smaller biceps and triceps; lower traps at rest; nose; neck; trunks; feet that stay put. Then the card pictures and sketches again, with the new back pose for Stats | build, stills first |
+| 4. The gym | Bench, rack and kettlebells moved apart, everything checked from above for overlaps, both room pictures, lights up and lights down | build |
+| 5. Inside the tabs | The layout Vince picks | build |
+| 6. The solid notebook | The rings, cover, headings, paper edge and tab bar Vince picks | build |
+| 7. The muscle card | A real, thick card under the bulb, front and back, with the pictures he likes kept | build |
+| 8. Stickers | The shorter, harder list, all redrawn as real objects, gloves and ribbons included | build |
+
+Each step is its own pull request, with all the checks on the app and the preview.
+
+## Ideas for inside the tabs
+
+The rule: each tab opens on the one thing you came for, with no scrolling. Everything else is one tap away, never further down.
+
+- **A. Dividers.** Like the colored dividers in a real notebook: a row of small paper tabs at the top of each page. Stats would have Lifts, Body, Calendar and Records. One short page each, and it remembers the one you were on.
+- **B. Front page.** Each tab opens on a one-screen summary made of a few cards; tap a card to open its full page. Calmer, but one more tap to everything.
+- **C. One lift at a time (Today only).** While you train, the lift you are on is open and the others fold to a single line with a check. The next lift opens when you finish one.
+
+**My pick: A everywhere, plus C on Today.** In detail:
+
+| Tab | Opens on | Then |
+| --- | --- | --- |
+| Map | Him, full height | Poses in a list beside him |
+| Today | No page yet: one tap to repeat your last matching workout, or start fresh. Training: the lift you are on | Other lifts folded; Add a lift and File the page always in reach at the bottom |
+| Notebook | This week and the latest pages | Dividers: Pages, Lift library |
+| Stats | The Big Three and the total | Dividers: Lifts, Body, Calendar, Records. The calculator and Meet day under Lifts |
+| More | Settings | Dividers: Settings, Stickers, Backup |
+
+## The sticker list I suggest
+
+13 to earn instead of 20:
+
+- **Stay:** bench 225, squat 315, deadlift 405; the 1000, 1250 and 1500 clubs; Elite squat, bench and deadlift; Million Pound Mover.
+- **Get harder:** Fifty Pages becomes 100 pages; Bag Work goes from 5 sessions to 50; Road Work from 10 miles to 100.
+- **Go:** First Page, Three Days In, Ten Pages, Record Breaker, and the three bodyweight ones (the Elite ones cover that ground).
+- The four that come with the notebook (gloves, pose, barbell, ribbons) stay and are redrawn.
+- Nobody loses anything without Vince's say: what happens to stickers already earned is question 5.
+
+## What has to be true at the end
+
+- A tab switch starts moving within 50 ms on the simulated slow phone, with no blank frame, and Vince says it feels smooth on his iPhone. The second part is the real test.
+- Leave any page half way down, come back, and you are where you were. Tapping something never moves the page unless it is to show you the thing you just made.
+- Log a set in two taps from opening the app, when a page is already going.
+- Nothing in the gym overlaps anything else.
+- He looks right standing, from all sides, before any pose is judged.
+- No slower to open than today (first paint 328 ms on the simulated slow phone).
+
+## Vince's answers
+
+(to fill in)
+
+## One loose end in the checks
+
+On Dec 19 "backup: it can be saved as a dated file" failed once on both builds in a full run, then passed on its own three times and in the next full run. Nothing in the app had changed. Likely causes: the two builds write the same `check-backup.json` at the same time, or the "saved" message (up for 2.4 seconds) was gone before a busy laptop read it. Make that check steady in step 1.

@@ -5,7 +5,7 @@ Read this first in any new session about Composition, whether in Claude Code on 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
 ## Start here (Dec 19, morning)
-The look plan (`notes/look-plan.md`) is built, all 8 steps, PRs 30 to 34. `notes/night-log.md` has the choices made for Vince and the weak spots. **Next: his phone and his verdict.** After that, the launch list in `notes/roadmap.md`.
+The look plan (`notes/look-plan.md`) is built, all 8 steps, PRs 30 to 34. `notes/night-log.md` has the choices made for Vince and the weak spots. Vince tried it on his phone Dec 19 and is pleased; his notes are the next round. **Next: `notes/round-5-plan.md`.** It has his notes, what was found, the steps in order and where his answers go. Steps 1, 3 and 4 can be built without waiting; steps 5 to 8 wait for him to pick from the stills in step 2.
 
 - **The figure** is one clay skin, 3.3 MB, standing in the garage on the Map tab. Made by `tools/art/clay/` (its README has the order). Poses are a strip under his feet.
 - **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py` and `sketch.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v9`).
@@ -79,7 +79,7 @@ The look plan (`notes/look-plan.md`) is built, all 8 steps, PRs 30 to 34. `notes
 
 ## Open with Vince
 - Before launch: confirm his friend is fine with public use of the back double biceps sketch and the "Art by" credit.
-- His verdict on the new look, on his own phone.
+- The questions on `notes/round-5-plan.md`.
 - Before launch: rights check on YORK on the plates, the boxing picture, the flag and the Levrone tribute. All of them now show in the app behind the notebook.
 
 ## Later
