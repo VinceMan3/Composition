@@ -20,7 +20,7 @@ export function render(el, ctx) {
   let query = '';
 
   function pick(id) {
-    store.update(d => { log.addLift(d, d.draft, id); });
+    store.update(d => { log.addLift(d, d.draft, id); }, 'draft');
     sound.play('pencil');
     ctx.state.focusLift = store.get().draft.lifts.length - 1;
     ctx.go('today');

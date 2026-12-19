@@ -106,11 +106,17 @@ The rule: each tab opens on the one thing you came for, with no scrolling. Every
 - Inside: cream paper browned at the edges, pale blue-green rules, the writing of the page behind faintly showing through, and the stack of pages and the blue cover visible past the edge.
 - Purple-blue and black pen, all capitals, slanted, with a hand-ruled line between entries: "B.P. 225 LBS, OLY. SET".
 
-## Two unsteady checks
+## Step 1, quick and steady: built Dec 19
 
-On Dec 19, with only notes changed, two full runs each had one failure, and not the same one:
+- **The tabs are kept, not rebuilt.** All five lie drawn under the open page (`app/router.js`), so a turn starts at once and each tab is where you left it. When something is written, the others are brought up to date in a quiet moment.
+- **No jumps.** Adding a set, moving to another set or adding a lift redraws only that lift, and what you tapped stays put. A lift you add is scrolled into full view, with a second look after the turn in case an iPhone put the page back to its top.
+- **The page sound** is a low, soft hush that sinks instead of rising. It starts a hair late on purpose, so its beginning is never clipped, and a phone that put its sound to sleep wakes it first and then plays all of it.
+- **Speed,** on the laptop slowed down four times: measured the same way before and after, the first turn to a tab went from as long as 114 ms down to 54 ms or less, and later turns from 26 to 69 ms to 23 to 43 ms. The bigger change is that no page is built during a turn any more. (The 102 to 246 ms above was measured another way, so it can't be set beside these.)
+- **Not proven yet:** the blank moment and the jump have only been tested in WebKit on the laptop. Only Vince's iPhone can say whether they are gone.
 
-- "backup: it can be saved as a dated file", on both builds, in the first run. It passed in the second.
-- "stickers: no console errors", on the app, in the second run: the request for `art/garage-up.webp` failed.
+## The two unsteady checks: found and fixed
 
-Each section passes three times out of three on its own, so they seem to depend on how busy the laptop is. The causes are not proven. Likely ones: the "saved" message (up for 2.4 seconds) was gone before the check read it, and a page reload cut off a picture that was still loading. Find the causes and make both steady in step 1, without loosening what they check. A clean run is 551 on the app and 546 on the preview.
+- "stickers: no console errors": a reload cut off a picture that was still loading, which the checks counted as an error. Anything dropped outside a reload still counts.
+- "backup: it can be saved as a dated file": the "saved" message was gone before a busy laptop looked. It is now read right after the tap.
+- Speed is now measured by itself at the end of a full run, since 14 browsers at once make any phone look slow.
+A clean full run is 577 on the app and 568 on the preview.

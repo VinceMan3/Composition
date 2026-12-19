@@ -41,6 +41,15 @@ SEED = """() => {
   localStorage.setItem('composition.app.v1', JSON.stringify(data));
 }"""
 
+# A few months of pages, for anything that needs a well used notebook.
+MONTHS = """() => {
+      const set = (w, r) => ({ w: String(w), r: String(r), rpe: '', done: true });
+      const days = ['2026-10-28', '2026-10-30', '2026-11-02', '2026-11-04', '2026-11-06', '2026-11-09', '2026-11-11'];
+      const pages = days.map((date, i) => ({ id: 'm' + i, date, title: i % 2 ? 'Back day' : 'Leg day', startedAt: 0, filedAt: 1, unit: 'lb',
+        lifts: [{ liftId: i % 2 ? 'deadlift' : 'squat', sets: [set(300, 5)] }], cardio: i === 6 ? [{ kindId: 'heavy-bag', values: {}, done: true }] : [] }));
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb', restSeconds: 120 }, draft: null, customLifts: [], pages }));
+    }"""
+
 # The working notes Claude reads each session keep Vince's no em dash rule.
 for _doc in ['CLAUDE.md'] + ['notes/' + n for n in sorted(os.listdir(os.path.join(REPO, 'notes')))]:
     check(_doc + ' has no em dashes', '\u2014' not in open(os.path.join(REPO, _doc), encoding='utf-8').read())
@@ -327,9 +336,9 @@ with sync_playwright() as p:
     check('stamp appears', page.evaluate("!document.querySelector('.stamp').hidden"))
     page.click('text=Make a backup'); backup = page.input_value('textarea[readonly]'); b = json.loads(backup)
     check('backup holds pages and the page in progress', b['app'] == 'composition' and len(b['data']['pages']) == 1 and b['data']['draft']['title'] == 'Chest day')
-    with page.expect_download() as dl: page.click('text=Save it as a file')
+    with page.expect_download() as dl: page.click('text=Save it as a file'); said = toast(page)   # read now: the message is only up for a moment
     d = dl.value; d.save_as(os.path.join(TMP, 'check-backup.json')); fb = json.load(open(os.path.join(TMP, 'check-backup.json')))
-    check('backup: it can be saved as a dated file', d.suggested_filename.startswith('composition-backup-2026-11-13') and fb['app'] == 'composition' and len(fb['data']['pages']) == 1 and toast(page) == 'Backup file saved.', d.suggested_filename)
+    check('backup: it can be saved as a dated file', d.suggested_filename.startswith('composition-backup-2026-11-13') and fb['app'] == 'composition' and len(fb['data']['pages']) == 1 and said == 'Backup file saved.', d.suggested_filename + ' ' + said)
     with page.expect_download() as dl: page.click('text=Save a spreadsheet')
     d = dl.value; d.save_as(os.path.join(TMP, 'check-sheet.csv')); rows = open(os.path.join(TMP, 'check-sheet.csv'), newline='').read().split('\r\n')
     check('spreadsheet: a dated CSV with a header row', d.suggested_filename == 'composition-2026-11-13.csv' and rows[0] == 'Date,Page,Kind,Name,Set,Weight,Unit,Reps,RPE,Detail', rows[0])
@@ -586,7 +595,7 @@ with sync_playwright() as p:
     page.evaluate(SEED); page.reload(); page.wait_for_selector('.page')
     for name in ['today', 'notebook', 'stats']:
         go(page, name); settle(page, name)
-        over = page.evaluate("""() => { const p = document.querySelector('.page:last-child'), pic = p.querySelector('.b3-frame').getBoundingClientRect(), r = document.createRange();
+        over = page.evaluate("""() => { const p = document.querySelector('.page'), pic = p.querySelector('.b3-frame').getBoundingClientRect(), r = document.createRange();
           r.selectNodeContents(p.querySelector('h1')); return [...r.getClientRects()].filter(b => b.right > pic.left && b.bottom > pic.top && b.top < pic.bottom).length; }""")
         check(f'320 px, {name}: the picture stays off the heading', over == 0, str(over))
     go(page, 'more'); settle(page, 'more')
@@ -644,6 +653,132 @@ with sync_playwright() as p:
     check('tapping a marked day opens its page', 'Chest day' in page.text_content('.heading'))
     check('round 5: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
+
+    # ---------- quick and steady: the pages stay ready ----------
+    ctx, page, errors = open_app(browser)
+    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    full_pile = lambda n=5: page.wait_for_function("n => window.pile().length === n", arg=n, timeout=15000)
+    full_pile()
+    check('ready: all five tabs are drawn under the cover, out of reach', page.evaluate("window.pile().map(p => p.dataset.page).sort().join()") == 'map,more,notebook,stats,today' and page.evaluate("window.pile().every(p => p.inert && p.querySelector('.page-inner').childElementCount)"))
+    tab(page, 'today')
+    same = page.evaluate("""async () => { const before = document.querySelector('.page'), was = window.pile().find(p => p.dataset.page === 'stats'), seen = [];
+      const inner = was.firstChild, watch = new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => seen.push(n.className)))); watch.observe(document.getElementById('stack'), { childList: true });
+      document.querySelector('.tab[data-tab=stats]').click(); await new Promise(r => { const look = () => document.querySelectorAll('.page').length === 1 && document.querySelector('.page') !== before ? r() : setTimeout(look, 20); look(); }); watch.disconnect();
+      const now = document.querySelector('.page'); return [now === was, now.firstChild === inner, seen.filter(c => !/shade/.test(c))]; }""")
+    check('ready: opening a tab shows the page that was waiting, with nothing built', same == [True, True, []], str(same))
+    top = lambda: page.evaluate("Math.round(document.querySelector('.page').scrollTop)")
+    down = lambda y: page.evaluate("y => { document.querySelector('.page').scrollTop = y; }", y)
+    settle(page, 'stats'); down(900); tab(page, 'today'); tab(page, 'stats')
+    check('place: a page is where you left it', top() == 900, str(top()))
+    page.click('.tab[data-tab=stats]'); page.wait_for_function("document.querySelector('.page').scrollTop < 1", timeout=3000)
+    check('place: tapping the open tab goes to the top', top() == 0 and page.evaluate('location.hash') == '#stats')
+    go(page, 'library'); down(1400); spot = top(); page.evaluate("document.querySelectorAll('.pick')[20].click()"); settle(page, 'lift'); go(page, 'library')
+    check('place: the lift library too, after looking at a lift', spot > 1000 and top() == spot, f'{spot} {top()}')
+    tab(page, 'notebook'); page.click('.filed-row >> nth=0'); settle(page, 'page'); down(200); spot = top(); page.click('.lift-link >> nth=0'); settle(page, 'lift')
+    check('place: a page you go deeper into starts at its top', top() == 0)
+    go(page, 'page'); check('place: and the page before it is where it was', top() == spot, f'{spot} {top()}')
+    tab(page, 'today'); page.click('.chip >> nth=0'); page.wait_for_selector('.title-input')
+    check('place: a new page starts at its top', top() == 0)
+    for name in ['Squat', 'Bench Press', 'Deadlift', 'Plank']: add_lift(page, name)
+    page.wait_for_timeout(400)
+    seen = page.evaluate("(() => { const l = [...document.querySelectorAll('.lift')].pop().getBoundingClientRect(), p = document.querySelector('.page').getBoundingClientRect(); return l.top >= p.top - 1 && l.bottom <= p.bottom + 1; })()")
+    check('place: a lift just added is in full view', seen and top() > 400, str(top()))
+    y = lambda sel, n=0: page.evaluate("([s, n]) => document.querySelectorAll(s)[n].getBoundingClientRect().top", [sel, n])
+    page.evaluate("document.querySelector('.page').style.overflowAnchor = 'none'")   # Safari does not hold a page still by itself, so neither may Chrome here
+    page.evaluate("document.querySelectorAll('.lift')[2].scrollIntoView({ block: 'center' })")
+    had = page.locator('.lift >> nth=2').locator('.set-row').count(); a = y('.lift-name', 2); page.evaluate("document.querySelectorAll('.lift')[2].querySelector('.lift-foot .btn').click()"); b = y('.lift-name', 2)
+    check('still: adding a set does not move the page', abs(a - b) < 1.5 and page.locator('.lift >> nth=2').locator('.set-row').count() == had + 1, f'{a} {b}')
+    n = page.evaluate("[...document.querySelectorAll('.set-row')].indexOf(document.querySelectorAll('.lift')[2].querySelectorAll('.set-row')[1])")
+    a = y('.set-row', n); page.evaluate("n => document.querySelectorAll('.set-row')[n].querySelector('input').focus()", n); b = y('.set-row', n)
+    check('still: moving to another set does not move what you tapped', abs(a - b) < 1.5 and page.locator('.set-row.is-active + .set-tools').count() == 1, f'{a} {b}')
+    before = page.evaluate("window.pile().find(p => p.dataset.page === 'stats').firstChild.dataset.same = 'yes'")
+    page.locator('.lift >> nth=0').locator('.set-row input').first.fill('300'); page.wait_for_timeout(1500)
+    check('ready: writing a set does not redraw the other tabs', page.evaluate("window.pile().find(p => p.dataset.page === 'stats').firstChild.dataset.same") == 'yes')
+    page.locator('.lift >> nth=0').locator('.set-row input').nth(1).fill('5'); page.locator('.lift >> nth=0').locator('.check').first.click()
+    page.click('text=File this page'); page.click('text=Tap again to file it'); settle(page, 'filed')
+    n_pages = len(saved(page)['pages'])
+    page.wait_for_function("window.pile().find(p => p.dataset.page === 'stats')?.firstChild.dataset.same !== 'yes' && /Nov 13/.test(window.pile().find(p => p.dataset.page === 'notebook').textContent)", timeout=15000)
+    check('ready: a filed page is written into the waiting tabs by itself', page.evaluate("!!window.pile().find(p => p.dataset.page === 'today')"))
+    tab(page, 'today'); check('place: Today starts over at its top once a page is filed', top() == 0 and page.locator('.write-in').count() == 1)
+    page.evaluate("(() => { document.querySelector('.tab[data-tab=more]').click(); })()"); settle(page, 'more')
+    page.click('text=Make a backup'); tab(page, 'today'); tab(page, 'more')
+    check('ready: an old backup is not left lying around', page.is_hidden('textarea[readonly]') and page.evaluate("document.querySelector('textarea[readonly]').value") == '')
+    check('ready: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
+    # ---------- quick and steady: how soon a turn starts (measured alone) ----------
+    # check-all.py runs a section marked "alone" after the rest, with nothing else going on.
+    ctx, page, errors = open_app(browser)
+    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    page.wait_for_function("window.pile().length === 5", timeout=15000)
+    tab(page, 'stats')
+    slow = ctx.new_cdp_session(page); slow.send('Emulation.setCPUThrottlingRate', {'rate': 4})
+    starts = [page.evaluate("""async n => { const t = performance.now(); let at = 0; const on = e => { if (/^turn-/.test(e.animationName)) at = at || performance.now(); };
+      document.addEventListener('animationstart', on, true); document.querySelector(`.tab[data-tab=${n}]`).click();
+      await new Promise(r => setTimeout(r, 420)); document.removeEventListener('animationstart', on, true); return Math.round(at - t); }""", n) for n in ['notebook', 'more', 'map', 'today', 'stats'] * 3]
+    slow.send('Emulation.setCPUThrottlingRate', {'rate': 1})
+    # the best of the fifteen, as the laptop has work of its own; a turn that was not seen to start counts as slow
+    check('speed: on a phone four times slower, a turn can start within 50 ms', min([n for n in starts if n > 0] or [999]) <= 50, str(starts))
+    ctx.close()
+
+    # ---------- quick and steady: the sound of a page ----------
+    # The sounds are played into a recording and looked at. (The preview is one packed file, so sound.js can't be asked by itself there.)
+    ctx, page, errors = open_app(browser)
+    if '_local' not in BASE:
+        heard = page.evaluate("""async () => {
+          const out = {}, runs = 8;   // the hiss is different every time, so listen eight times and take the middle
+          const one = async name => {
+            window.AudioContext = class extends OfflineAudioContext { constructor() { super(1, 44100, 44100); } get state() { return 'running'; } resume() { return Promise.resolve(); } };
+            let made; const Real = window.AudioContext; window.AudioContext = function () { return (made = new Real()); };
+            const s = await import(new URL('app/sound.js?' + name + Math.random(), document.baseURI)); s.play(name);
+            const x = (await made.startRendering()).getChannelData(0);
+            // how bright it is: how often the wave crosses zero, as a pitch, in the first and second half of the sound
+            let peak = 0, end = 0; x.forEach((v, i) => { peak = Math.max(peak, Math.abs(v)); if (Math.abs(v) > 0.002) end = i; });
+            const pitch = (a, b) => { let n = 0; for (let i = a + 1; i < b; i++) if ((x[i] > 0) !== (x[i - 1] > 0)) n++; return Math.round(n / 2 / ((b - a) / 44100)); };
+            const start = x.findIndex(v => Math.abs(v) > 0.002), mid = (start + end) >> 1;
+            return { peak: +peak.toFixed(3), ms: Math.round((end - start) / 44.1), lead: Math.round(start / 44.1), first: pitch(start, mid), then: pitch(mid, end), last: Math.abs(x[end + 50]) };
+          };
+          for (const name of ['flick', 'flip', 'pencil']) {
+            const all = []; for (let i = 0; i < runs; i++) all.push(await one(name));
+            out[name] = Object.fromEntries(Object.keys(all[0]).map(k => [k, all.map(a => a[k]).sort((a, b) => a - b)[runs / 2]]));
+          }
+          return out; }""")
+        f, c, pencil = heard['flick'], heard['flip'], heard['pencil']
+        check('sound: a page sinks in pitch, it does not rise like a tear', f['then'] < f['first'] and c['then'] < c['first'], str(heard))
+        check('sound: a page is a soft, short hush', 0.02 < f['peak'] < pencil['peak'] * .75 and 100 < f['ms'] < 260 and f['first'] < 1500, str(f))
+        check('sound: it starts a little ahead, so the beginning is never clipped', f['lead'] >= 20, str(f))
+        woke = page.evaluate("""async () => {
+          const runs = []; let state = 'interrupted';
+          const param = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} }, node = () => ({ connect: n => n, start() { runs.push(state); }, stop() {}, gain: param, frequency: param, Q: {} });
+          window.AudioContext = class { sampleRate = 1000; currentTime = 0; get state() { return state; } resume() { return new Promise(r => setTimeout(() => { state = 'running'; r(); }, 80)); }
+            createGain() { return node(); } createBufferSource() { return node(); } createBiquadFilter() { return node(); } createOscillator() { return node(); } createBuffer() { return { getChannelData: () => new Float32Array(8) }; } };
+          const s = await import(new URL('app/sound.js?woke', document.baseURI)); s.play('flick'); const early = runs.length; await new Promise(r => setTimeout(r, 200)); return [early, runs.length, runs.every(s => s === 'running')]; }""")
+        check('sound: a phone that put its sound to sleep wakes it first, then plays the whole thing', woke[0] == 0 and woke[1] >= 2 and woke[2], str(woke))
+    check('sound: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
+    # ---------- quick and steady: in Safari's engine ----------
+    if os.path.exists(p.webkit.executable_path):
+        safari = p.webkit.launch()
+        ctx, page, errors = open_app(safari, has_touch=True, is_mobile=True)
+        page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+        top = lambda: page.evaluate("Math.round(document.querySelector('.page').scrollTop)")
+        tab(page, 'stats'); page.evaluate("document.querySelector('.page').scrollTop = 900"); tab(page, 'today'); tab(page, 'stats')
+        check('Safari: a page is where you left it', top() == 900, str(top()))
+        tab(page, 'today'); page.click('.chip >> nth=0'); page.wait_for_selector('.title-input')
+        for name in ['Squat', 'Bench Press', 'Deadlift', 'Plank']: add_lift(page, name)
+        page.wait_for_timeout(500)
+        seen = page.evaluate("(() => { const l = [...document.querySelectorAll('.lift')].pop().getBoundingClientRect(), p = document.querySelector('.page').getBoundingClientRect(); return l.top >= p.top - 1 && l.bottom <= p.bottom + 1; })()")
+        check('Safari: a lift just added is in full view', seen and top() > 400, str(top()))
+        page.evaluate("document.querySelectorAll('.lift')[2].scrollIntoView({ block: 'center' })")
+        y = lambda: page.evaluate("document.querySelectorAll('.lift-name')[2].getBoundingClientRect().top")
+        a = y(); page.locator('.lift >> nth=2').locator('text=+ Set').click(); b = y()
+        check('Safari: adding a set does not move the page', abs(a - b) < 1.5, f'{a} {b}')
+        for name in ['notebook', 'more', 'map', 'stats', 'cover']: tab(page, name)
+        check('Safari: every tab opens, no console errors', not errors, '; '.join(errors[:4]))
+        ctx.close(); safari.close()
+    else:
+        print("SKIP Safari's engine is not here (python -m playwright install webkit)")
 
     # ---------- step 5: stats ----------
     STATS = """() => {
@@ -1166,13 +1301,6 @@ with sync_playwright() as p:
     ctx.close()
 
     # ---------- notebook: months and find ----------
-    MONTHS = """() => {
-      const set = (w, r) => ({ w: String(w), r: String(r), rpe: '', done: true });
-      const days = ['2026-10-28', '2026-10-30', '2026-11-02', '2026-11-04', '2026-11-06', '2026-11-09', '2026-11-11'];
-      const pages = days.map((date, i) => ({ id: 'm' + i, date, title: i % 2 ? 'Back day' : 'Leg day', startedAt: 0, filedAt: 1, unit: 'lb',
-        lifts: [{ liftId: i % 2 ? 'deadlift' : 'squat', sets: [set(300, 5)] }], cardio: i === 6 ? [{ kindId: 'heavy-bag', values: {}, done: true }] : [] }));
-      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb', restSeconds: 120 }, draft: null, customLifts: [], pages }));
-    }"""
     ctx, page, errors = open_app(browser)
     page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
     tab(page, 'notebook')
@@ -1210,7 +1338,9 @@ with sync_playwright() as p:
     page.click('.photo-tile >> nth=0'); page.wait_for_selector('.photo-view')
     page.click('text=Side by side with the first'); page.wait_for_timeout(100)
     check('progress photos: the newest opens big, and can sit beside the first', page.locator('.photo-pics.is-pair img').count() == 2 and 'First' in page.inner_text('.photo-pics'))
-    page.click('.photo-view .lift-remove'); page.click('.photo-view .lift-remove'); page.wait_for_timeout(400)
+    page.click('.photo-view .lift-remove'); page.click('.photo-view .lift-remove')
+    try: page.wait_for_function("!document.querySelector('.photo-view') && document.querySelectorAll('.photo-tile').length === 1", timeout=3000)
+    except Exception: pass   # the check below says so
     check('progress photos: remove takes two taps and closes the photo', page.locator('.photo-view').count() == 0 and page.locator('.photo-tile').count() == 1)
     page.click('.photo-tile >> nth=0'); page.wait_for_selector('.photo-view')
     check('progress photos: the only photo has nothing to compare with', page.locator('text=Side by side with the first').count() == 0)

@@ -1,7 +1,7 @@
 // Today's page. Before a page is started it offers to repeat a past page or
 // start a fresh one; after that it is the page you write your sets on.
 
-import { h, put, titleBox, count, icon, art, shortDate, pageHead, framedSketch, twoTap, noteField } from '../ui.js';
+import { h, put, titleBox, count, icon, art, shortDate, pageHead, framedSketch, twoTap, noteField, holdStill } from '../ui.js';
 import * as log from '../log.js';
 import { clock } from '../rest.js';
 import { poseSketch } from '../poses.js';
@@ -20,7 +20,7 @@ function starting(el, ctx) {
   const past = log.pagesToRepeat(store.get());
 
   function begin(page) {
-    store.update(d => { d.draft = page; });
+    store.update(d => { d.draft = page; }, 'draft');
     sound.play('pencil');
     ctx.refresh();
   }
@@ -38,6 +38,7 @@ function starting(el, ctx) {
   const units = store.get().settings.units;
   const startBlank = () => begin(log.newPage(nameBox.value.trim() || w.untitled, units));
 
+  const onPage = { subject: 'start' };
   put(el,
     framedSketch('sketch-front-double-biceps.webp', w.figure),
     pageHead(shortDate(), w.title, w.note),
@@ -65,6 +66,7 @@ function starting(el, ctx) {
       h('button', { class: 'btn', type: 'button', 'data-sound': 'none', onClick: startBlank }, w.blankButton),
     ),
   );
+  return onPage;
 }
 
 // ---------- writing the page ----------
@@ -75,7 +77,7 @@ function writing(el, ctx) {
   const data = store.get();
   const page = data.draft;
   const unit = page.unit;
-  const save = () => store.update(() => {}); // the page is changed in place, then saved
+  const save = () => store.update(() => {}, 'draft'); // the page is changed in place, then saved
 
   let rows = [];      // rows[lift][set] = the pieces of that row on screen
   let blocks = [];    // one element per lift
@@ -203,7 +205,7 @@ function writing(el, ctx) {
   function setActive(li, si) {
     if (active && active.li === li && active.si === si) return;
     active = { li, si };
-    placeTools();
+    holdStill(rows[li][si].row, placeTools);
   }
 
   // ----- one set -----
@@ -274,7 +276,7 @@ function writing(el, ctx) {
     } else {
       active = { li, si };
     }
-    placeTools();
+    holdStill(r.row, placeTools);
   }
 
   function setRow(li, si) {
@@ -328,7 +330,7 @@ function writing(el, ctx) {
       set: text => store.updateSoon(d => {
         if (text.trim()) d.liftNotes[lift.id] = text;
         else delete d.liftNotes[lift.id];
-      }),
+      }, 'draft'),
       placeholder: w.notePlaceholder,
       addLabel: w.addNote,
       doneLabel: w.noteDone,
@@ -371,7 +373,7 @@ function writing(el, ctx) {
             entry.sets.push({ w: '', r: '', rpe: '', done: false });
             save();
             if (!active) active = { li, si: entry.sets.length - 1 };
-            draw();
+            redraw(li);
           },
         }, w.addSet),
         entry.sets.length > 1 && h('button', {
@@ -381,14 +383,14 @@ function writing(el, ctx) {
             entry.sets.pop();
             save();
             if (active && active.li === li && active.si >= entry.sets.length) active = firstOpen();
-            draw();
+            redraw(li);
           },
         }, w.removeSet),
       ),
       // A note about this lift today only ("left shoulder felt off").
       h('div', { class: 'day-note' }, noteField({
         get: () => entry.note,
-        set: text => { if (text.trim()) entry.note = text; else delete entry.note; store.updateSoon(() => {}); },
+        set: text => { if (text.trim()) entry.note = text; else delete entry.note; store.updateSoon(() => {}, 'draft'); },
         placeholder: w.dayNotePlaceholder,
         addLabel: w.addDayNote,
         doneLabel: w.noteDone,
@@ -464,7 +466,7 @@ function writing(el, ctx) {
               onRound(done, seconds) {
                 entry.values.rounds = String(done);
                 entry.values.minutes = log.tidy(Math.round(seconds / 6) / 10);
-                store.update(() => {});
+                store.update(() => {}, 'draft');
                 window.dispatchEvent(new CustomEvent('composition:rounds'));
               },
             });
@@ -497,6 +499,20 @@ function writing(el, ctx) {
         cardioBlocks[cardioBlocks.length - 1].scrollIntoView({ block: 'center' });
       },
     }, kind.name)));
+
+  // One lift gained or lost a set: only that lift is drawn again, and its name
+  // stays where it is on the screen.
+  function redraw(li) {
+    holdStill(blocks[li].querySelector('.lift-name'), () => {
+      tools.remove();
+      const fresh = liftBlock(page.lifts[li], li);
+      blocks[li].replaceWith(fresh);
+      blocks[li] = fresh;
+      showGhosts(li);
+      page.lifts[li].sets.forEach((_, si) => showNote(li, si));
+      placeTools();
+    });
+  }
 
   function draw() {
     rows = [];
@@ -546,7 +562,7 @@ function writing(el, ctx) {
 
   const tear = twoTap(h('button', { class: 'link-btn', type: 'button' }, w.tear), w.tearConfirm, () => {
     ctx.rest.stop();
-    store.update(d => { d.draft = null; });
+    store.update(d => { d.draft = null; }, 'draft');
     toast(w.torn);
     ctx.refresh();
   });
@@ -580,11 +596,19 @@ function writing(el, ctx) {
   window.addEventListener('composition:rounds', onRounds);
 
   return {
+    subject: page.id,
+    keepsUp: () => store.get().draft === page,
     cleanUp() { window.removeEventListener('composition:rounds', onRounds); },
     onAttached() {
       if (focusLift == null || !blocks[focusLift]) return;
+      title.grow();   // a long title wraps and pushes the lifts down, so size it first
       const scroller = el.parentElement;
-      scroller.scrollTop = Math.max(0, blocks[focusLift].offsetTop - 12);
+      const show = () => { scroller.scrollTop = Math.max(0, blocks[focusLift].offsetTop - 12); };
+      show();
+      // iPhones may put a page back to the top as the keyboard folds away from the
+      // search box. Once the turn is over, look again, unless a finger is at work.
+      const again = setTimeout(show, 320);
+      scroller.addEventListener('pointerdown', () => clearTimeout(again), { once: true, passive: true });
     },
   };
 }

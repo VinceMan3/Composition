@@ -1,6 +1,11 @@
 // Turning pages. The address ends in a page name (#cover, #today, ...); when
 // it changes, the old page curls up over the rings (going forward) or the new
 // page falls back down (going backward).
+//
+// The five tabs are never thrown away. They lie in a pile under the open page,
+// already drawn, so a turn can start at once and each one is still where you
+// left it. When something is written that a page shows, that page is written out
+// afresh in a quiet moment, out of sight (tidyPile below).
 
 import { h } from './ui.js';
 import { makeSheet } from './flip.js';
@@ -24,12 +29,22 @@ export const ROUTES = {
   stickers: { tab: 'more', at: 41 },
 };
 
+// The pages kept in the pile. The tabs are made ahead of time; the lift library
+// joins them once it has been opened.
+const TABS = ['today', 'stats', 'notebook', 'more', 'map'];
+const KEPT = new Set([...TABS, 'library']);
+const QUIET = 700;   // how long nothing has to happen before the pile is tidied (ms)
+
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
-export function startRouter({ stack, render, resolve, onShow, onFlip }) {
+// stamp(name) is a short text that changes whenever the page would read
+// differently; a page made with an older stamp is out of date.
+export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
   let current = null;
   let currentEl = null;
   let finishFlip = null;
+  const pile = new Map();    // name -> its page, for the kept ones
+  const places = new Map();  // how far down a page was when you went deeper from it
 
   function nameFromAddress() {
     const asked = location.hash.replace('#', '');
@@ -42,21 +57,98 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
     return name;
   }
 
-  function build(name) {
+  // Writes a page out, fresh. The sheet itself stays and only what is written on
+  // it is swapped, so it never loses its place. A page may hand back a clean-up
+  // function (to stop a timer, say), or any of:
+  //   cleanUp      it is being thrown away or written out again
+  //   onAttached   it is on screen, so sizes can be measured
+  //   onShow, onHide   it was opened, or put back in the pile
+  //   subject      what it is about; a new subject starts at the top
+  //   keepsUp      () => true while the page itself shows every change made on it
+  function write(el) {
+    const name = el.dataset.page;
     const inner = h('div', { class: 'page-inner' });
-    const el = h('section', { class: `page page-${name}`, 'data-page': name }, inner);
-    // A page may hand back a clean-up function (to stop a timer, say), or
-    // { cleanUp, onAttached } when it also needs a moment once it is on screen.
+    const mark = stamp(name);
+    if (el.cleanUp) el.cleanUp();
     const made = render(name, inner);
-    el.cleanUp = typeof made === 'function' ? made : (made && made.cleanUp) || null;
-    el.onAttached = (made && made.onAttached) || null;
+    const did = typeof made === 'function' ? { cleanUp: made } : made || {};
+    const moved = el.subject !== undefined && el.subject !== did.subject;
+    for (const key of ['cleanUp', 'onAttached', 'onShow', 'onHide', 'keepsUp']) el[key] = did[key] || null;
+    el.subject = did.subject;
+    el.stamp = mark;
+    if (el.firstChild) el.firstChild.replaceWith(inner);
+    else el.append(inner);
+    if (moved) el.scrollTop = 0;
+    if (el.isConnected && el.onAttached) el.onAttached();
+  }
+
+  function make(name) {
+    const el = h('section', { class: `page page-${name}`, 'data-page': name });
+    if (KEPT.has(name)) pile.set(name, el);
     return el;
   }
 
-  function discard(el) {
+  const placeKey = el => `${el.dataset.page} ${el.subject || ''}`;
+
+  // The page for a name, up to date and on the stack.
+  function ready(name) {
+    let el = pile.get(name);
+    if (!el) {
+      el = make(name);
+      write(el);
+      stack.append(el);
+      if (el.onAttached) el.onAttached();
+      const place = places.get(placeKey(el));
+      if (place) el.scrollTop = place;
+    } else if (el.stamp !== stamp(name)) {
+      write(el);
+    }
+    el.classList.remove('is-parked');
+    // Letting fingers and keyboards back in makes the phone look over every line
+    // on the page, so that waits until the turn is under way.
+    if (el.inert) requestAnimationFrame(() => setTimeout(() => { el.inert = el.classList.contains('is-parked'); }, 0));
+    if (el.onShow) el.onShow();
+    return el;
+  }
+
+  // Done with a page: back in the pile, or gone.
+  function putAway(el) {
+    if (el.onHide) el.onHide();
+    el.classList.remove('turn-up', 'turn-down', 'is-fading-in');
+    if (pile.get(el.dataset.page) === el) {
+      el.inert = true;
+      el.classList.add('is-parked');
+      return;
+    }
     if (el.cleanUp) el.cleanUp();
     el.remove();
   }
+
+  // ----- keeping the pile up to date, one page at a time, only when nothing is
+  // going on: no turn in the air and no finger on the glass -----
+  let tidyTimer = 0;
+  let touching = false;
+  const idle = window.requestIdleCallback ? run => requestIdleCallback(run, { timeout: 1500 }) : run => setTimeout(run, 60);
+  function tidySoon(wait = QUIET) {
+    clearTimeout(tidyTimer);
+    tidyTimer = setTimeout(() => idle(tidyPile), wait);
+  }
+  function tidyPile() {
+    if (finishFlip || touching) return tidySoon();
+    const name = [...TABS, ...pile.keys()].find(n => n !== current && (!pile.has(n) || pile.get(n).stamp !== stamp(n)));
+    if (!name) return;
+    const el = pile.get(name) || make(name);
+    write(el);
+    if (!el.isConnected) {
+      el.inert = true;
+      el.classList.add('is-parked');
+      stack.append(el);
+      if (el.onAttached) el.onAttached();
+    }
+    tidySoon(120);
+  }
+  addEventListener('pointerdown', () => { touching = true; }, { passive: true, capture: true });
+  for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { touching = false; }, { passive: true, capture: true });
 
   function show() {
     const name = nameFromAddress();
@@ -68,27 +160,28 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
     // Opening or closing the cover gets the full, slower turn. Between the
     // inner pages the turn is quick, so moving back and forth stays light.
     const quick = current && current !== 'cover' && name !== 'cover';
-    const next = build(name);
+    // A box being written in lets go first, so the keyboard folds away now and
+    // not half way through the turn.
+    if (prev && prev.contains(document.activeElement)) document.activeElement.blur();
+    // Going deeper (a filed page, then a lift on it) and back finds your place;
+    // going anywhere else forgets it.
+    const deeper = prev && forward && ROUTES[name].tab === ROUTES[current].tab;
+    if (deeper && !pile.has(current)) places.set(placeKey(prev), prev.scrollTop);
+    const next = ready(name);
+    if (!deeper) places.clear();
     current = name;
     currentEl = next;
     onShow(name, ROUTES[name].tab);
 
-    if (!prev) {
-      stack.append(next);
-      if (next.onAttached) next.onAttached();
-      return;
-    }
+    tidySoon();
+    if (!prev) return;
 
     if (calm.matches) {
-      discard(prev);
+      putAway(prev);
       next.classList.add('is-fading-in');
-      stack.append(next);
-      if (next.onAttached) next.onAttached();
       return;
     }
 
-    stack.append(next);
-    if (next.onAttached) next.onAttached();
     onFlip(forward, quick);
     if (quick) return turnQuick(prev, next, forward);
 
@@ -100,7 +193,7 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
     if (quick) sheet.el.classList.add('is-quick');
     stack.append(shade, sheet.el);
     sheet.settle();
-    if (forward) discard(prev);
+    if (forward) putAway(prev);
     else next.classList.add('is-waiting');
 
     let done = false;
@@ -112,7 +205,7 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
       shade.remove();
       if (!forward) {
         next.classList.remove('is-waiting');
-        discard(prev);
+        putAway(prev);
       }
       if (finishFlip === finish) finishFlip = null;
     };
@@ -125,11 +218,10 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
   // copied, so the phone's graphics chip can do all of the moving.
   function turnQuick(prev, next, forward) {
     const mover = forward ? prev : next;
-    const under = forward ? next : prev;
     const shade = h('div', { class: `shade is-quick ${forward ? 'is-clearing' : 'is-falling'}` });
-    under.after(shade);
-    // The turning page sits above the other (z-index in motion.css); it is not
-    // moved in the page, which would lose its scroll position.
+    stack.append(shade);
+    // The turning page sits above the other, and both above the pile (z-index in
+    // motion.css); it is not moved in the page, which would lose its place.
     mover.classList.add(forward ? 'turn-up' : 'turn-down');
 
     let done = false;
@@ -139,7 +231,7 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
       clearTimeout(timer);
       shade.remove();
       next.classList.remove('turn-down');
-      discard(prev);
+      putAway(prev);
       if (finishFlip === finish) finishFlip = null;
     };
     mover.addEventListener('animationend', e => { if (e.target === mover) finish(); });
@@ -151,18 +243,18 @@ export function startRouter({ stack, render, resolve, onShow, onFlip }) {
   function refresh() {
     if (!currentEl) return;
     if (finishFlip) finishFlip();
-    const fresh = build(current);
-    const scroll = currentEl.scrollTop;
-    const old = currentEl;
-    old.replaceWith(fresh);
-    if (old.cleanUp) old.cleanUp();
-    currentEl = fresh;
-    fresh.scrollTop = scroll;
-    if (fresh.onAttached) fresh.onAttached();
+    write(currentEl);
+    tidySoon();
+  }
+
+  // Something was written down. The rest of the pile catches up in a moment.
+  function changed() {
+    if (currentEl && currentEl.keepsUp && currentEl.keepsUp()) currentEl.stamp = stamp(current);
+    tidySoon();
   }
 
   window.addEventListener('hashchange', show);
   show();
 
-  return { refresh, current: () => current, page: () => currentEl };
+  return { refresh, changed, current: () => current, page: () => currentEl };
 }

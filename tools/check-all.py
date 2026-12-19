@@ -6,6 +6,9 @@ It builds the preview, serves both to itself, then runs each section of
 tools/test/run.py (the "# ---------- name" lines) as its own job, several at a
 time. Nothing is skipped, and a section that stops early counts as a failure.
 To run the checks in one go instead, see tools/README.md.
+
+While building, words after it run only the sections with those words in their
+names:  python tools/check-all.py stickers "3D"
 """
 import ast, http.server, os, re, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor
@@ -79,8 +82,15 @@ count, times = {n: [0, 0] for n in targets}, []
 # the long ones first, and the three sizes of the first section side by side
 long = lambda k: '3D' in HEADS[k][1] or HEADS[k][1] == 'the muscle map tab'
 order = [(0, size) for size in ('phone', 'small', 'desktop')] + [(k, '') for k in sorted(range(1, len(HEADS)), key=lambda k: not long(k))]
-with ThreadPoolExecutor(AT_ONCE) as pool:
-    for name, what, out, took in pool.map(run, [(n, *k) for k in order for n in targets]):
+if sys.argv[1:]: order = [(k, size) for k, size in order if any(word.lower() in HEADS[k][1].lower() for word in sys.argv[1:])]
+jobs = [(n, *k) for k in order for n in targets]
+alone = [j for j in jobs if 'alone' in HEADS[j[1]][1]]   # these measure speed, so they run last, one at a time
+def results():
+    with ThreadPoolExecutor(AT_ONCE) as pool:
+        yield from pool.map(run, [j for j in jobs if j not in alone])
+    yield from map(run, alone)
+if jobs:
+    for name, what, out, took in results():
         times.append((took, name, what))
         count[name][0] += len(re.findall(r'^PASS ', out, re.M))
         for line in re.findall(r'^FAIL .*', out, re.M): count[name][1] += 1; print(f'{name}: {line[:600]}')

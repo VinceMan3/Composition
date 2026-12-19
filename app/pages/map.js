@@ -518,8 +518,11 @@ export function render(el, ctx) {
   }
 
   // ----- the 3D figure: loaded after the flat drawing, which stands in until then -----
+  // It is big, so it waits until the Map is opened for the first time.
+  let opened = false, drawn = false, asked = false;
   async function start3d() {
-    if (!live) return;
+    if (!live || !opened || !drawn || asked) return;
+    asked = true;
     if (!state.part) hint.textContent = w.loading3d;
     const mod = await import('../figure/map3d.js');
     const c = gone ? null : await mod.attach(stage, {
@@ -569,12 +572,15 @@ export function render(el, ctx) {
       spare.remove();
     }, 250);
     resize.observe(stage);
+    drawn = true;
     start3d();
   }).catch(() => {
     if (!gone) hint.textContent = w.loadFailed;
   });
 
   return {
+    onShow() { opened = true; start3d(); },
+    onHide() { if (f3) f3.stop(); },
     cleanUp() { gone = true; resize.disconnect(); if (f3) f3.stop(); },
     onAttached() { drawHeader(); size(); if (f3) { f3.resize(); space3d(); } if (card) requestAnimationFrame(() => { card.layout(); pan(); }); },
   };

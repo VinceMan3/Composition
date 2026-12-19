@@ -15,6 +15,7 @@
 let ctx = null;
 let out = null;
 let hiss = null;
+let soft = null;   // hiss with the sharp edge taken off, for paper
 let muted = false;
 
 export function setMuted(value) {
@@ -46,8 +47,19 @@ function audio() {
     hiss = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
     const samples = hiss.getChannelData(0);
     for (let i = 0; i < samples.length; i++) samples[i] = Math.random() * 2 - 1;
+    // The same, smoothed: each moment leans on the one before, which is what
+    // makes a sound a hush rather than a rip.
+    soft = ctx.createBuffer(1, samples.length, ctx.sampleRate);
+    const smooth = soft.getChannelData(0);
+    let was = 0;
+    for (let i = 0; i < smooth.length; i++) {
+      was = was * 0.82 + samples[i] * 0.18;
+      smooth[i] = was * 3;
+    }
   }
-  if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+  // 'suspended' before the first touch; iPhones also say 'interrupted' after a
+  // call, a lock or a switch to another app.
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
   return ctx;
 }
 
@@ -65,7 +77,7 @@ function buzz(pattern) {
 // curve is a list of [seconds, volume] points.
 function hissBurst(at, length, filter, curve) {
   const src = ctx.createBufferSource();
-  src.buffer = hiss;
+  src.buffer = filter.soft ? soft : hiss;
   const f = ctx.createBiquadFilter();
   f.type = filter.type;
   f.Q.value = filter.q ?? 1;
@@ -102,17 +114,17 @@ const SOUNDS = {
   },
 
   flip(t) {
-    // The sheet lifting, then sliding over the rings.
-    hissBurst(t, 0.3, { type: 'bandpass', from: 700, to: 3600, q: 0.7 }, [[0.05, 0.3], [0.16, 0.16], [0.24, 0.24]]);
-    hissBurst(t + 0.02, 0.26, { type: 'highpass', from: 5200 }, [[0.04, 0.06], [0.2, 0.05]]);
-    // It settling.
-    hissBurst(t + 0.3, 0.08, { type: 'lowpass', from: 520 }, [[0.006, 0.34]]);
+    // The cover is card: a low hush as it lifts over, then it lands.
+    hissBurst(t, 0.3, { type: 'lowpass', from: 2200, to: 700, q: 0.5, soft: true }, [[0.09, 0.13], [0.2, 0.08]]);
+    hissBurst(t + 0.25, 0.11, { type: 'lowpass', from: 520, to: 240, q: 0.5, soft: true }, [[0.014, 0.26]]);
+    tone(t + 0.25, 0.09, 120, 78, 0.09);
   },
 
   flick(t) {
-    // A quick turn: just the swish of the sheet, then a light settle.
-    hissBurst(t, 0.15, { type: 'bandpass', from: 1100, to: 4200, q: 0.7 }, [[0.03, 0.24], [0.11, 0.14]]);
-    hissBurst(t + 0.15, 0.05, { type: 'lowpass', from: 600 }, [[0.004, 0.2]]);
+    // One sheet of paper: a hush that sinks, as paper does when it is laid
+    // down, then the softest pat. A sound that rises is a sheet being torn.
+    hissBurst(t, 0.16, { type: 'lowpass', from: 2600, to: 900, q: 0.5, soft: true }, [[0.05, 0.085], [0.1, 0.05]]);
+    hissBurst(t + 0.13, 0.07, { type: 'lowpass', from: 620, to: 320, q: 0.5, soft: true }, [[0.012, 0.1]]);
   },
 
   pencil(t) {
@@ -176,9 +188,17 @@ export function play(name) {
   if (muted || !SOUNDS[name]) return;
   const a = audio();
   if (!a) return;
-  try {
-    SOUNDS[name](a.currentTime + 0.005);
-  } catch {
-    // A sound failing should never break the app.
-  }
+  // A little ahead of now, so the start is never clipped when the phone is busy.
+  const go = () => {
+    try {
+      SOUNDS[name](a.currentTime + 0.025);
+    } catch {
+      // A sound failing should never break the app.
+    }
+  };
+  if (a.state === 'running') { go(); return; }
+  // Still waking up: wait for it, so the whole sound is heard. If that takes too
+  // long the moment has passed, and silence is better than a late sound.
+  const asked = performance.now();
+  a.resume().then(() => { if (performance.now() - asked < 400) go(); }).catch(() => {});
 }

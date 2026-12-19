@@ -1,5 +1,5 @@
 """Step 1 checks. Run: python3 test/run.py [base_url] [out_dir]"""
-import sys, os, json, time, tempfile
+import sys, os, re, json, time, tempfile
 from playwright.sync_api import sync_playwright
 
 BASE = sys.argv[1] if len(sys.argv) > 1 else 'http://127.0.0.1:8770/index.html'
@@ -22,18 +22,51 @@ FACES = [('Shrikhand', 400, 'shrikhand/files/shrikhand-latin-400-normal.woff2'),
          ('Handlee', 400, 'handlee/files/handlee-latin-400-normal.woff2')]
 CSS = ''.join(f"@font-face{{font-family:'{n}';font-weight:{w};src:url('/__fonts/{p}') format('woff2')}}" for n, w, p in FACES)
 
+# The tabs that are not open lie drawn under the open page (app/router.js). The
+# checks are about the page you can see, so every selector and every
+# document.querySelectorAll skips the pile. window.pile() and pile(page) look at it.
+from playwright.sync_api import Page
+OPEN = 'internal:and=' + json.dumps('css=:not(.is-parked):not(.is-parked *)')
+def _scoped(sel):
+    first, *rest = sel.split(' >> ')
+    return ' >> '.join([first, OPEN, *rest])
+def _scope(name):
+    real = getattr(Page, name)
+    setattr(Page, name, lambda self, selector, *a, **kw: real(self, _scoped(selector), *a, **kw))
+for _name in ['click', 'fill', 'focus', 'hover', 'locator', 'press', 'get_attribute', 'inner_text', 'input_value', 'is_hidden',
+              'is_visible', 'set_input_files', 'text_content', 'wait_for_selector']: _scope(_name)
+# Reloading cuts off any picture still on its way. That is the check's doing, not
+# the app's, so a request the browser drops during a reload is not an error. A
+# picture that is missing, or dropped at any other time, still is.
+_reload = Page.reload
+def _quiet_reload(self, *a, **kw):
+    self._reloading = True
+    try: return _reload(self, *a, **kw)
+    finally: self._reloading = False
+Page.reload = _quiet_reload
+SKIP_PILE = """(() => {
+  const D = Document.prototype, all = D.querySelectorAll, open = e => !e.closest('.is-parked');
+  window.pile = () => [...all.call(document, '.page.is-parked')];
+  D.querySelectorAll = function (s) { return [...all.call(this, s)].filter(open); };
+  D.querySelector = function (s) { return this.querySelectorAll(s)[0] || null; };
+  const images = Object.getOwnPropertyDescriptor(D, 'images').get;
+  Object.defineProperty(D, 'images', { get() { return [...images.call(this)].filter(open); } });
+})()"""
+
 results = []
 def check(name, ok, detail=''):
     results.append((name, bool(ok), detail))
     print(('PASS ' if ok else 'FAIL ') + name + (f'  [{detail}]' if detail else ''))
 
 def wire(page, errors):
+    page.add_init_script(SKIP_PILE)
     page.route('https://fonts.googleapis.com/**', lambda r: r.fulfill(status=200, content_type='text/css', body=CSS))
     page.route('**/__fonts/**', lambda r: r.fulfill(status=200, content_type='font/woff2',
                body=open(os.path.join(FONTS, r.request.url.split('/__fonts/')[1]), 'rb').read()))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.on('requestfailed', lambda r: errors.append('requestfailed ' + r.url))
+    cut_off = lambda r: getattr(page, '_reloading', False) and re.search('ERR_ABORTED|cancelled', r.failure or '')
+    page.on('requestfailed', lambda r: None if cut_off(r) else errors.append('requestfailed ' + r.url + ' ' + (r.failure or '')))
 
 def settle(page, name=None):
     # the address changes a beat after the click, so wait for the named page to be the only one
