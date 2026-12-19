@@ -357,7 +357,7 @@ export function render(el, ctx) {
         h('p', { class: 'b3-sub' }, w.bigNote),
       ),
       h('figure', { class: 'b3-fig' },
-        h('span', { class: 'b3-frame' }, art('sketch-back-hand.webp', '', 550, 720)),
+        h('span', { class: 'b3-frame' }, art('sketch-back-double-biceps.webp', '', 550, 720)),
         h('figcaption', null, w.figure),
       ),
     ),

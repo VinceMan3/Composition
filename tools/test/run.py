@@ -55,7 +55,7 @@ for _doc in ['CLAUDE.md'] + ['notes/' + n for n in sorted(os.listdir(os.path.joi
     check(_doc + ' has no em dashes', '\u2014' not in open(os.path.join(REPO, _doc), encoding='utf-8').read())
 
 # Back day's corner sketch is not the same picture as the one framed on Stats.
-check('back day has its own sketch, not the Stats one', "Back: 'sketch-back-hand" not in open(os.path.join(REPO, 'content/poses.js')).read())
+check('back day has its own sketch, not the Stats one', "Back: 'sketch-back-double-biceps" not in open(os.path.join(REPO, 'content/poses.js')).read())
 
 # Every stylesheet closes what it opens. The preview joins them into one, and a
 # stray brace there silently drops the first rule of the next sheet.
@@ -1529,9 +1529,11 @@ with sync_playwright() as p:
         page.click('.map-pose:has-text("Back double biceps")'); page.wait_for_timeout(1600)
         check('3D: picking a pose turns the figure to the judges, and the strip stays for the next one', page.locator('.map-poses').count() == 1 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
         check('3D: the strip marks the pose being held', page.locator('.map-pose[aria-pressed="true"]').all_inner_texts() == ['Back double biceps'])
-        low = page.evaluate("(() => { const s = document.querySelector('.map-poses').getBoundingClientRect(), t = document.querySelector('.map-stage').getBoundingClientRect(); return [s.height, s.top - t.top, t.height]; })()")
-        check('3D: the strip sits under him, out of the way', low[0] < 130 and low[1] > low[2] * .75, str(low))
-        page.click('.map-poses-close'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
+        box = lambda sel: page.locator(sel).bounding_box()
+        him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()], s = document.querySelector('.map-stage').getBoundingClientRect(); return [Math.min(...rs.map(r => r.left)) + s.left, Math.max(...rs.map(r => r.right)) + s.left]; })()")
+        check('3D: he stands beside the pictures of the poses, not behind them', him[0] >= box('.map-stage')['x'] and him[1] <= box('.map-poses')['x'] + 2, str([him, box('.map-poses')]))
+        check('3D: every picture of a pose is big enough to tap, and off the sheet', page.locator('.map-pose').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)") and page.evaluate("fetch('art/poses.webp').then(r => r.ok)"))
+        page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
         check('3D: the strip puts away', page.get_attribute('.map-pose-btn', 'aria-expanded') == 'false')
         page.click('.map-turn'); page.wait_for_timeout(1000)
         check('3D: Turn around spins it to the front', page.inner_text('.map-heading') == 'Front')
@@ -1556,7 +1558,7 @@ with sync_playwright() as p:
         page.mouse.move(s['x'] + 200, s['y'] + 400); page.mouse.down(); page.mouse.move(s['x'] + 130, s['y'] + 400, steps=6); page.mouse.up(); page.wait_for_timeout(200)
         check('3D, reduced motion: the garage stays still while he turns', abs(page.evaluate(left) - before) < 0.5)
         page.click('.map-pose-btn'); page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(150)
-        check('3D, reduced motion: a pose is struck at once', page.locator('.map-pose[aria-pressed="true"]').inner_text() == 'Side chest' and page.evaluate("getComputedStyle(document.querySelector('.map-poses')).animationName") == 'none')
+        check('3D, reduced motion: a pose is struck at once', page.locator('.map-pose[aria-pressed="true"]').inner_text().strip() == 'Side chest' and page.evaluate("getComputedStyle(document.querySelector('.map-poses')).animationName") == 'none')
     except Exception as e:
         check('3D, reduced motion: a pose is struck at once', False, str(e)[:120])
     check('3D, reduced motion: no console errors', not errors, '; '.join(errors[:4]))

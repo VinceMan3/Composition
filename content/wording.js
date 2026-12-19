@@ -163,7 +163,7 @@ export const WORDS = {
     hint3d: 'Drag to spin. Tap a muscle for its card.',
     pose: 'Pose',
     poseTitle: 'Hit a pose',
-    poseClose: 'Put the poses away',
+    poseDone: 'Done',
     relax: 'Stand relaxed',
     flexIt: 'Flex it',
     poseSets: { Classic: 'Classic', 'Golden Era': 'Golden Era' },

@@ -9,7 +9,7 @@
 */
 export const POSES = {
   Chest: 'sketch-side-chest.webp',
-  Back: 'sketch-three-quarter-back.webp', // the hand-drawn back double biceps stays on Stats
+  Back: 'sketch-three-quarter-back.webp', // the straight-on back double biceps stays on Stats
   Shoulders: 'sketch-front-lat-spread.webp',
   Arms: 'sketch-side-triceps.webp',
   Legs: 'sketch-abs-and-thighs.webp',

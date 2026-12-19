@@ -354,14 +354,15 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
   reframe();
   let size = { w: 1, h: 1 };
-  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, foot: 0 };
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, side: 0, foot: 0 };
   const camera = new THREE.PerspectiveCamera(16, 1, 0.5, 40);
   // As he turns, the widest he can be is measured once for the pose, so he never grows or shrinks.
   const fitW = () => Math.max(frame.max.x - frame.min.x, frame.max.z - frame.min.z);
   // Half the picture's height at zoom 1, in meters: the whole figure fits, arms and all,
-  // between the words at the top and the bottom (view.top and view.bottom, in pixels).
+  // between the words at the top and the bottom (view.top and view.bottom, in pixels),
+  // and left of anything down the right side (view.side).
   const room = () => Math.max(80, size.h - view.top - view.bottom);
-  const half = () => Math.max((frame.max.y - frame.min.y) * 0.515, (fitW() * 0.52) * room() / size.w) * size.h / room();
+  const half = () => Math.max((frame.max.y - frame.min.y) * 0.515, (fitW() * 0.52) * room() / Math.max(80, size.w - view.side)) * size.h / room();
 
   // ----- what every pass needs to pose him -----
   const pose = {
@@ -482,7 +483,9 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
 
   function placeCamera() {
-    view.foot = (view.top - view.bottom) / 2;
+    // a low or wide pose leaves room over: most of it goes above his head, so his feet stay down by the bottom
+    const over = room() - (frame.max.y - frame.min.y) * 1.03 * size.h / (2 * half());
+    view.foot = (view.top - view.bottom) / 2 + Math.max(0, over) * 0.36;
     const dist = half() / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / view.zoom;
     // a pan slides along the picture, whichever way he is turned
     const t = new THREE.Vector3(center.x + view.panX * Math.cos(view.yaw), center.y + view.panY, center.z - view.panX * Math.sin(view.yaw));
@@ -491,7 +494,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     camera.up.set(0, 1, 0);
     camera.lookAt(t);
     // slide the picture up for the card without moving the figure in space
-    camera.setViewOffset(size.w, size.h, 0, -view.lift - view.foot, size.w, size.h);
+    camera.setViewOffset(size.w, size.h, view.side / 2, -view.lift - view.foot, size.w, size.h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     u.uEye.value.copy(camera.position);
@@ -557,7 +560,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     const sx = spot.x - center.x, sy = rig.floorY - center.y, sz = spot.y - center.z;
     const ahead = sx * Math.sin(view.yaw) + sz * Math.cos(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
     const near = ppm * dist / (dist - ahead * cp - sy * sp);
-    api.onFrame?.({ ppm, floorX: size.w / 2 + (sx * Math.cos(view.yaw) - sz * Math.sin(view.yaw)) * near,
+    api.onFrame?.({ ppm, floorX: size.w / 2 - view.side / 2 + (sx * Math.cos(view.yaw) - sz * Math.sin(view.yaw)) * near,
       floorY: size.h / 2 + view.foot - (sy * cp - ahead * sp) * near, w: size.w, h: size.h, view });
   }
   // after turning bones or changing squeezes: send them to the shader and redraw

@@ -215,9 +215,10 @@ export function render(el, ctx) {
     f3.focus(state.part, stage.clientHeight - dock.offsetHeight, head.offsetTop + head.offsetHeight + 4);
   }
 
-  // He stands between the words at the top and the line at the bottom.
-  function space3d() {
-    if (f3 && !state.list) f3.space(head.offsetTop + head.offsetHeight + 6, strip ? strip.offsetHeight + 8 : 46);
+  // He stands between the words at the top and the line at the bottom, and beside the
+  // pictures of the poses while they are out.
+  function space3d(ease = false) {
+    if (f3 && !state.list) f3.space(head.offsetTop + head.offsetHeight + 6, 46, strip ? strip.offsetWidth + 10 : 0, ease);
   }
 
   // This week's shades as colors, for the 3D figure.
@@ -475,46 +476,46 @@ export function render(el, ctx) {
 
   const resize = new ResizeObserver(() => { size(); clamp(); place(); if (f3) { f3.resize(); space3d(); } if (card) pan(); });
 
-  // ----- the poses (3D only): a strip under his feet, so you can see him while you pick -----
+  // ----- the poses (3D only): little pictures beside him, so you can see him while you pick -----
+  // The pictures are one sheet, art/poses.webp, four across: standing easy first, then every
+  // pose in the order of app/figure/poses.js (tools/art/clay/poses.py draws it).
   let strip = null;
+  const poseName = h('p', { class: 'map-pose-name', 'aria-hidden': 'true' });
   function openPoses() {
     if (strip) { closePoses(); return; }
     if (state.part) closeCard();
-    const chip = (id, name) => h('button', {
+    const mark = id => {
+      for (const b of strip.children) b.setAttribute('aria-pressed', String(b.dataset.pose === id));
+      poseName.textContent = strip.querySelector('[aria-pressed="true"]')?.textContent || w.poseTitle;
+    };
+    const picture = (id, name, i) => h('button', {
       class: 'map-pose', type: 'button', 'data-pose': id, 'aria-pressed': 'false', 'data-sound': 'none',
       onClick() {
         sound.play('flick');
         if (id) f3.pose(id); else f3.relax();
         mark(id);
       },
-    }, name);
-    const sets = [...new Set(three.POSES.map(p => p.set))];
-    const row = h('div', { class: 'map-pose-row' },
-      chip('', w.relax),
-      ...sets.flatMap(set => [h('p', { class: 'label map-pose-set' }, w.poseSets[set] || set),
-        ...three.POSES.filter(p => p.set === set).map(p => chip(p.id, w.poses[p.id] || p.name))]));
-    const mark = (id, quick) => {
-      for (const b of row.querySelectorAll('.map-pose')) b.setAttribute('aria-pressed', String(b.dataset.pose === id));
-      const b = row.querySelector('[aria-pressed="true"]');
-      if (b) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
-    };
+    }, h('span', { class: 'map-pose-pic', style: `--col: ${i % 4}; --row: ${Math.floor(i / 4)}`, 'aria-hidden': 'true' }), h('span', { class: 'sr-only' }, name));
     strip = h('div', { class: 'map-poses', role: 'group', 'aria-label': w.poseTitle },
-      h('div', { class: 'map-poses-head' }, h('p', { class: 'label' }, w.poseTitle),
-        h('button', { class: 'map-poses-close', type: 'button', 'aria-label': w.poseClose, onClick: closePoses }, '×')),
-      row);
-    stage.append(strip);
+      picture('', w.relax, 0), three.POSES.map((p, i) => picture(p.id, w.poses[p.id] || p.name, i + 1)));
+    strip.style.top = `${head.offsetTop + head.offsetHeight + 6}px`;
+    stage.append(strip, poseName);
     stage.classList.add('is-posing');
     poseButton.setAttribute('aria-expanded', 'true');
-    mark(f3.current() || '', true);
-    space3d();
+    poseButton.textContent = w.poseDone;
+    mark(f3.current() || '');
+    strip.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
+    space3d(true);
   }
   function closePoses() {
     if (!strip) return;
     strip.remove();
+    poseName.remove();
     strip = null;
     stage.classList.remove('is-posing');
     poseButton.setAttribute('aria-expanded', 'false');
-    space3d();
+    poseButton.textContent = w.pose;
+    space3d(true);
   }
 
   // ----- the 3D figure: loaded after the flat drawing, which stands in until then -----

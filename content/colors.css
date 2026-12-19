@@ -139,11 +139,11 @@
   --tomato: #EF6A5A;
 
   /* Around the notebook */
-  --desk: #0C0A10;
+  --desk: #0D0805;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-wide: url(../art/garage-down-wide.webp);
-  --bulb: rgba(214, 176, 190, .12);
-  --bulb-page: rgba(196, 178, 234, .09);
+  --bulb: rgba(255, 190, 120, .13);
+  --bulb-page: rgba(255, 214, 160, .08);
   --tape: #6E6A74;
 
   /* The muscle map */
@@ -164,20 +164,20 @@
   --clay-trunks: #6E1A2C;
   --clay-line: rgba(30, 8, 14, .9);
   --clay-red: #9A1620;
-  --lamp: #FFD0A6;
-  --lamp-power: 2.5;
-  --lamp-fill: #8E7AD0;
-  --lamp-fill-power: .42;
-  --lamp-rim: #E0405A;
-  --lamp-rim-power: 2.1;
-  --lamp-room: #8A7590;
-  --lamp-floor: #6A3F4C;
+  --lamp: #FFD2A2;
+  --lamp-power: 2.75;
+  --lamp-fill: #A8755C;
+  --lamp-fill-power: .24;
+  --lamp-rim: #E07A38;
+  --lamp-rim-power: 1.5;
+  --lamp-room: #94755C;
+  --lamp-floor: #6A4632;
   --lamp-room-power: .36;
   --map-room: url(../art/garage-map-down.webp);
   --map-room-soft: url(../art/garage-map-down-soft.webp);
   --room-ink: #F5F0E8;
-  --room-mark: #F0A9B5;
-  --room-shade: rgba(6, 4, 9, .8);
+  --room-mark: #EDB46E;
+  --room-shade: rgba(9, 5, 3, .8);
   --tc-sky: #4A1521;
   --tc-ray: #5C1C2A;
   --tc-sun: rgba(196, 120, 130, .34);

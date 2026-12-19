@@ -171,9 +171,9 @@ SH=pose.startswith('boxer'); q,d=np.array(P['mats']).reshape(-1,2,4)[P['names'].
 tp=2*(q[3]*d[:3]-d[3]*q[:3]+np.cross(q[:3],d[:3])); Rp=np.stack([Rm(e_) for e_ in np.eye(3)],1); cen=Rp@np.array([0,.82 if SH else .90,0])+tp
 sl,g=sub(cen,.36 if SH else .26); z0=np.array([s_.start for s_ in sl]); h=(g-tp)@Rp; body=sd[sl]
 if not SH:
-    soft=np.maximum(ni.gaussian_filter(body,8)+.0070,ni.gaussian_filter(body,2.5)+.0056)
+    soft=ni.gaussian_filter(np.maximum(ni.gaussian_filter(body,13)+.0060,ni.gaussian_filter(body,6)+.0052),2.5)   # cloth pulled smooth over the muscle
     # a natural, modest front
-    k=(np.abs(h[...,0])<.004)&(np.abs(h[...,1]-.865)<.004)&(soft>0); zf=h[...,2][k].max(); soft=-U(-soft,eg(h[...,0],h[...,1]-.866,h[...,2]-(zf-.007),.045,.054,.034),.034); soft=ni.gaussian_filter(soft,1.5)
+    k=(np.abs(h[...,0])<.004)&(np.abs(h[...,1]-.865)<.004)&(soft>0); zf=h[...,2][k].max(); soft=-U(-soft,eg(h[...,0],h[...,1]-.866,h[...,2]-(zf-.005),.032,.050,.029),.040); soft=ni.gaussian_filter(soft,3)
     low=lambda r:(lambda ax,fr:fr*(.792+.153*np.clip(ax/.17,0,1.3)**1.15)+(1-fr)*(.797+.103*np.clip(ax/.17,0,1.3)**1.5))(np.sqrt(r[...,0]**2+.012**2),(lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)))
     top=lambda r:.985-.018*np.clip((r[...,2]+.02)/.1,0,1); cutf=lambda r,p:np.minimum(r[...,1]-low(r),top(r)-r[...,1])
 else:

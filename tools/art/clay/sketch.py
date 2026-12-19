@@ -8,7 +8,7 @@ from PIL import Image
 HERE=os.path.dirname(os.path.abspath(__file__)); R=os.environ.get('REPO',r'C:\Users\vince\OneDrive\Documents\Code\Composition'); out=sys.argv[1]; only=sys.argv[2:]; os.makedirs(out,exist_ok=True)
 #        pose, yaw (None = its own side), zoom, up
 WANT={'front-double-biceps':('front-double-biceps',None,1.3,.3),'front-lat-spread':('front-lat-spread',None,1.5,.3),'side-chest':('side-chest',None,1.5,.3),
- 'side-triceps':('side-triceps',None,1.5,.3),'three-quarter-back':('back-double-biceps',205,1.36,.31),'abs-and-thighs':('abs-and-thighs',None,1.22,.16),'vacuum':('vacuum',None,1.4,.28)}
+ 'side-triceps':('side-triceps',None,1.5,.3),'three-quarter-back':('back-double-biceps',205,1.36,.31),'abs-and-thighs':('abs-and-thighs',None,1.22,.16),'vacuum':('vacuum',None,1.4,.28),'back-double-biceps':('back-double-biceps',None,1.3,.3)}
 class H(http.server.SimpleHTTPRequestHandler):
     extensions_map={**http.server.SimpleHTTPRequestHandler.extensions_map,'.js':'text/javascript'}
     def __init__(s,*a,**k): super().__init__(*a,directory=R,**k)

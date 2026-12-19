@@ -60,8 +60,8 @@ async function make() {
   const info = await (await fetch(INFO)).json();
   const fig = await createFigure(canvas, { modelUrl: MODEL(), info, colors: readColors() });
   const poser = makePoser(fig, { groups: GROUPS, parts: info.parts });
-  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0 };
-  const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0, byHand: false };
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, side: 0 };
+  const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0, byHand: false, spot: {} };
   fig.setView(view);
   fig.onFrame = f => placeRoom(m, f);
   hookTouches(m);
@@ -119,12 +119,16 @@ export async function reach(turns = 24) {
   return best;
 }
 
+// For the checks: where every muscle is on the screen right now.
+export async function seen() { const { fig } = await made; fig.render(); return fig.partRects(); }
+
 const inOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const out = t => 1 - Math.pow(1 - t, 3);
 
 // Moves the view to a new one, eased. A finger on the figure stops it.
 function glide(m, to, { dur = 420, ease = out, done } = {}) {
   stopFling(m);
+  to = { ...m.spot, ...to };   // on his way to his own spot too, whatever else the move is
   const { view, fig } = m, from = { ...view };
   if (still()) { Object.assign(view, to); fig.setView(view); done?.(); return; }
   const t0 = performance.now();
@@ -143,7 +147,7 @@ const BACK = { zoom: 1, panX: 0, panY: 0 };
 function meters(m, x, y) {
   const { canvas, fig, view } = m;
   const ppm = canvas.clientHeight / (2 * fig.half()) * view.zoom;
-  return { x: view.panX + (x - canvas.clientWidth / 2) / ppm, y: view.panY - (y - canvas.clientHeight / 2 - view.lift - fig.view.foot) / ppm, ppm };
+  return { x: view.panX + (x + view.side / 2 - canvas.clientWidth / 2) / ppm, y: view.panY - (y - canvas.clientHeight / 2 - view.lift - fig.view.foot) / ppm, ppm };
 }
 
 function controls(m) {
@@ -173,8 +177,13 @@ function controls(m) {
     heat(byPart) { fig.setHeat(byPart); },
     colors() { fig.setColors(readColors()); },
     resize() { fig.resize(); },
-    // how many pixels the words take at the top and the bottom: he stands between them
-    space(top, bottom) { view.top = top; view.bottom = bottom; fig.setView(view); },
+    // how many pixels the words take at the top and the bottom, and the pictures of the
+    // poses down the right side: he stands in what is left. ease walks him over there.
+    space(top, bottom, side = 0, ease = false) {
+      m.spot = { top, bottom, side };
+      if (ease && !m.turning) glide(m, { ...BACK, lift: 0 }, { dur: 320 });
+      else if (!ease) fig.setView(Object.assign(view, m.spot));
+    },
     partRect(part) { fig.render(); return fig.partRect(part); },
     partRects() { fig.render(); return fig.partRects(); },
     zoomed: () => m.byHand,
@@ -259,6 +268,7 @@ function hookTouches(m) {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) {
       stopFling(m);
+      fig.setView(Object.assign(view, m.spot));
       g = { kind: 'one', x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, t: e.timeStamp, last: e.clientX, vel: 0 };
       moved = false;
     } else if (pts.size === 2) {
