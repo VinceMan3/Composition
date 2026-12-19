@@ -54,6 +54,7 @@ no build step. Put the folder on any web host and it runs.
 - `app/units.js` turns pounds into kilograms and back; everything is worked
   out in pounds.
 - `app/store.js` saves to the device and makes backups.
+- `app/figure/`: the live 3D figure on the Map tab (`map3d.js` runs it; `poses.js` holds the 15 poses and the Flex it moves as joint angles; three.js is kept here too). The model is `model/figure.bin` and `model/figure.json`, made by `tools/art/3d/`. Phones without WebGL2 keep the flat drawing, which also shows while the model loads. The offline copy keeps the model once saved (see `KEEP` in `sw.js`); a new model needs a new `CACHE` name.
 - `app/feel.js` and `styles/feel.css`: how things move under the thumb (springs, sliding switch highlights, the tab highlighter, buttons that fill and check, stickers that lean, find boxes that open). The spring is `--spring` in `styles/motion.css`; `--spring-time` makes everything softer or snappier.
 - `app/sound.js` builds every sound from scratch; there are no sound files.
 - `app/ui.js` has small helpers the pages share.

@@ -15,6 +15,18 @@ os.makedirs(OUT, exist_ok=True)
 shutil.rmtree(os.path.join(OUT, 'art'), ignore_errors=True)
 shutil.copytree(os.path.join(APP, 'art'), os.path.join(OUT, 'art'))
 
+# The 3D model: a preview page can't serve .bin files, so it goes as two text
+# files (base64), and the page is told where they are.
+import base64
+os.makedirs(os.path.join(OUT, 'model'), exist_ok=True)
+shutil.copy(os.path.join(APP, 'model/figure.json'), os.path.join(OUT, 'model/figure.json'))
+b64 = base64.b64encode(open(os.path.join(APP, 'model/figure.bin'), 'rb').read()).decode()
+cut = (len(b64) // 2 + 3) // 4 * 4
+for i, part in enumerate((b64[:cut], b64[cut:])):
+    path = os.path.join(OUT, f'model/figure-{i}.txt')
+    if not os.path.exists(path) or open(path).read() != part:
+        open(path, 'w').write(part)
+
 index = open(os.path.join(APP, 'index.html')).read()
 fonts = re.search(r'<link rel="stylesheet" href="https://fonts[^>]+>', index).group(0)
 sheets = re.findall(r'<link rel="stylesheet" href="((?:content|styles)/[^"]+)">', index)
@@ -35,6 +47,7 @@ page = f"""<title>Composition Preview</title>
 {css}
 </style>
 {body}
+<script>window.COMPOSITION_MODEL = ['model/figure-0.txt', 'model/figure-1.txt'];</script>
 <script>
 {js}
 </script>
