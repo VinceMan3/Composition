@@ -182,3 +182,24 @@
   .is-bumped, .stamp.is-stamping, .toast:not([hidden]), .rest.is-over, .sticker.is-wiggling, .sticker.is-slapped { animation: none; }
   .btn, .tab svg, .stepper button { transition: none; }
 }
+
+/* ---------- the first open: somebody pulls the cord on the garage light ---------- */
+.is-first-open::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  pointer-events: none;
+  background: radial-gradient(70% 45% at 40% 4%, rgba(12, 7, 3, .8), rgba(8, 5, 2, .97) 75%);
+  animation: light-on 1.5s linear both;
+}
+@keyframes light-on {
+  0%, 30% { opacity: 1; }
+  33% { opacity: .35; }
+  38%, 48% { opacity: .94; }
+  51% { opacity: .2; }
+  56% { opacity: .7; }
+  62% { opacity: .42; animation-timing-function: ease-out; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .is-first-open::after { display: none; } }

@@ -16,7 +16,6 @@ import { GROUPS, PARTS, partById, groupById, partsFor, training, heatStep } from
 import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
-import { growFrom } from '../feel.js';
 import { canDraw } from '../figure/can.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,7 +59,7 @@ export function render(el, ctx) {
   const heading = h('h1', { class: 'heading map-heading' });
   const turnButton = h('button', { class: 'btn btn-line btn-small map-turn', type: 'button', 'data-sound': 'none', 'aria-label': w.turn, onClick: () => turn() },
     h('span', { 'aria-hidden': 'true' }, '↻ '), w.turnShort);
-  const poseButton = h('button', { class: 'btn btn-line btn-small map-pose-btn', type: 'button', hidden: true, 'aria-haspopup': 'dialog', onClick: () => openPoses() }, w.pose);
+  const poseButton = h('button', { class: 'btn btn-line btn-small map-pose-btn', type: 'button', hidden: true, 'aria-expanded': 'false', onClick: () => openPoses() }, w.pose);
   const listButton = h('button', { class: 'btn btn-line btn-small map-list-btn', type: 'button', 'aria-pressed': 'false', onClick: () => showList(!state.list) });
 
   // ----- the figure -----
@@ -218,7 +217,7 @@ export function render(el, ctx) {
 
   // He stands between the words at the top and the line at the bottom.
   function space3d() {
-    if (f3 && !state.list) f3.space(head.offsetTop + head.offsetHeight + 6, 46);
+    if (f3 && !state.list) f3.space(head.offsetTop + head.offsetHeight + 6, strip ? strip.offsetHeight + 8 : 46);
   }
 
   // This week's shades as colors, for the 3D figure.
@@ -263,6 +262,7 @@ export function render(el, ctx) {
   }
 
   function dealCard(part, flipped) {
+    closePoses();
     const partId = part.id;
     const view = shows(part, state.view) ? state.view : part.view;
     const wasOpen = dock.classList.contains('is-open');
@@ -448,6 +448,7 @@ export function render(el, ctx) {
 
   function showList(on) {
     state.list = on;
+    if (on) closePoses();
     // Back to the figure: turn to the side the picked muscle is on.
     const part = state.part && partById.get(state.part);
     if (!on && part && !shows(part, state.view)) showView(part.view);
@@ -474,30 +475,46 @@ export function render(el, ctx) {
 
   const resize = new ResizeObserver(() => { size(); clamp(); place(); if (f3) { f3.resize(); space3d(); } if (card) pan(); });
 
-  // ----- the poses (3D only) -----
+  // ----- the poses (3D only): a strip under his feet, so you can see him while you pick -----
+  let strip = null;
   function openPoses() {
-    const current = f3.current();
-    const row = (id, name) => h('button', {
-      class: 'map-pose', type: 'button', 'aria-current': String(current === id),
+    if (strip) { closePoses(); return; }
+    if (state.part) closeCard();
+    const chip = (id, name) => h('button', {
+      class: 'map-pose', type: 'button', 'data-pose': id, 'aria-pressed': 'false', 'data-sound': 'none',
       onClick() {
-        close();
         sound.play('flick');
         if (id) f3.pose(id); else f3.relax();
+        mark(id);
       },
     }, name);
     const sets = [...new Set(three.POSES.map(p => p.set))];
-    const sheet = h('div', { class: 'map-poses', role: 'dialog', 'aria-label': w.poseTitle },
-      h('p', { class: 'label' }, w.poseTitle),
-      row('', w.relax),
+    const row = h('div', { class: 'map-pose-row' },
+      chip('', w.relax),
       ...sets.flatMap(set => [h('p', { class: 'label map-pose-set' }, w.poseSets[set] || set),
-        ...three.POSES.filter(p => p.set === set).map(p => row(p.id, w.poses[p.id] || p.name))]));
-    const scrim = h('div', { class: 'map-poses-scrim', onClick: () => close() }, sheet);
-    const close = async () => { removeEventListener('hashchange', close); await shrink(); scrim.remove(); };
-    sheet.addEventListener('click', e => e.stopPropagation());
-    addEventListener('hashchange', close);
-    stage.append(scrim);
-    const shrink = growFrom(poseButton, sheet);
-    sheet.querySelector('[aria-current="true"]')?.focus({ preventScroll: true });
+        ...three.POSES.filter(p => p.set === set).map(p => chip(p.id, w.poses[p.id] || p.name))]));
+    const mark = (id, quick) => {
+      for (const b of row.querySelectorAll('.map-pose')) b.setAttribute('aria-pressed', String(b.dataset.pose === id));
+      const b = row.querySelector('[aria-pressed="true"]');
+      if (b) row.scrollTo({ left: b.offsetLeft - (row.clientWidth - b.offsetWidth) / 2, behavior: quick || calm.matches ? 'auto' : 'smooth' });
+    };
+    strip = h('div', { class: 'map-poses', role: 'group', 'aria-label': w.poseTitle },
+      h('div', { class: 'map-poses-head' }, h('p', { class: 'label' }, w.poseTitle),
+        h('button', { class: 'map-poses-close', type: 'button', 'aria-label': w.poseClose, onClick: closePoses }, '×')),
+      row);
+    stage.append(strip);
+    stage.classList.add('is-posing');
+    poseButton.setAttribute('aria-expanded', 'true');
+    mark(f3.current() || '', true);
+    space3d();
+  }
+  function closePoses() {
+    if (!strip) return;
+    strip.remove();
+    strip = null;
+    stage.classList.remove('is-posing');
+    poseButton.setAttribute('aria-expanded', 'false');
+    space3d();
   }
 
   // ----- the 3D figure: loaded after the flat drawing, which stands in until then -----

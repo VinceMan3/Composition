@@ -69,8 +69,8 @@ function threeInAWeek(data) {
 
 export const STICKERS = [
   { id: 'gloves', name: 'Hanging Gloves', art: 'sticker-gloves.png', size: 0.31, turn: -8 },
-  { id: 'pose', name: 'Front Double Biceps', art: 'sticker-pose.png', size: 0.36, turn: 5 },
-  { id: 'barbell', name: 'Loaded Barbell', art: 'sticker-barbell.png', size: 0.4, turn: -5 },
+  { id: 'pose', name: 'Front Double Biceps', art: 'sticker-pose.webp', size: 0.36, turn: 5 },
+  { id: 'barbell', name: 'Loaded Barbell', art: 'sticker-barbell.webp', size: 0.4, turn: -5 },
   { id: 'ribbons', name: 'Contest Ribbons', art: 'sticker-ribbons.png', size: 0.28, turn: 9 },
 
   { id: 'first-page', name: 'First Page', art: 'badge-first-page.webp', size: 0.32, turn: -7,

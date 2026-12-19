@@ -63,6 +63,20 @@ const ctx = {
   refresh() { router.refresh(); },
 };
 
+// The very first time the notebook is opened, the garage light flickers on over
+// it (styles/motion.css). Once only, and never on a notebook with writing in it.
+const LIT = 'composition.lit';
+try {
+  const data = store.get();
+  if (!localStorage.getItem(LIT)) {
+    localStorage.setItem(LIT, '1');
+    if (!data.pages.length && !data.draft && !location.hash.slice(1)) {
+      document.body.classList.add('is-first-open');
+      setTimeout(() => document.body.classList.remove('is-first-open'), 1700);
+    }
+  }
+} catch { /* no saving on this phone: the light is simply on already */ }
+
 rest.initRest(document.getElementById('rest'), ctx);
 
 // Anything earned that was never handed out (say, after a restore) is
