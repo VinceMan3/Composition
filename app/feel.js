@@ -75,7 +75,16 @@ function glide(group, from, to) {
     { left: `${Math.min(x0, x1) + (x1 < x0 ? 0 : stretch)}px`, width: `${(a.width + b.width) / 2 + Math.abs(x1 - x0) * 0.35}px`, transform: 'scaleY(.86)', offset: 0.35 },
     { left: `${x1}px`, width: `${b.width}px`, transform: 'scaleY(1)' },
   ], { duration: 420, easing: springEase(), fill: 'forwards' });
-  const done = () => { pill.remove(); group.classList.remove('is-gliding'); from.classList.remove('is-left'); };
+  // When it lands, the buttons take their own colors back at once: letting them fade
+  // in from clear flashes dark on iPhones, which fade through black.
+  const done = () => {
+    group.classList.add('is-gliding-measure');
+    pill.remove();
+    group.classList.remove('is-gliding');
+    from.classList.remove('is-left');
+    void group.offsetWidth;
+    requestAnimationFrame(() => group.classList.remove('is-gliding-measure'));
+  };
   moves.onfinish = done;
   moves.oncancel = done;
 }
