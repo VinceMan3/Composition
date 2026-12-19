@@ -8,8 +8,9 @@
 // hands him a stage to stand on and is told about taps.
 //
 // The garage behind him is a picture. It knows how big a meter is and where the
-// floor is, so his feet stay on it whatever the pose; it slides a little as he
-// turns, and goes soft, like a lens, when you move in close.
+// floor is, and it moves with the spot between his feet, so they stay planted
+// however he is posed, turned or tilted. It goes soft, like a lens, when you
+// move in close.
 //
 // The model is made from the Z-Anatomy models (CC BY-SA 4.0); the scripts that
 // make it are in tools/art/clay/.
@@ -26,7 +27,8 @@ const MODEL = () => window.COMPOSITION_MODEL || 'model/figure.bin';
 const INFO = 'model/figure.json';
 
 const SPIN = 0.02;                    // turn per pixel dragged: a full turn in about a screen width
-const TILT = 22 * Math.PI / 180;      // how far it tilts up or down
+const TILT = 20 * Math.PI / 180;      // how far you can look down on him
+const LOW = -3 * Math.PI / 180;       // and up at him: any lower and you would be under the floor
 const MAX_ZOOM = 5;
 const CLOSE = 2.3;                    // how far a tap moves in, at most
 // The garage picture (art/garage-map-*.webp): meters across and up, and where on
@@ -58,8 +60,8 @@ async function make() {
   const info = await (await fetch(INFO)).json();
   const fig = await createFigure(canvas, { modelUrl: MODEL(), info, colors: readColors() });
   const poser = makePoser(fig, { groups: GROUPS, parts: info.parts });
-  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0 };
-  const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0, byHand: false };
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, side: 0 };
+  const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0, byHand: false, spot: {} };
   fig.setView(view);
   fig.onFrame = f => placeRoom(m, f);
   hookTouches(m);
@@ -67,14 +69,14 @@ async function make() {
 }
 
 // Keeps the garage picture in step with him.
-function placeRoom(m, { ppm, floorY, w, h, view }) {
+function placeRoom(m, { ppm, floorX, floorY, w, h, view }) {
   const room = m.room;
   if (!room) return;
   const z = 1 + (view.zoom - 1) * 0.45;       // the wall is further off, so it grows less
   const wide = Math.max(ROOM.wide * ppm, w * 1.06), tall = wide * ROOM.tall / ROOM.wide;
-  const sway = still() ? 0 : Math.sin(view.yaw) * Math.min(9, (wide - w) / 2);
-  const x = w / 2 + sway - view.panX * ppm * 0.45 * z;
-  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift + view.pitch * 60;
+  // with Reduce Motion on, the wall holds still from side to side while he turns
+  const x = w / 2 + (still() ? 0 : floorX - w / 2) * z - view.panX * ppm * 0.45 * z;
+  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift;
   // never past the picture's own edges
   const left = Math.min(0, Math.max(w - wide * z, x - ROOM.x * wide * z));
   room.style.width = `${wide}px`;
@@ -117,12 +119,16 @@ export async function reach(turns = 24) {
   return best;
 }
 
+// For the checks: where every muscle is on the screen right now.
+export async function seen() { const { fig } = await made; fig.render(); return fig.partRects(); }
+
 const inOut = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 const out = t => 1 - Math.pow(1 - t, 3);
 
 // Moves the view to a new one, eased. A finger on the figure stops it.
 function glide(m, to, { dur = 420, ease = out, done } = {}) {
   stopFling(m);
+  to = { ...m.spot, ...to };   // on his way to his own spot too, whatever else the move is
   const { view, fig } = m, from = { ...view };
   if (still()) { Object.assign(view, to); fig.setView(view); done?.(); return; }
   const t0 = performance.now();
@@ -141,7 +147,7 @@ const BACK = { zoom: 1, panX: 0, panY: 0 };
 function meters(m, x, y) {
   const { canvas, fig, view } = m;
   const ppm = canvas.clientHeight / (2 * fig.half()) * view.zoom;
-  return { x: view.panX + (x - canvas.clientWidth / 2) / ppm, y: view.panY - (y - canvas.clientHeight / 2 - view.lift - fig.view.foot) / ppm, ppm };
+  return { x: view.panX + (x + view.side / 2 - canvas.clientWidth / 2) / ppm, y: view.panY - (y - canvas.clientHeight / 2 - view.lift - fig.view.foot) / ppm, ppm };
 }
 
 function controls(m) {
@@ -171,8 +177,13 @@ function controls(m) {
     heat(byPart) { fig.setHeat(byPart); },
     colors() { fig.setColors(readColors()); },
     resize() { fig.resize(); },
-    // how many pixels the words take at the top and the bottom: he stands between them
-    space(top, bottom) { view.top = top; view.bottom = bottom; fig.setView(view); },
+    // how many pixels the words take at the top and the bottom, and the pictures of the
+    // poses down the right side: he stands in what is left. ease walks him over there.
+    space(top, bottom, side = 0, ease = false) {
+      m.spot = { top, bottom, side };
+      if (ease && !m.turning) glide(m, { ...BACK, lift: 0 }, { dur: 320 });
+      else if (!ease) fig.setView(Object.assign(view, m.spot));
+    },
     partRect(part) { fig.render(); return fig.partRect(part); },
     partRects() { fig.render(); return fig.partRects(); },
     zoomed: () => m.byHand,
@@ -257,6 +268,7 @@ function hookTouches(m) {
     pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pts.size === 1) {
       stopFling(m);
+      fig.setView(Object.assign(view, m.spot));
       g = { kind: 'one', x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch, t: e.timeStamp, last: e.clientX, vel: 0 };
       moved = false;
     } else if (pts.size === 2) {
@@ -276,7 +288,7 @@ function hookTouches(m) {
       const dt = Math.max(1, e.timeStamp - g.t);
       g.vel = g.vel * 0.6 + (-(e.clientX - g.last) * SPIN / dt) * 0.4;
       g.t = e.timeStamp; g.last = e.clientX;
-      view.pitch = Math.max(-TILT, Math.min(TILT, g.pitch + dy * 0.006));
+      view.pitch = Math.max(LOW, Math.min(TILT, g.pitch + dy * 0.006));
       apply();
       m.hooks.spun?.(Math.cos(view.yaw) >= 0 ? 'front' : 'back');
     } else if (g.kind === 'two' && pts.size >= 2) {

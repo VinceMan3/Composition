@@ -17,10 +17,10 @@ for s in 'lr':
     # shoulder cap
     f=U(f,lay('front-delts',.020,.016,-.002,.088,0.0535,0.0578,.10),.016)
     # biceps, two heads with the peak past the middle, and the cord that runs from under them into the armpit
-    f=U(f,lay('biceps-short',.168,.042,.015,.088,0.0405,0.0285),.008); f=U(f,lay('biceps-long',.172,.046,-.017,.086,0.0388,0.0277),.008)
-    f=U(f,lay('biceps-short',.085,-.004,.030,.085,0.0160,0.0169),.010)
+    f=U(f,lay('biceps-short',.168,.042,.015,.088,0.0377,0.0265),.008); f=U(f,lay('biceps-long',.172,.046,-.017,.086,0.0361,0.0258),.008)
+    f=U(f,lay('biceps-short',.085,-.004,.030,.085,0.0149,0.0157),.010)
     # triceps: the long head sweeps low from the armpit, the other two make the horseshoe
-    f=U(f,lay('triceps-long',.120,-.050,.008,.118,0.0442,0.0338,-.04),.010); f=U(f,lay('triceps-medial',.185,-.040,.026,.078,0.0323,0.0228,.06),.007); f=U(f,lay('triceps-lateral',.160,-.042,-.028,.100,0.0404,0.0320),.010)
+    f=U(f,lay('triceps-long',.120,-.050,.008,.118,0.0411,0.0314,-.04),.010); f=U(f,lay('triceps-medial',.185,-.040,.026,.078,0.0300,0.0212,.06),.007); f=U(f,lay('triceps-lateral',.160,-.042,-.028,.100,0.0376,0.0298),.010)
     sd[sl]=-f
     # forearm: thick just past the elbow, then a clean taper
     n_=-u-(-u@uf)*uf; n_/=np.linalg.norm(n_); sl,g=sub(E_+uf*.1,.18); R=g-E_; a_,b_,c_=R@uf,R@n_,R@w; f=-sd[sl]      # n_ looks back toward the biceps

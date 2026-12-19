@@ -30,14 +30,9 @@ scripts in `tools/art/3d/` (reshaped, rigged with a skeleton) and
 It is drawn in the browser with three.js (https://threejs.org), MIT license,
 Copyright 2010-2026 Three.js Authors (`app/figure/three.*.js`).
 
-## Pose sketches (art/sketch-* except sketch-back-hand)
+## Pose sketches (art/sketch-*)
 
 Drawn in ballpoint by `tools/art/clay/sketch.py` from renders of the posed 3D
 figure, which is made from the same Z-Anatomy models. Like the muscle map,
 they are shared under CC BY-SA 4.0. Vince's reference sketches and pose
 photos guided the poses and the pen style; they are not in the app.
-
-## Back double biceps sketch
-
-Hand drawn by Vince's friend, inked with `tools/art/ink.py`. Name for the
-"Art by" credit to be confirmed before launch.

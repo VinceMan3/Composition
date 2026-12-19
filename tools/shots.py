@@ -2,7 +2,7 @@
 
 python tools/shots.py out.png look:garage tab:map shot click:.map-turn shot
 
- Steps: look:garage|paper tab:map click:sel js:code wait:ms shot size:WxH"""
+ Steps: look:garage|paper tab:map click:sel js:code wait:ms drag:x1,y1,x2,y2 shot size:WxH"""
 import sys, os, re, io, http.server, threading
 REPO=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from playwright.sync_api import sync_playwright
@@ -37,6 +37,10 @@ with sync_playwright() as p:
             if v=='map': page.wait_for_selector('.map-stage.is-3d',timeout=60000); page.wait_for_timeout(700)
         elif k=='click': page.click(v); page.wait_for_timeout(900)
         elif k=='at': page.mouse.click(*map(float,v.split(','))); page.wait_for_timeout(1000)
+        elif k=='drag':   # drag:x1,y1,x2,y2
+            x1,y1,x2,y2=map(float,v.split(',')); page.mouse.move(x1,y1); page.mouse.down()
+            for i in range(1,9): page.mouse.move(x1+(x2-x1)*i/8,y1+(y2-y1)*i/8); page.wait_for_timeout(30)
+            page.wait_for_timeout(250); page.mouse.up(); page.wait_for_timeout(500)
         elif k=='js': print(page.evaluate(v))
         elif k=='wait': page.wait_for_timeout(int(v))
         elif k=='shot': page.mouse.move(1,1); shots.append(Image.open(io.BytesIO(page.screenshot())).convert('RGB'))

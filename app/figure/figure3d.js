@@ -212,14 +212,14 @@ void main() {
   vec3 N = normalize(vN), V = normalize(uEye - vP);
   if (dot(N, V) < 0.0) N = normalize(N - V * dot(N, V) * 1.02);
   // the hand of the sculptor: a fine, barely there tooth, and the muscle's strands when it is squeezed
-  float g = 0.0;
-  if (skin) {
-    vec3 F = normalize(vFib + vec3(0.0, 1e-4, 0.0));
-    vec3 A = normalize(abs(F.y) < 0.9 ? cross(F, vec3(0, 1, 0)) : cross(F, vec3(1, 0, 0))), B = cross(F, A);
-    vec3 q = vec3(dot(vRest, A), dot(vRest, B), dot(vRest, F));
+  // bare clay at rest; the strands only rise in a muscle that is really working. Each one is a fine
+  // speckle smeared along the way the fibers run just there, so it follows every curve.
+  float g = 0.0, work = skin ? smoothstep(0.35, 1.0, fl) * smoothstep(0.02, 0.2, length(vFib)) * (1.0 - hair) : 0.0;
+  if (work > 0.01) {
+    vec3 F = normalize(vFib) * 0.0050;
     float near = clamp(1.4 - uPx * 420.0, 0.0, 1.0);            // gone before it gets finer than the screen
-    g = (n3(q * vec3(120.0, 120.0, 7.0)) - 0.5) * (0.05 + 0.13 * fl) * near;
-    g *= uGrain * smoothstep(0.02, 0.2, length(vFib));
+    for (int i = -4; i <= 4; i++) g += n3((vRest + F * float(i)) * 220.0) - 0.5;
+    g *= 1.1 / 9.0 * work * near * uGrain;
   }
   vec3 dx = dFdx(vP), dy = dFdy(vP), R1 = cross(dy, N), R2 = cross(N, dx);
   float det = dot(dx, R1);
@@ -277,7 +277,7 @@ uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const FLOOR_FRAG = /* glsl */`
 precision highp float;
-in vec3 vP; uniform vec4 uShade; uniform vec3 uFeet[4]; uniform vec2 uFade;
+in vec3 vP; uniform vec4 uShade; uniform vec3 uHeel[4]; uniform vec3 uToe[4]; uniform vec2 uFade;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outTell;
 ${SUN}
@@ -287,10 +287,13 @@ void main() {
   // where a sole meets the floor there is a tight dark line all round it
   float touch = 0.0;
   for (int i = 0; i < 4; i++) {
-    vec2 d = vP.xz - uFeet[i].xy;
-    touch = max(touch, exp(-dot(d, d) / 0.0075) * uFeet[i].z);
+    // how far this spot is from the sole, measured along the whole foot
+    vec2 run = uToe[i].xy - uHeel[i].xy, d = vP.xz - uHeel[i].xy;
+    float t = clamp(dot(d, run) / max(dot(run, run), 1e-6), 0.0, 1.0);
+    float out_ = max(0.0, length(d - run * t) - 0.024), down = mix(uHeel[i].z, uToe[i].z, t);
+    touch = max(touch, (0.66 * exp(-out_ * out_ / 0.00050) + 0.30 * exp(-out_ * out_ / 0.0060)) * down);
   }
-  float a = clamp(max(dark, touch * 0.72), 0.0, 0.9) * uShade.a;
+  float a = clamp(max(dark, min(touch, 0.9)), 0.0, 0.9) * uShade.a;
   outColor = vec4(uShade.rgb * a, a);
   outTell = vec4(0.0);
 }`;
@@ -351,14 +354,15 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
   reframe();
   let size = { w: 1, h: 1 };
-  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, foot: 0 };
+  const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, side: 0, foot: 0 };
   const camera = new THREE.PerspectiveCamera(16, 1, 0.5, 40);
   // As he turns, the widest he can be is measured once for the pose, so he never grows or shrinks.
   const fitW = () => Math.max(frame.max.x - frame.min.x, frame.max.z - frame.min.z);
   // Half the picture's height at zoom 1, in meters: the whole figure fits, arms and all,
-  // between the words at the top and the bottom (view.top and view.bottom, in pixels).
+  // between the words at the top and the bottom (view.top and view.bottom, in pixels),
+  // and left of anything down the right side (view.side).
   const room = () => Math.max(80, size.h - view.top - view.bottom);
-  const half = () => Math.max((frame.max.y - frame.min.y) * 0.515, (fitW() * 0.52) * room() / size.w) * size.h / room();
+  const half = () => Math.max((frame.max.y - frame.min.y) * 0.515, (fitW() * 0.52) * room() / Math.max(80, size.w - view.side)) * size.h / room();
 
   // ----- what every pass needs to pose him -----
   const pose = {
@@ -396,7 +400,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   const floor = new THREE.Mesh(floorGeo, raw({
     vertexShader: FLOOR_VERT, fragmentShader: FLOOR_FRAG, transparent: true, depthWrite: false,
     blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-    uniforms: { ...sun, uShade: { value: new THREE.Vector4(0, 0, 0, 1) }, uFeet: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uFade: { value: new THREE.Vector2() } },
+    uniforms: { ...sun, uShade: { value: new THREE.Vector4(0, 0, 0, 1) }, uHeel: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uToe: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, uFade: { value: new THREE.Vector2() } },
   }));
   floor.frustumCulled = false;
   floor.renderOrder = -1;
@@ -479,7 +483,9 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
 
   function placeCamera() {
-    view.foot = (view.top - view.bottom) / 2;
+    // a low or wide pose leaves room over: most of it goes above his head, so his feet stay down by the bottom
+    const over = room() - (frame.max.y - frame.min.y) * 1.03 * size.h / (2 * half());
+    view.foot = (view.top - view.bottom) / 2 + Math.max(0, over) * 0.36;
     const dist = half() / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / view.zoom;
     // a pan slides along the picture, whichever way he is turned
     const t = new THREE.Vector3(center.x + view.panX * Math.cos(view.yaw), center.y + view.panY, center.z - view.panX * Math.sin(view.yaw));
@@ -488,7 +494,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     camera.up.set(0, 1, 0);
     camera.lookAt(t);
     // slide the picture up for the card without moving the figure in space
-    camera.setViewOffset(size.w, size.h, 0, -view.lift - view.foot, size.w, size.h);
+    camera.setViewOffset(size.w, size.h, view.side / 2, -view.lift - view.foot, size.w, size.h);
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld();
     u.uEye.value.copy(camera.position);
@@ -503,9 +509,12 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     let x = 0, z = 0;
     for (const [b, k] of FEET) {
       const a = rig.posHead[b], t = rig.posTail[b];
-      const mx = (a.x + t.x) / 2, mz = (a.z + t.z) / 2, low = Math.min(a.y, t.y);
-      f.uFeet.value[k].set(mx, mz, Math.max(0, 1 - Math.max(0, low - 0.075) / 0.06));
-      x += mx / 4; z += mz / 4;
+      const down = (y, rest) => Math.max(0, 1 - Math.max(0, y - rest) / 0.05);
+      // the heel sits a little behind the ankle
+      const back = k % 2 ? 0 : 0.045 / Math.max(0.05, Math.hypot(t.x - a.x, t.z - a.z));
+      f.uHeel.value[k].set(a.x - (t.x - a.x) * back, a.z - (t.z - a.z) * back, down(a.y, k % 2 ? 0.035 : 0.095));
+      f.uToe.value[k].set(t.x, t.z, down(t.y, 0.035));
+      x += (a.x + t.x) / 8; z += (a.z + t.z) / 8;
     }
     f.uFade.value.set(x, z);
     floor.position.set(0, 0, 0);
@@ -546,7 +555,13 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     renderer.render(post, postCam);
     tapFresh = false;
     const ppm = size.h / (2 * half());        // screen pixels to a meter, before any zoom
-    api.onFrame?.({ ppm, floorY: size.h / 2 + center.y * ppm + view.foot, w: size.w, h: size.h, view });
+    // where the spot between his feet lands on the picture (before any zoom), tilted and turned as he is
+    const spot = floor.material.uniforms.uFade.value, dist = half() / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const sx = spot.x - center.x, sy = rig.floorY - center.y, sz = spot.y - center.z;
+    const ahead = sx * Math.sin(view.yaw) + sz * Math.cos(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+    const near = ppm * dist / (dist - ahead * cp - sy * sp);
+    api.onFrame?.({ ppm, floorX: size.w / 2 - view.side / 2 + (sx * Math.cos(view.yaw) - sz * Math.sin(view.yaw)) * near,
+      floorY: size.h / 2 + view.foot - (sy * cp - ahead * sp) * near, w: size.w, h: size.h, view });
   }
   // after turning bones or changing squeezes: send them to the shader and redraw
   function posed({ vac = 0 } = {}) {

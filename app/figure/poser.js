@@ -15,7 +15,7 @@
 //        The feet are then set on the floor (plant.js); air = this foot is off it, kneel = on this knee
 //   flex: { group or part: amount }, vac: 0..1, face: degrees the viewer moves round to
 import * as THREE from './three.module.js';
-import { plantFeet } from './plant.js';
+import { plantFeet, footprints, stepFeet } from './plant.js';
 
 const D = Math.PI / 180;
 const X = new THREE.Vector3(1, 0, 0), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
@@ -115,6 +115,9 @@ export function makePoser(fig, { groups, parts }) {
     cancelAnimationFrame(anim);
     const from = { q: cur.q.map(x => x.clone()), flex: cur.flex.slice(), vac: cur.vac };
     const to = { q: quats(spec), flex: flexOf(spec), vac: spec.vac || 0 };
+    // both feet on the floor before and after: he steps across instead of sliding
+    const loose = s => Object.values(s?.leg || {}).some(l => l.air || l.kneel);
+    const steps = !loose(spec) && !loose(job?.spec) && { from: footprints(rig, from.q), to: footprints(rig, to.q) };
     const t0 = performance.now();
     const shakeBones = ['spine2', 'spine3', 'upperarm.l', 'upperarm.r', 'neck'].map(I);
     const tmp = new THREE.Quaternion();
@@ -123,6 +126,7 @@ export function makePoser(fig, { groups, parts }) {
       const t = Math.min(1, (now - t0) / dur);
       const e = ease(t);
       for (let i = 0; i < rig.n; i++) cur.q[i].slerpQuaternions(from.q[i], to.q[i], e);
+      if (steps && t < 1) stepFeet(rig, cur.q, steps.from, steps.to, t);
       // the squeeze: half tight on the way in, then it hits hard as the pose lands, pops past
       // full for a moment with a shake, and holds at full until the next pose
       const after_ = Math.max(0, (now - t0 - dur * 0.72) / 1000);

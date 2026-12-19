@@ -507,43 +507,72 @@
 .map-flex { flex: none; min-height: 38px; padding: 0 12px; font-size: 13px; }
 .map-buttons .map-pose-btn { padding: 0 12px; }
 
-/* the poses: a strip of card under his feet, with a row of them to slide along */
+/* the poses: little pictures down the right side, so he is in sight while you pick */
 .map-poses {
   position: absolute;
-  left: 8px;
-  right: 8px;
+  right: 6px;
   bottom: 8px;
   z-index: 4;
-  padding: 6px 0 10px;
-  border: 1px solid var(--edge);
-  border-radius: 8px;
-  background: url(../art/paper.webp) 0 0 / 300px 300px, var(--card);
-  background-blend-mode: multiply;
-  box-shadow: var(--pop);
-  animation: poses-up .24s cubic-bezier(.2, .8, .3, 1);
+  display: grid;
+  grid-template-columns: 62px 62px;
+  grid-template-rows: repeat(8, minmax(48px, 64px));   /* on a short phone they slide */
+  gap: 3px;
+  align-content: start;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  animation: poses-in .24s cubic-bezier(.2, .8, .3, 1);
 }
-@keyframes poses-up { from { transform: translateY(40px); opacity: 0; } }
+.map-poses::-webkit-scrollbar { display: none; }
+@keyframes poses-in { from { transform: translateX(60px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .map-poses { animation: none; } }
-.map-poses-head { display: flex; align-items: center; justify-content: space-between; padding-left: 14px; }
-.map-poses-close { width: 44px; height: 36px; border: 0; background: none; color: var(--ink); font-size: 24px; line-height: 1; }
-.map-pose-row { position: relative; display: flex; align-items: center; gap: 8px; padding: 2px 14px 5px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.map-pose-row::-webkit-scrollbar { display: none; }
-.map-pose-set { flex: none; margin: 0 2px 0 8px; color: var(--maroon-ink); }
 .map-pose {
-  flex: none;
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1.5px solid var(--edge-key);
-  border-radius: 999px;
-  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card);
-  color: var(--ink);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 700;
-  white-space: nowrap;
-  box-shadow: var(--key);
+  position: relative;
+  min-width: 0;
+  padding: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: var(--print);
+  box-shadow: var(--lift);
 }
-.map-pose[aria-pressed="true"] { background: var(--maroon); color: var(--on-color); border-color: transparent; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .3); }
+.map-pose-pic {
+  display: block;
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 2px;
+  background: repeating-conic-gradient(from 3deg at 50% 70%, var(--tc-ray) 0 9deg, var(--tc-sky) 9deg 18deg);
+}
+.map-pose-pic::after {   /* his picture, off the sheet */
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  aspect-ratio: 1;
+  background: url(../art/poses.webp) calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3) / 400% 400% no-repeat;
+}
+.map-pose[aria-pressed="true"] { background: var(--room-mark); box-shadow: 0 0 0 1.5px var(--room-mark), var(--lift); }
+.map-pose[aria-pressed="true"] .map-pose-pic { box-shadow: 0 0 0 1px var(--navy); }
+.map-pose-name {   /* the name of the pose he is holding, on a tag at his feet */
+  position: absolute;
+  left: 8px;
+  right: 139px;
+  bottom: 12px;
+  width: max-content;
+  max-width: calc(100% - 147px);
+  margin: 0 auto;
+  padding: 6px 12px 4px;
+  border-radius: 3px;
+  background: var(--card);
+  color: var(--ink);
+  box-shadow: var(--lift);
+  font-family: var(--f-type);
+  font-size: 13px;
+  text-align: center;
+  text-wrap: balance;
+  pointer-events: none;
+}
 .map-stage.is-posing .map-hint, .map-stage.is-posing .map-legend { visibility: hidden; }
 .map-pose-btn[aria-expanded="true"] { box-shadow: var(--key-down); }
 

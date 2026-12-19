@@ -532,3 +532,13 @@ button { cursor: pointer; }
   background-blend-mode: normal, multiply, normal;
   border-top-color: rgba(0, 0, 0, .7);
 }
+
+/* words for screen readers only: said out loud, not shown */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

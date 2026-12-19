@@ -68,7 +68,7 @@ P,T=fs.simplify(V1,F1,target_count=NT,agg=3); say('thinned',len(P),len(T))
 tv,tf=t['V'].astype(np.float32),t['F'].astype(np.uint32); 
 tf=tf if (vn(tv,tf)*(tv-tv.mean(0))).sum(1).mean()>0 else tf[:,::-1].copy(); Nt=vn(tv,tf)
 At0=graph(tf,len(tv)); D,k=cKDTree(V1).query(tv,k=8,workers=-1); hgt=np.max(((tv[:,None]-V1[k])*N1[k]).sum(2)*0+((tv[:,None]-V1[k])*N1[k]).sum(2),1); need=np.clip(.0052-hgt,0,.03); up=need.copy()
-for _ in range(14): up=np.maximum(need*.9,.5*up+.5*(At0@up))
+for _ in range(60): up=np.maximum(need*.9,.5*up+.5*(At0@up))
 tv=(tv+Nt*up[:,None]).astype(np.float32); Nt=vn(tv,tf); print('cloth lifted',up.max())
 tp,tt=fs.simplify(tv,tf,target_count=15000,agg=3)
 # the skin under the trunks is never seen: drop what lies well inside their edge
@@ -158,7 +158,7 @@ groove=np.maximum(groove*.85,np.clip(-cav*0,0,1))
 _,kt=cKDTree(P).query(tp,k=6,workers=-1); avg=lambda a:a[kt].mean(1)
 # skin under them was cut away, so ask the first model too
 qt,Wt=near(tp,Nt); Wbt=np.zeros((len(tp),NB),np.float32); j=jn0[qt]; ww=(w0[qt]*Wt[...,None]).reshape(len(tp),-1); np.add.at(Wbt,(np.repeat(np.arange(len(tp)),ww.shape[1]),j.reshape(len(tp),-1).ravel()),ww.ravel())
-At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)*calt[:,None]*.75; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
+At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),24,A=At)*calt[:,None]*.45; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
 rimD,_=cKDTree(tp).query(P[:1]) ; cutt=t['cut'][hi]; band=t['band'][hi]
 # ---- put it together
 T2=np.vstack([T,tt+ns]).astype(np.uint32); n=ns+len(tp)
