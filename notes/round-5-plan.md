@@ -120,3 +120,36 @@ The rule: each tab opens on the one thing you came for, with no scrolling. Every
 - "backup: it can be saved as a dated file": the "saved" message was gone before a busy laptop looked. It is now read right after the tap.
 - Speed is now measured by itself at the end of a full run, since 14 browsers at once make any phone look slow.
 A clean full run is 577 on the app and 568 on the preview.
+
+## Step 4, the garage: built Dec 19
+Every piece has its own floor. The kettlebell and the rack were not the only ones: the bar on the floor also ran through the plate tree and the bench. `CHECK=1` in `tools/art/clay/scene.py` names any two things that touch; it now finds none. While checking the stills, one bug from step 1 turned up and was fixed: coming back to the cover could set the stickers lower, over the Open button.
+
+## Step 2, the stills: made Dec 19, waiting on his picks
+In `tools/preview/style-sheet/round-5/`. What Claude would pick: Today A, Notebook A, Stats A, More A, poses C, solid notebook A, muscle card C.
+
+## Step 3, the figure: built Dec 19 on `round-5-figure`, waiting on his OK
+- **Feet:** he steps from pose to pose, one foot at a time. A foot on the floor used to slide 17 cm in a typical change; now about half a centimeter. The garage follows his feet when he is tilted, and the dark line runs along the whole sole. A new check plays every change.
+- **Fibers:** none at rest; fine strands along the muscle only where it is flexed.
+- **Sculpt:** no line across the neck, lower traps at rest, the top of the nose set back, biceps and triceps 7 percent slimmer, fuller front on the trunks.
+
+## Choices made while he was out (Dec 19)
+1. Tabs you are not on lie drawn under the open one: a little more memory, no blank moment.
+2. The 3D figure still loads only when Map is first opened.
+3. Tapping the tab you are on scrolls it to the top.
+4. A new page, a filed page and Fix this page open at their top.
+5. The backup text boxes on More are cleared when you leave the tab.
+6. The cover's turning sound was softened along with the others.
+7. The photos of Papa Al's notebook stay off GitHub, since it is public and a real name is on them.
+8. Earned stickers are not wiped until step 8 is built.
+9. You can look down on him by 20 degrees, but up by only 3: any lower and you would be under the floor.
+10. The garage no longer sways as he turns; it stays with his feet.
+11. He steps between poses; the kneeling poses keep the old move.
+12. More of the garage was moved than he asked for, because more of it was touching.
+
+## Still weak
+- The garage is a flat picture, so a steep tilt can never match perfectly.
+- His hairline is still a little ragged at the temple.
+- The fibers are faint at full size; they show when you move in.
+- Solid notebook C: gold "Training log" is hard to read on the blue. B: the small raised title is muddy.
+- Muscle card B: the glare washes the card out.
+- The missing blank moment is proven in the laptop's version of Safari only; it needs his iPhone.
