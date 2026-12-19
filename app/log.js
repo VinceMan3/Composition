@@ -171,6 +171,21 @@ export function pagesToRepeat(data, limit = 4) {
   return list;
 }
 
+// The page to put on top when Today opens, and the others behind it. What you did
+// on this day of the week comes first; failing that, whichever of the pages you
+// keep coming back to has waited the longest. A page you already filed today
+// goes to the back.
+export function nextUp(data, today = dateKey()) {
+  const list = pagesToRepeat(data, 6);
+  const ago = page => daysUntil(today, page.date);
+  const waiting = list.filter(p => ago(p) > 0);
+  const same = data.pages.filter(p => ago(p) > 0 && ago(p) <= 21 && ago(p) % 7 === 0).pop();
+  const named = same && waiting.find(p => p.title.trim().toLowerCase() === same.title.trim().toLowerCase());
+  const recent = waiting.filter(p => ago(p) <= 14);
+  const next = named || recent[recent.length - 1] || waiting[0] || list[0] || null;
+  return { next, others: list.filter(p => p !== next).slice(0, 4) };
+}
+
 // What to pencil in for a set, before anything is written.
 export function ghost(entry, index, prev) {
   const above = entry.sets.slice(0, index).reverse().find(s => s.w || s.r);

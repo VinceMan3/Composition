@@ -20,19 +20,18 @@ export const ROUTES = {
   filed: { tab: 'today', at: 12 },
   notebook: { tab: 'notebook', at: 20 },
   page: { tab: 'notebook', at: 21 },
-  library: { tab: 'notebook', at: 22 },
+  library: { tab: 'notebook', at: 22 },    // a divider in the Notebook (main.js sends it there)
   lift: { tab: 'notebook', at: 23 },
   stats: { tab: 'stats', at: 30 },
   calc: { tab: 'stats', at: 31 },
   meet: { tab: 'stats', at: 32 },
   more: { tab: 'more', at: 40 },
-  stickers: { tab: 'more', at: 41 },
+  stickers: { tab: 'more', at: 41 },       // and one in More
 };
 
-// The pages kept in the pile. The tabs are made ahead of time; the lift library
-// joins them once it has been opened.
+// The pages kept in the pile, made ahead of time.
 const TABS = ['today', 'stats', 'notebook', 'more', 'map'];
-const KEPT = new Set([...TABS, 'library']);
+const KEPT = new Set(TABS);
 const QUIET = 700;   // how long nothing has to happen before the pile is tidied (ms)
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -152,7 +151,7 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
 
   function show() {
     const name = nameFromAddress();
-    if (name === current) return;
+    if (name === current) { if (currentEl.onShow) currentEl.onShow(); return; }
     if (finishFlip) finishFlip(); // a flip still in the air lands at once
 
     const prev = currentEl;

@@ -12,6 +12,7 @@ import { toast, shortDate } from './ui.js';
 import { dateKey } from './log.js';
 import { startRouter } from './router.js';
 import { startFeel, tabMarker } from './feel.js';
+import { openAt } from './dividers.js';
 import * as cover from './pages/cover.js';
 import * as map from './pages/map.js';
 import * as today from './pages/today.js';
@@ -22,12 +23,10 @@ import * as stats from './pages/stats.js';
 import * as calc from './pages/calc.js';
 import * as meet from './pages/meet.js';
 import * as more from './pages/more.js';
-import * as stickers from './pages/stickers.js';
 import * as page from './pages/page.js';
-import * as library from './pages/library.js';
 import * as lift from './pages/lift.js';
 
-const PAGES = { cover, map, today, add, filed, notebook, stats, calc, meet, more, stickers, page, library, lift };
+const PAGES = { cover, map, today, add, filed, notebook, stats, calc, meet, more, page, lift };
 
 const app = document.getElementById('app');
 const stack = document.getElementById('stack');
@@ -93,7 +92,8 @@ const router = startRouter({
     if (name === 'add' && !data.draft) return 'today';
     if (name === 'filed' && !data.pages.length) return 'today';
     if (name === 'page' && !data.pages.some(p => p.id === ctx.state.openPage)) return 'notebook';
-    if (name === 'lift' && !ctx.state.openLift) return 'library';
+    if (name === 'library' || (name === 'lift' && !ctx.state.openLift)) { openAt(ctx.state, 'notebook', 'library'); return 'notebook'; }
+    if (name === 'stickers') { openAt(ctx.state, 'more', 'stickers'); return 'more'; }
     return name;
   },
   onShow(name, tabName) {
