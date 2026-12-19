@@ -86,9 +86,25 @@ The rule: each tab opens on the one thing you came for, with no scrolling. Every
 - He looks right standing, from all sides, before any pose is judged.
 - No slower to open than today (first paint 328 ms on the simulated slow phone).
 
-## Vince's answers
+## Vince's answers (Dec 19)
 
-(to fill in)
+1. **Layouts:** agrees with the pick: paper dividers inside each tab, and one lift at a time on Today. Stills first, then the build.
+2. **When he floats:** only when he is spun up and down.
+3. **Jumping to the top:** after adding a lift, he thinks. The progress was saved, but the page jumped back up as if it had reset.
+4. **Stickers:** likes the shorter list. The powerlifting ones are his favorites: keep those, and maybe add even harder ones.
+5. **Stickers already earned:** start fresh, under the new list (step 8). Pages, maxes and weigh-ins are not touched.
+6. **New or worn:** a little worn. What matters most is that it looks real, like you could touch it, and 3D.
+7. **His friend's back double biceps on Stats:** scrap it, along with its "Art by" credit, once the new sketch is in.
+8. **WebKit, the engine behind Safari, for testing:** yes.
+
+**Papa Al's real notebook.** Vince sent two photos. They stay on his laptop, in `tools/preview/style-sheet/papas-notebook/`, because this repository is public. What they show:
+
+- A pocket pad bound along the top by a thin dark wire, 15 loops, each through a round hole whose rim has worn to bare cream card.
+- The two corners away from the wire are cut off at a slant, not rounded.
+- Cover: smooth, slightly glossy sky blue card, with the cream core showing along every edge and a few soft scuffs.
+- Two pictures cut out of magazines by hand and glued on, yellowed, with a red pen line drawn around each figure and his name in red pen.
+- Inside: cream paper browned at the edges, pale blue-green rules, the writing of the page behind faintly showing through, and the stack of pages and the blue cover visible past the edge.
+- Purple-blue and black pen, all capitals, slanted, with a hand-ruled line between entries: "B.P. 225 LBS, OLY. SET".
 
 ## Two unsteady checks
 
