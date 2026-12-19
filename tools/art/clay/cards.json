@@ -1,0 +1,53 @@
+{
+ "chest-lower": {
+  "pose": "stand",
+  "yaw": 0,
+  "in": 0.4,
+  "max": 3.2
+ },
+ "glute-med": {
+  "pose": "stand",
+  "yaw": 110,
+  "max": 3.2
+ },
+ "tfl": {
+  "pose": "stand",
+  "yaw": 50,
+  "max": 3
+ },
+ "hip-flexors": {
+  "pose": "stand",
+  "yaw": 25,
+  "max": 2.8
+ },
+ "sartorius": {
+  "pose": "stand",
+  "yaw": 25,
+  "fill": 0.8
+ },
+ "adductor-magnus": {
+  "pose": "stand",
+  "yaw": 150,
+  "max": 3
+ },
+ "front-delts": {
+  "pose": "stand",
+  "yaw": -25,
+  "max": 3.4
+ },
+ "chest-upper": {
+  "pose": "stand",
+  "yaw": 0,
+  "in": 0.3,
+  "max": 3.4
+ },
+ "pectineus": {
+  "max": 2.8
+ },
+ "adductor-longus": {
+  "max": 3
+ },
+ "gracilis": {
+  "max": 2.8
+ }
+}

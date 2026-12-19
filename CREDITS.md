@@ -32,7 +32,7 @@ Copyright 2010-2026 Three.js Authors (`app/figure/three.*.js`).
 
 ## Pose sketches (art/sketch-* except sketch-back-hand)
 
-Drawn in ballpoint by `tools/art/ballpoint.py` from renders of the posed 3D
+Drawn in ballpoint by `tools/art/clay/sketch.py` from renders of the posed 3D
 figure, which is made from the same Z-Anatomy models. Like the muscle map,
 they are shared under CC BY-SA 4.0. Vince's reference sketches and pose
 photos guided the poses and the pen style; they are not in the app.

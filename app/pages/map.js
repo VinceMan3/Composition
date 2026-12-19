@@ -269,7 +269,6 @@ export function render(el, ctx) {
     card = muscleCard({
       ctx,
       partId,
-      fig: figures[view],
       info,
       onLift(liftId, isFlipped) {
         state.flipped = isFlipped;
@@ -546,7 +545,7 @@ export function render(el, ctx) {
     // Deal one card out of sight once, so the first real tap is quick too.
     if (!state.part) setTimeout(() => {
       if (gone || card) return;
-      const warm = muscleCard({ ctx, partId: 'chest-middle', fig: front, info, onLift() {}, onClose() {} });
+      const warm = muscleCard({ ctx, partId: 'chest-middle', info, onLift() {}, onClose() {} });
       const spare = h('div', { class: 'map-dock map-warm', 'aria-hidden': 'true' }, warm.el);
       stage.append(spare);
       warm.layout();

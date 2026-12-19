@@ -587,9 +587,11 @@ with sync_playwright() as p:
     page.click('.tab[data-tab=today]'); page.wait_for_selector('.sheet')
     check('the cover turns with the full curl', page.evaluate("!document.querySelector('.sheet').classList.contains('is-quick')"))
     settle(page, 'today')
-    page.click('.tab[data-tab=notebook]'); page.wait_for_selector('.page.turn-up')
-    dur = page.evaluate("getComputedStyle(document.querySelector('.page.turn-up')).animationDuration")
-    check('inner pages turn quickly, as the real page with no copies', dur == '0.18s' and page.locator('.sheet').count() == 0 and page.locator('.stack > .page').count() == 2, dur)
+    # looked at all at once, since the turn is over in under a fifth of a second
+    dur, sheets, pages = page.evaluate("""() => { document.querySelector('.tab[data-tab=notebook]').click();
+      return new Promise(done => { const look = () => { const up = document.querySelector('.page.turn-up');
+        if (up) done([getComputedStyle(up).animationDuration, document.querySelectorAll('.sheet').length, document.querySelectorAll('.stack > .page').length]); else requestAnimationFrame(look); }; look(); }); }""")
+    check('inner pages turn quickly, as the real page with no copies', dur == '0.18s' and sheets == 0 and pages == 2, str([dur, sheets, pages]))
     settle(page, 'notebook')
     check('this week shows seven days with today circled', page.locator('.week-day').count() == 7 and page.locator('.week-day.is-today').count() == 1)
     tab(page, 'today'); page.click('.repeat'); page.wait_for_selector('.title-input')
@@ -959,10 +961,12 @@ with sync_playwright() as p:
     check('and gets its sheen', page.evaluate("[...document.querySelectorAll('.mm-front .mm-gloss path')].filter(e => e.style.opacity === '1').every(e => e.dataset.part === 'chest-middle')") and page.evaluate("[...document.querySelectorAll('.mm-front .mm-gloss path[data-part=chest-middle]')].every(e => e.style.opacity === '1')"))
     front_text = page.inner_text('.tc-front')
     check('its card slides up: the front has the number, name and team', page.locator('.map-dock.is-open .tc').count() == 1 and '02' in front_text and 'Middle chest' in front_text and 'CHEST' in front_text.upper(), front_text[:200])
-    check('the front is all art: a close-up of the muscle from the drawing', page.locator('.tc-photo .mm-closeup .mm-layer').count() == 3 and page.locator('.tc-photo .mm-cu-red .mm-muscle[data-part="chest-middle"]').count() >= 1)
-    cu = page.evaluate("""() => { const a = document.querySelector('.tc-photo .mm-closeup').getBoundingClientRect(); const r = [...document.querySelectorAll('.tc-photo .mm-cu-red .mm-muscle')].map(e => e.getBoundingClientRect());
-      const x = Math.max(...r.map(b => b.right)) - Math.min(...r.map(b => b.left)); return [a.width, a.height, r.some(b => b.left < a.right && b.right > a.left && b.top < a.bottom && b.bottom > a.top)]; }""")
-    check('and the muscle sits inside the close-up', cu[2], str(cu))
+    page.wait_for_function("(() => { const i = document.querySelector('.tc-photo .tc-art'); return i && i.complete; })()")
+    art = page.evaluate("(() => { const i = document.querySelector('.tc-photo .tc-art'), p = i.parentElement; return [i.getAttribute('src'), i.naturalWidth, Math.round(i.clientWidth - p.clientWidth), Math.round(i.clientHeight - p.clientHeight)]; })()")
+    check('the front is all art: the clay figure squeezing that muscle, filling the card', art == ['art/card-chest-middle.webp', 736, 0, 0], str(art))
+    lost = page.evaluate("""async () => { const { PARTS } = await import('./content/muscles.js'); const out = [];
+      await Promise.all(PARTS.map(p => new Promise(r => { const i = new Image(); i.onload = () => r(); i.onerror = () => { out.push(p.id); r(); }; i.src = `art/card-${p.id}.webp`; }))); return out; }""") if 'index.html' in page.url else []
+    check('every muscle has its picture', not lost, str(lost))
     tabs = page.evaluate("[...document.querySelectorAll('.map-tab')].map(t => [t.textContent, t.getAttribute('aria-pressed')])")
     check('tabs for the other parts of the group sit above the card', tabs == [['Upper chest', 'false'], ['Middle chest', 'true'], ['Lower chest', 'false']], str(tabs))
     page.click('.tc-front .tc-flip'); page.wait_for_timeout(500)
@@ -1024,7 +1028,7 @@ with sync_playwright() as p:
     check('the list shows all 19 groups and 46 parts', page.is_visible('.map-listview') and page.locator('.map-group').count() == 19 and page.locator('.map-part').count() == 46 and page.text_content('.map-heading') == 'Every muscle')
     page.click('.map-part:text-is("Tibialis anterior")'); page.wait_for_timeout(400)
     page.click('.map-part:text-is("Adductor longus")'); page.wait_for_timeout(400)
-    page.click('.map-tab:text-is("Adductor magnus")'); page.wait_for_timeout(400)
+    page.click('.map-part:text-is("Adductor magnus")'); page.wait_for_timeout(400)
     page.click('.map-list-btn'); page.wait_for_timeout(400)
     check('a tab for a part on the other side turns the figure to it', page.text_content('.map-heading') == 'Back' and page.locator('.tc[data-part="adductor-magnus"]').count() == 1)
     page.click('.map-list-btn'); page.wait_for_timeout(300)

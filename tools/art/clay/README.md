@@ -31,3 +31,14 @@ The wall pictures (`art.py`, `first.py`) must be made first with `fig1.sh`.
 The `map` camera stands 6.6 m back at 0.95 m high, like the app's. Its picture
 shows 3.40 m top to bottom and the floor line under his feet is 3.05 m down.
 `app/figure/map3d.js` (ROOM) holds the same numbers.
+
+## Pictures made from the finished figure
+
+Both use the app's own figure code and `model/figure.bin`, so run them again
+whenever the model changes, and copy the results into `art/`.
+
+- `cards.py outdir [part ...]`: the 46 trading card pictures. `cards.json` has
+  the pose, side and closeness for the parts that needed choosing by eye; the
+  rest pick their own best side.
+- `sketch.py outdir [name ...]`: the ballpoint sketches on the pages, inked by
+  `ballpoint.py`. The back double biceps on Stats is hand drawn; leave it be.

@@ -4,7 +4,7 @@
   group the page works most. Each body part names a drawing in the art folder.
 
   The back double biceps was drawn by hand; the rest are drawn in the same
-  ballpoint style from the 3D figure (tools/art/ballpoint.py). Any of them
+  ballpoint style from the 3D figure (tools/art/clay/sketch.py). Any of them
   can go on any line. A new drawing goes in art/ (and in sw.js), then here.
 */
 export const POSES = {

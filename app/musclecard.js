@@ -1,24 +1,22 @@
 // A muscle's card, styled like an old baseball card. The front is all art:
-// a close-up of the muscle from the drawing, a slanted name stripe, the team
+// the clay figure squeezing that muscle, a slanted name stripe, the team
 // (its group) and a round badge with the card number. Flip it for the
 // cardboard back: what it does, "Did you know?", sets this week and the day
 // it was last trained, and a button that slides in the lifts that train it.
-//   muscleCard({ ctx, partId, fig, info, onLift, onClose })
-// fig is the drawing the close-up comes from (app/mapart.js); info is
+//   muscleCard({ ctx, partId, info, onLift, onClose })
+// The picture is art/card-<part>.webp, made by tools/art/clay/cards.py; info is
 // { train, lifts } worked out once by the map page: sets per part, and the
 // lifts that train each part with the ones you have done marked.
-// After the card is on the page, call layout() so the close-up and the
-// writing fit the card.
+// After the card is on the page, call layout() so the writing fits the card.
 
 import { h } from './ui.js';
 import { PARTS, partById, groupById } from './muscles.js';
 import { niceDate, dateKey, tidy } from './log.js';
-import { closeUp, cropFor } from './mapart.js';
 
 // Each card's sizes, once worked out, by part and card width.
 const fitted = new Map();
 
-export function muscleCard({ ctx, partId, fig, info, onLift, onClose }) {
+export function muscleCard({ ctx, partId, info, onLift, onClose }) {
   const { words, sound } = ctx;
   const w = words.map;
   const part = partById.get(partId);
@@ -47,8 +45,8 @@ export function muscleCard({ ctx, partId, fig, info, onLift, onClose }) {
   };
 
   // ----- the front: the art, the stripe, the badge -----
-  const cu = closeUp(fig, partId, null);
-  const photo = h('div', { class: 'tc-photo' }, cu.el);
+  const photo = h('div', { class: 'tc-photo' },
+    h('img', { class: 'tc-art', src: `art/card-${partId}.webp`, width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' }));
   const name = h('h2', { class: 'tc-name' }, part.name);
   const stripe = h('div', { class: 'tc-stripe' }, name);
   const front = h('div', { class: 'tc-face tc-front' },
@@ -118,11 +116,9 @@ export function muscleCard({ ctx, partId, fig, info, onLift, onClose }) {
   );
   flip(false, true);
 
-  // Fit the close-up to the window's shape, the name to its stripe, and the
-  // back's writing to the cardboard, so nothing is ever cut off.
+  // Fit the name to its stripe and the back's writing to the cardboard, so nothing is ever cut off.
   function layout() {
     const r = photo.getBoundingClientRect();
-    if (r.width && r.height) cu.place(cropFor(fig, partId, r.width / r.height, 0.42));
     const key = `${partId}:${Math.round(r.width)}`;
     const keep = fitted.get(key);
     if (keep) {
@@ -132,7 +128,7 @@ export function muscleCard({ ctx, partId, fig, info, onLift, onClose }) {
     }
     let n = 30;
     name.style.fontSize = `${n}px`;
-    while (name.scrollWidth > stripe.clientWidth - 18 && n > 17) {
+    while (name.scrollWidth > stripe.clientWidth - 30 && n > 16) {
       n -= 1;
       name.style.fontSize = `${n}px`;
     }

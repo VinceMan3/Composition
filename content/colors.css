@@ -83,6 +83,9 @@
   --room-shade: rgba(14, 8, 3, .78);    /* the dark behind those words */
 
   /* The trading cards */
+  --tc-sky: #A9CBE0;        /* the sunburst behind the figure on a trading card */
+  --tc-ray: #BCD8E7;
+  --tc-sun: rgba(253, 244, 214, .7);
   --tc-stock: #FBF7EA;      /* trading card: the white card stock border */
   --tc-back: #D9C7A0;       /* trading card: the grey-brown cardboard back */
   --tc-back-ink: #3A2E22;   /* trading card: printing on the back */
@@ -175,6 +178,9 @@
   --room-ink: #F5F0E8;
   --room-mark: #F0A9B5;
   --room-shade: rgba(6, 4, 9, .8);
+  --tc-sky: #4A1521;
+  --tc-ray: #5C1C2A;
+  --tc-sun: rgba(196, 120, 130, .34);
   --tc-stock: #4A4D54;
   --tc-back: #2A2C31;
   --tc-back-ink: #DCD6CC;
