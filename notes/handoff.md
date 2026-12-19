@@ -1,10 +1,19 @@
-# Composition: where things stand (Dec 18, 2026)
+# Composition: where things stand (Dec 19, 2026)
 
 Read this first in any new session about Composition, whether in Claude Code on Vince's computer or in a claude.ai chat. `CLAUDE.md` holds the working rules; `README.md` and `tools/README.md` explain how the code fits together; this doc is the status. The other notes live next to it: `notes/roadmap.md` (the plan to finish the app), `notes/muscle-map-plan.md`, `notes/feel-plan.md`, `notes/programs-plan.md` (dropped for now).
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
-## Start here (Dec 18)
+## Start here (Dec 19, morning)
+The look plan (`notes/look-plan.md`) is built, all 8 steps, PRs 30 to 34. `notes/night-log.md` has the choices made for Vince and the weak spots. **Next: his phone and his verdict.** After that, the launch list in `notes/roadmap.md`.
+
+- **The figure** is one clay skin, 3.3 MB, standing in the garage on the Map tab. Made by `tools/art/clay/` (its README has the order). Poses are a strip under his feet.
+- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py` and `sketch.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v9`).
+- **Materials** are at the top of `styles/base.css`: edges, keys, sunk boxes, shadows, ten sizes of type. Use those names; a check refuses printed shadows and stray sizes.
+- **Stickers** are drawn flat by `tools/art/badges.py` and made enamel, cloth, card or steel by `materials.py`.
+- **Pictures of any page:** `tools/shots.py` (see `tools/README.md`).
+
+## Before that (Dec 18)
 1. Vince's Dec 18 bugs are fixed in PR #22 (merged): side chest and side triceps arms held off the body (sketches redrawn; same fix pushed to `muscle-map-live-3d`), switches no longer flash black when the highlight lands (`app/feel.js` turns transitions off for one frame), and back day has its own three-quarter back double biceps sketch so Today no longer repeats Stats. Checks: 503 on the app, 500 on the preview. Phone preview updated.
 2. Vince's Dec 18 notes on the figure: it does not fully match the art style; he wants a comic look with the 3D feel of clay, dramatic lighting, touchable and reacting; uneven lighting today (white torso head on, dark detailed legs); it floats and should stand in Papa's garage gym; a bit of warm skin tint; in the garage look, dark natural red lines instead of the neon purple. And "the whole app still needs to feel much more professional".
 3. The plan to finish the app is `notes/roadmap.md`, with his five answers. **Next:** explore mode, a throwaway style sheet of 3 or 4 stills of the figure in the garage gym for him to pick from, then the build. Waiting on his reference images and what goes in the garage scene (asked whether Papa's '36 Ford should be in the background).
@@ -35,7 +44,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 ## Earlier rounds, in short
 - **3D figure fixes (Dec 16, PR #21):** the trunk is one soft-tissue surface (`tools/art/3d/trunk.py`) with sculpted abs; lats and chest hang from a `shoulder` bone so lats stay broad and equal; smoother shake. Vince's favorite pose is side triceps.
 - **Feel pass (PR #20):** see `notes/feel-plan.md`.
-- **Header pictures (PR #19):** Today shows a framed front double biceps, Notebook a framed side triceps; every muscle group has its own corner pose (`content/poses.js`), drawn by `tools/art/ballpoint.py` from renders of the posed 3D figure, not traced from Vince's reference PDFs (other artists' work).
+- **Header pictures (PR #19):** Today shows a framed front double biceps, Notebook a framed side triceps; every muscle group has its own corner pose (`content/poses.js`), drawn by `tools/art/clay/sketch.py` from renders of the posed 3D figure, not traced from Vince's reference PDFs (other artists' work).
 - **Meet countdown (PR #18):** date and optional name on Meet day, days left on the Stats button. The More page footer is gone.
 
 ## Links
@@ -50,7 +59,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 519 and 515 passes. **On Vince's Windows laptop this is set up already (Dec 18):** see "On Windows" in `tools/README.md`; `tools/check-all.py` runs everything in just under two minutes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
 4. **Phone preview from the laptop:** the claude.ai preview page can't be updated from Claude Code. Instead, serve the app on the Wi-Fi with `tools/phone.py`; it prints the address to open on the iPhone (same Wi-Fi). Only the app's own files are shared. Windows blocks it until Vince allows it through the firewall once. Offline caching won't run there (it needs https), everything else does. For friends, use GitHub Pages.
 5. Reference images: Vince can drag pictures into the terminal or put them in a folder and name the path.
-6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and `art/paper.webp` to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). Sketches: `tools/art/hires.py`, `tools/art/sk.sh name pose yaw zoom pan panX seed`, then `tools/art/ballpoint.py`.
+6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and `art/paper.webp` to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). This is the old pencil figure's pipeline; the clay one is `tools/art/clay/`, which starts from its model.
 
 ## Working in a claude.ai chat (the cloud)
 1. Attach `VinceMan3/Composition` with push access; it clones to `/home/claude/composition`. Branch from `main`.
@@ -59,7 +68,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 4. Phone preview: publish `tools/preview/composition-preview.html` as `index.html` plus any new or changed `art/` files (patch mode keeps the rest); publish `model/figure-0.txt`, `figure-1.txt` and `figure.json` only when the model changes.
 
 ## What is built (all in `main`)
-- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v5`), home-screen icon. 97 lifts plus custom lifts.
+- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v9`), home-screen icon. 97 lifts plus custom lifts.
 - Notebook: filed pages under a heading per month; a find box with more than five pages.
 - Map tab: the live 3D figure (`app/figure/`, model in `model/`) with spin, zoom, taps from any angle, 15 poses, Flex it per muscle group, This week shading; the flat graphite figure as fallback. Baseball card per muscle, part tabs, list.
 - Stats: Big Three, levels, Wilks and DOTS, charts, weigh-ins, Tape measure, Progress photos (on the phone only), calendar, records, score calculator, Meet day with countdown.
@@ -70,7 +79,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 
 ## Open with Vince
 - Before launch: confirm his friend is fine with public use of the back double biceps sketch and the "Art by" credit.
-- His verdict on round 4, and on the plan for the new look.
+- His verdict on the new look, on his own phone.
 - Before launch: rights check on YORK on the plates, the boxing picture, the flag and the Levrone tribute. All of them now show in the app behind the notebook.
 
 ## Later

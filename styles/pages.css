@@ -860,3 +860,17 @@ button.big:active { transform: translateY(2px); }
 /* Restore from a file: the real file input hides inside the button */
 .restore-pick { position: relative; overflow: hidden; }
 .restore-file { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+/* The smallest phones (an iPhone SE, 320 px wide): smaller pictures beside the
+   headings, and a setting's switch under its words instead of squeezing them. */
+@media (max-width: 350px) {
+  .head-fig { width: 84px; right: 10px; }
+  .head-fig figcaption { font-size: 8px; }
+  .page:has(> .head-fig) .head-block { padding-right: 88px; }
+  .page:has(> .head-fig) .heading { font-size: 23px; }
+  .b3-head { grid-template-columns: minmax(0, 1fr) 104px; gap: 8px; }
+  .b3-heading { font-size: var(--t-big); }
+  .b3-fig figcaption { font-size: 10px; letter-spacing: 0; white-space: nowrap; }
+  .panel .row:has(> .seg, > .stepper) { flex-wrap: wrap; }
+  .panel .row:has(> .seg, > .stepper) > div:first-child { flex: 1 1 100%; }
+}

@@ -18,7 +18,7 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 - **Coherence.** Features arrived one round at a time, so pages differ in spacing, type sizes, card styles and button shapes. This is most of what reads as "not professional yet".
 - **The figure's art direction.** Uneven lighting (white torso, dark legs), floating in space, purple lines in the garage look reading as neon and see-through.
 - **First run.** A new person lands on empty pages with no welcome and no sense of what to do first.
-- **Weight.** The Map tab loads a 20 MB model.
+- **Weight.** Done Dec 19: the model is 3.3 MB (it was 20).
 - **Nothing ties a week or a year together** into a story you would want to look back on or show someone.
 
 ## Phases
@@ -26,7 +26,7 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 - Design system pass: one type scale, one spacing scale, one card style, one button family, one icon set; tokens in `content/colors.css` and a new sizes file.
 - Page by page audit at 390 px in both looks, with before and after shots for Vince (the UI Design Review plugin's review and polish skills help here).
 - First run: a short welcome inside the cover, helpful empty states on every page.
-- Model weight: compress the figure (target 5 to 8 MB) and load it only when the Map tab opens.
+- Model weight: done, 3.3 MB.
 - Accessibility: VoiceOver labels, contrast in both looks, reduced motion.
 
 ### 2. Figure art direction
@@ -35,7 +35,7 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 - Ground it in Papa's garage gym.
 - A bit of warm skin tint so it comes off the page.
 - Garage look lines in a dark natural red instead of purple.
-- Card close-ups drawn from the model.
+- Card close-ups drawn from the model: done Dec 19.
 
 ### 3. Make it special (pick from the ideas)
 - **Year in review:** a notebook spread at year's end with totals, best lifts and the figure shaded by the whole year.

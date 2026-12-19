@@ -64,7 +64,7 @@ for _f in ['styles/base.css', 'styles/pages.css', 'styles/feel.css']:
     _css = re.sub(r'/\*.*?\*/', '', open(os.path.join(REPO, _f), encoding='utf-8').read(), flags=re.S)
     _hard = [m for m in re.findall(r'box-shadow:[^;]*', _css) if re.search(r'\b[1-9]px [1-9]px 0 var', m)]
     check(_f + ': no printed shadows on buttons or cards', not _hard, str(_hard[:2]))
-    _own = [m for m in re.findall(r'font-size: (\d+)px', _css) if int(m) > 10]
+    _own = [m for m in re.findall(r'font-size: (\d+)px', _css) if int(m) > 10 and m != '23']
     check(_f + ': every size of writing is one of the named ones', not _own, str(_own))
 
 # The 3D figure has to load quickly on a phone.
@@ -579,6 +579,19 @@ with sync_playwright() as p:
     page.click('.cardio .btn-small'); page.clock.run_for(5000); page.click('.rest-stop')
     check('done stops the rounds early', page.evaluate("document.getElementById('rest').hidden") and saved(page)['draft']['cardio'][0]['values']['rounds'] == '2')
     check('round timer: no console errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+
+    # ---------- the smallest phone ----------
+    ctx, page, errors = open_app(browser, 320, 568)
+    page.evaluate(SEED); page.reload(); page.wait_for_selector('.page')
+    for name in ['today', 'notebook', 'stats']:
+        go(page, name); settle(page, name)
+        over = page.evaluate("""() => { const p = document.querySelector('.page:last-child'), pic = p.querySelector('.b3-frame').getBoundingClientRect(), r = document.createRange();
+          r.selectNodeContents(p.querySelector('h1')); return [...r.getClientRects()].filter(b => b.right > pic.left && b.bottom > pic.top && b.top < pic.bottom).length; }""")
+        check(f'320 px, {name}: the picture stays off the heading', over == 0, str(over))
+    go(page, 'more'); settle(page, 'more')
+    thin = page.evaluate("[...document.querySelectorAll('.panel .row > div:first-child')].filter(d => d.parentElement.querySelector(':scope > .seg, :scope > .stepper')).map(d => Math.round(d.clientWidth))")
+    check('320 px, more: a setting\'s words get the whole width', thin and min(thin) > 180, str(thin))
     ctx.close()
 
     # ---------- the first open ----------

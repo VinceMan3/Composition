@@ -29,3 +29,31 @@ A running log so any session can pick this up. Newest entry last. Work folder fo
 - Cards, buttons and headings still have the old printed offset shadow, which clashes with the real shadows around the notebook.
 - On a wide screen the notebook covers most of the equipment.
 - Not tried on a real iPhone. The strip under the clock and the home bar need his eye.
+
+# The second half, Dec 19 (PRs 30 to 34)
+
+All 8 steps of the look plan are built and merged, then a pass over every page at 320 and 390 px in both looks.
+
+- **PR 30:** the clay figure in the garage on the Map tab, model down from 20 MB to 3.3 MB. New room pictures.
+- **PR 31:** one set of materials for every page; ten sizes of type instead of 24; Lights up and Lights down.
+- **PR 32:** 46 card pictures and 7 corner sketches made from the clay figure.
+- **PR 33:** enamel, cloth and card stickers, coffee ring, icon, the light flickering on at the first open, the pose strip.
+- **PR 34:** fixes on the smallest phones, and these notes.
+
+## Choices made for Vince
+1. **The skin** is smooth, with clean cuts and almost no grain. Biceps slightly smaller.
+2. **This week** on clay runs from amber to deep maroon, with the sets still written out.
+3. The look switch says **Lights up** and **Lights down**.
+4. **Garage extras:** a clock, a kettlebell and a heavy bag.
+5. **Card pictures:** each muscle has its own pose and side, on a sunburst that is blue lights up and maroon lights down.
+6. **Stickers:** plates, clubs and elites are enamel pins; shields and bag work are patches; road work is a steel sign; tickets and page seals are card. Every design and word is the same.
+7. **The first open:** the garage light flickers on over the cover. Once only, silent.
+8. **The pose list** is a strip under his feet, and stays open until it is put away.
+9. The hand-drawn back double biceps on Stats, the hanging gloves and the ribbons were left alone.
+
+## What looks weak
+- His eyes are rough when zoomed all the way in, and his face is plain up close.
+- The hip flexors card shows very little red: that muscle sits deep under the trunks. It is also the hardest one to tap (the list is the easy way in).
+- The shape of a few back muscles has a slightly ragged border up close (rhomboids, lower traps).
+- The hanging gloves and the ribbons are still flat drawings next to the stitched and enamel ones.
+- Not tried on a real iPhone: how smoothly he spins, and the strips by the clock and the home bar.
