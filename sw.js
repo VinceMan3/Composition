@@ -59,6 +59,7 @@ const ART = [
   './art/sketch-side-triceps.webp',
   './art/sketch-abs-and-thighs.webp',
   './art/sketch-vacuum.webp',
+  './art/sketch-three-quarter-back.webp',
   './art/sticker-barbell.png',
   './art/sticker-gloves.png',
   './art/sticker-pose.png',

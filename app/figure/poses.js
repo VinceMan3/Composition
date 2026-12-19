@@ -32,8 +32,8 @@ export const POSES = [
     id: 'side-chest', name: 'Side chest', set: 'Classic', face: 70,
     body: { pelvis: { twist: 14 }, spine: { twist: 32, bend: -9 }, head: { twist: 24 } },
     arm: {
-      l: { abd: 10, raise: 2, rot: -72, elbow: 100, pron: 20, wrist: 10, fist: 0.9, reach: 8 },
-      r: { abd: 4, raise: 18, rot: -62, elbow: 88, pron: 30, wrist: 5, fist: 0.75, reach: 12 },
+      l: { abd: 22, raise: 10, rot: -66, elbow: 96, pron: 20, wrist: 10, fist: 0.9, reach: 16 },   // forearm held just off the stomach
+      r: { abd: 12, raise: 22, rot: -58, elbow: 86, pron: 30, wrist: 5, fist: 0.75, reach: 18 },
     },
     leg: { l: { flex: 20, knee: 40, ankle: 34, toes: 45, rot: -14, abd: -6 }, r: { rot: 10, abd: 3 } },
     flex: { chest: 1, biceps: 0.8, 'front-delts': 0.8, 'side-delts': 0.6, forearms: 0.6, abs: 0.5, obliques: 0.5, quads: 0.9, hamstrings: 0.7, calves: 1 },
@@ -57,8 +57,8 @@ export const POSES = [
     id: 'side-triceps', name: 'Side triceps', set: 'Classic', face: 75,
     body: { pelvis: { twist: 20 }, spine: { twist: 44, bend: -4 }, head: { twist: 22 } },
     arm: {
-      l: { abd: 4, raise: -6, rot: -10, elbow: 2, pron: 40, wrist: -10, fist: 0.5, reach: -6 },
-      r: { abd: 20, raise: -40, rot: -60, elbow: 95, pron: 10, wrist: 10, fist: 0.5, reach: -10 },
+      l: { abd: 10, raise: -6, rot: -10, elbow: 2, pron: 40, wrist: -10, fist: 0.5, reach: -6 },   // clear of the hip
+      r: { abd: 32, raise: -44, rot: -60, elbow: 86, pron: 10, wrist: 10, fist: 0.5, reach: -20 },  // hand behind the back, off the skin
     },
     leg: { l: { flex: 14, knee: 28, ankle: 32, toes: 40, rot: -12 }, r: { rot: 10, abd: 3 } },
     flex: { triceps: 1, 'side-delts': 0.7, 'rear-delts': 0.6, chest: 0.6, obliques: 0.6, abs: 0.5, quads: 0.9, hamstrings: 0.7, calves: 1 },

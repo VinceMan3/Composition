@@ -41,6 +41,9 @@ SEED = """() => {
   localStorage.setItem('composition.app.v1', JSON.stringify(data));
 }"""
 
+# Back day's corner sketch is not the same picture as the one framed on Stats.
+check('back day has its own sketch, not the Stats one', "Back: 'sketch-back-hand" not in open(os.path.join(REPO, 'content/poses.js')).read())
+
 # Every stylesheet closes what it opens. The preview joins them into one, and a
 # stray brace there silently drops the first rule of the next sheet.
 for sheet in ['content/colors.css'] + sorted('styles/' + f for f in os.listdir(os.path.join(REPO, 'styles')) if f.endswith('.css')):
@@ -1241,7 +1244,7 @@ with sync_playwright() as p:
         check('3D: picking a pose closes the list and turns the figure to the judges', page.locator('.map-poses').count() == 0 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
         page.click('.map-pose-btn'); page.wait_for_timeout(400)
         check('3D: the pose list marks the pose being held', page.locator('.map-pose[aria-current="true"]').inner_text() == 'Back double biceps')
-        page.mouse.click(st['x'] + 10, st['y'] + st['height'] - 10); page.wait_for_timeout(400)
+        page.mouse.click(st['x'] + 10, st['y'] + st['height'] - 10); page.wait_for_timeout(900)   # it shrinks back into the button first
         check('3D: tapping outside the list closes it', page.locator('.map-poses').count() == 0)
         page.click('.map-turn'); page.wait_for_timeout(1000)
         check('3D: Turn around spins it to the front', page.inner_text('.map-heading') == 'Front')
