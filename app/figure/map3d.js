@@ -74,7 +74,8 @@ function placeRoom(m, { ppm, floorX, floorY, w, h, view }) {
   if (!room) return;
   const z = 1 + (view.zoom - 1) * 0.45;       // the wall is further off, so it grows less
   const wide = Math.max(ROOM.wide * ppm, w * 1.06), tall = wide * ROOM.tall / ROOM.wide;
-  const x = w / 2 + (floorX - w / 2) * z - view.panX * ppm * 0.45 * z;
+  // with Reduce Motion on, the wall holds still from side to side while he turns
+  const x = w / 2 + (still() ? 0 : floorX - w / 2) * z - view.panX * ppm * 0.45 * z;
   const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift;
   // never past the picture's own edges
   const left = Math.min(0, Math.max(w - wide * z, x - ROOM.x * wide * z));
