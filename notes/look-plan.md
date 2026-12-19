@@ -37,12 +37,12 @@ Each is its own pull request, checked on the app and the preview, and can be und
 | --- | --- | --- | --- |
 | 1. Feet on the floor | Both feet meet the floor in all 15 poses | small | **done, Dec 19** |
 | 2. The room | Garage behind the notebook on every page, lights up and lights down; rounded cover, steel rings, real shadows | small | **done, Dec 19** |
-| 3. The notebook's materials | Paper, cover board, tabs, cards, buttons, switches and inputs all lit the same way. One type scale and one spacing scale, page by page at 390 px, with before and after pictures | medium, two rounds | next |
-| 4. Test: his new skin | A scratch page with the new skin in five hard poses: front double biceps, side chest, side triceps, Atlas, vacuum. Side by side with the stills. **Vince picks: new skin, or today's model in clay** | medium | explore mode |
-| 5. He goes live in clay | The winner from step 4 in the Map tab, standing in the garage, with his live shadow. Taps, zoom, cards, poses, Flex it and This week all working | large | |
-| 6. The cards | Muscle card pictures taken from the new figure, front and back, same light | small | |
-| 7. The sketches | The corner sketches on Today and Notebook redrawn from the new figure, still in ballpoint, because they are drawings in a notebook | small | |
-| 8. Small things | Stickers and badges as real enamel and cloth, the stamp, the coffee ring; the cover's first open; the home screen icon | medium | |
+| 3. The notebook's materials | Paper, cover board, tabs, cards, buttons, switches and inputs all lit the same way. One type scale and one spacing scale, page by page at 390 px, with before and after pictures | medium, two rounds | **done, Dec 19** |
+| 4. Test: his new skin | A scratch page with the new skin in five hard poses: front double biceps, side chest, side triceps, Atlas, vacuum. Side by side with the stills. **Vince picks: new skin, or today's model in clay** | medium | **done, Dec 19** |
+| 5. He goes live in clay | The winner from step 4 in the Map tab, standing in the garage, with his live shadow. Taps, zoom, cards, poses, Flex it and This week all working | large | **done, Dec 19** |
+| 6. The cards | Muscle card pictures taken from the new figure, front and back, same light | small | **done, Dec 19** |
+| 7. The sketches | The corner sketches on Today and Notebook redrawn from the new figure, still in ballpoint, because they are drawings in a notebook | small | **done, Dec 19** |
+| 8. Small things | Stickers and badges as real enamel and cloth, the stamp, the coffee ring; the cover's first open; the home screen icon | medium | **done, Dec 19** |
 
 Step 3 comes before the figure on purpose. Every page uses those pieces every day, and it is most of what still reads as "not professional yet". It can also run while you think about step 4.
 
@@ -61,8 +61,8 @@ Nothing about how it works changes, only how it looks:
 
 | Thing | Now | Goal |
 | --- | --- | --- |
-| The model | 20.8 MB | under 6 MB |
-| Garage pictures | 106 KB lights up, 67 KB lights down | under 250 KB for each look |
+| The model | 3.3 MB (was 20.8) | under 6 MB |
+| Garage pictures | 158 KB lights up, 154 KB lights down | under 250 KB for each look |
 | Spinning him | fine | 50 frames a second or better on your iPhone |
 | Opening the app | | no slower than today |
 
@@ -74,11 +74,11 @@ The room picture is saved on the phone with the rest of the art, so it works wit
 - Every page looked at in both looks at 390 px.
 - Reduced motion: the room stays still.
 
-## Questions for you
+## Vince's answers (Dec 19)
 
-1. **The round 4 stills:** are they the target? Step 4 copies whatever we settle there.
-2. **How much garage?** On a phone the notebook now leaves a strip on top and a thin edge all round. More room looks better; less room fits more words.
-3. **Hard offset shadows:** today's headings and buttons have a printed, comic offset behind them. Keep it on headings as part of the notebook's old print look and lose it on buttons? That is my suggestion.
+1. The stills: almost. Less grain, so he does not look like wood, and slightly smaller biceps. Done.
+2. How much garage: my call, for a phone. Opening the notebook now slides the room up so the bulbs hang above the cover.
+3. Hard offset shadows: kept on headings, gone from buttons and cards. They also stay on the front of the trading cards, as printing.
 
 ## Before the real launch
 
