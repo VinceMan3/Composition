@@ -122,75 +122,10 @@ export function loadFigure(view) {
         shapes(partId) {
           return [...taps.querySelectorAll(`.mm-muscle[data-part="${partId}"]`)];
         },
-        // A small copy of one part for a card's close-up: its red shape and sheen.
-        partCopy(partId) {
-          const svg = document.createElementNS(NS, 'svg');
-          svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-          svg.setAttribute('class', 'mm-cu-red');
-          for (const s of this.shapes(partId)) {
-            const c = s.cloneNode(false);
-            c.style.setProperty('--mm-fill', 'var(--map-red)');
-            svg.append(c);
-          }
-          const top = sheen.cloneNode(false);
-          top.setAttribute('class', 'mm-cu-sheen');
-          top.append(sheen.querySelector('defs').cloneNode(true));
-          const g = document.createElementNS(NS, 'g');
-          g.setAttribute('class', 'mm-gloss');
-          for (const s of sheen.querySelectorAll(`.mm-gloss path[data-part="${partId}"]`)) {
-            const c = s.cloneNode(false);
-            c.style.opacity = '1';
-            g.append(c);
-          }
-          top.append(g);
-          // The copied sheen gradient needs its own id so it never clashes.
-          const grad = top.querySelector('[id]');
-          if (grad) {
-            const id = `${grad.id}-cu`;
-            grad.id = id;
-            for (const p of g.children) p.style.fill = `url(#${id})`;
-          }
-          return [svg, top];
-        },
       };
       kept.set(view, fig);
       return fig;
     }).finally(() => loading.delete(view)));
   }
   return loading.get(view);
-}
-
-// A card's close-up: the same layers, cropped around one part.
-// crop is { x, y, w, h } in drawing units.
-export function closeUp(fig, partId, crop) {
-  const box = document.createElement('div');
-  box.className = 'mm-closeup';
-  const inner = document.createElement('div');
-  inner.className = 'mm-cu-in';
-  inner.dataset.view = fig.view;
-  const [red, sheen] = fig.partCopy(partId);
-  inner.append(layer('mm-light', fig.view, 'light'), red, layer('mm-shade', fig.view, 'shade'), layer('mm-ink', fig.view, 'ink'), sheen);
-  box.append(inner);
-  const place = c => {
-    inner.style.width = `${(W / c.w) * 100}%`;
-    inner.style.height = `${(H / c.h) * 100}%`;
-    inner.style.left = `${(-c.x / c.w) * 100}%`;
-    inner.style.top = `${(-c.y / c.h) * 100}%`;
-  };
-  if (crop) place(crop);
-  return { el: box, place };
-}
-
-// Work out a crop around a part for a window with this width-to-height shape.
-// fill is how much of the window the part takes up.
-export function cropFor(fig, partId, aspect, fill = 0.62) {
-  const b = fig.partBox(partId);
-  if (!b) return { x: 0, y: 0, w: W, h: H };
-  let h = Math.max(b.height / fill, b.width / fill / aspect, 130);
-  let w = h * aspect;
-  if (w > W) { w = W; h = w / aspect; }
-  if (h > H) { h = H; w = h * aspect; }
-  const x = Math.min(Math.max(b.x + b.width / 2 - w / 2, 0), W - w);
-  const y = Math.min(Math.max(b.y + b.height / 2 - h / 2, 0), H - h);
-  return { x, y, w, h };
 }
