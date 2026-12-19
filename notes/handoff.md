@@ -1,0 +1,59 @@
+# Composition: where things stand (Dec 18, 2026)
+
+Read this first in any new session about Composition, whether in Claude Code on Vince's computer or in a claude.ai chat. `CLAUDE.md` holds the working rules; `README.md` and `tools/README.md` explain how the code fits together; this doc is the status. The other notes live next to it: `notes/roadmap.md` (the plan to finish the app), `notes/muscle-map-plan.md`, `notes/feel-plan.md`, `notes/programs-plan.md` (dropped for now).
+
+Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
+
+## Start here (Dec 18)
+1. Vince's Dec 18 bugs are fixed in PR #22 (merged): side chest and side triceps arms held off the body (sketches redrawn; same fix pushed to `muscle-map-live-3d`), switches no longer flash black when the highlight lands (`app/feel.js` turns transitions off for one frame), and back day has its own three-quarter back double biceps sketch so Today no longer repeats Stats. Checks: 503 on the app, 500 on the preview. Phone preview updated.
+2. Vince's Dec 18 notes on the figure: it does not fully match the art style; he wants a comic look with the 3D feel of clay, dramatic lighting, touchable and reacting; uneven lighting today (white torso head on, dark detailed legs); it floats and should stand in Papa's garage gym; a bit of warm skin tint; in the garage look, dark natural red lines instead of the neon purple. And "the whole app still needs to feel much more professional".
+3. The plan to finish the app is `notes/roadmap.md`, with his five answers. **Next:** explore mode, a throwaway style sheet of 3 or 4 stills of the figure in the garage gym for him to pick from, then the build. Waiting on his reference images and what goes in the garage scene (asked whether Papa's '36 Ford should be in the background).
+4. Working rules added Dec 18 in `CLAUDE.md` under "Getting the most out of each round": explore and build modes, ask for reference images, checkpoints with stills, a fresh session per phase.
+
+## Dec 17 evening
+1. PRs #19 (header sketches), #20 (feel pass) and #21 (3D figure in the Map tab) are merged into `main` (Dec 18).
+2. Vince tried them Dec 17 evening: the feel is nice; keep the new moves silent (no new sounds, no buzz). Two bugs fixed: two bodies on the Map tab after turning, and the back double biceps sketch huge and stretched on Today (a stray brace in motion.css). Checks catch both, plus unbalanced braces in any stylesheet.
+3. Still to do from earlier: card art snapshots from the 3D model (the card close-ups still come from the flat drawing); jagged quad edges when flexed hard; a dark hollow at the neck on the atlas from the side.
+
+## Earlier rounds, in short
+- **3D figure fixes (Dec 16, PR #21):** the trunk is one soft-tissue surface (`tools/art/3d/trunk.py`) with sculpted abs; lats and chest hang from a `shoulder` bone so lats stay broad and equal; smoother shake. Vince's favorite pose is side triceps.
+- **Feel pass (PR #20):** see `notes/feel-plan.md`.
+- **Header pictures (PR #19):** Today shows a framed front double biceps, Notebook a framed side triceps; every muscle group has its own corner pose (`content/poses.js`), drawn by `tools/art/ballpoint.py` from renders of the posed 3D figure, not traced from Vince's reference PDFs (other artists' work).
+- **Meet countdown (PR #18):** date and optional name on Meet day, days left on the Stats button. The More page footer is gone.
+
+## Links
+- Repository: https://github.com/VinceMan3/Composition (default branch `main`)
+- Live app (GitHub Pages, serves `main` once Vince turns it on in Settings): https://vinceman3.github.io/Composition/
+- Phone preview (claude.ai only, update the same link each round): https://claude.ai/artifact/Acwn2fpfJW7BZpKdkmNTDV (slug `4de7097a-2679-4a0a-b72f-d87bf6929364`). It declares the `downloads` capability so the backup and spreadsheet buttons work there.
+- 3D figure test page (claude.ai): https://claude.ai/artifact/9PaRhauUXoC8JZeRTUNmXS (slug `43f01256-c4ea-41eb-a68d-f0679a6c89cd`). The model is split into two base64 text files there (`figure-0.txt`, `figure-1.txt`) because that host serves no .bin files.
+
+## Working in Claude Code on Vince's computer
+1. Clone once: `git clone https://github.com/VinceMan3/Composition.git`, then `cd Composition` and run `claude`. It reads `CLAUDE.md` on its own.
+2. Branch from `main`, open a pull request with `gh pr create`, merge it yourself with `gh pr merge --merge` (Vince's standing rule, Dec 18).
+3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 503 and 500 passes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
+4. **Phone preview from the laptop:** the claude.ai preview page can't be updated from Claude Code. Instead, serve the app on the Wi-Fi: `python3 -m http.server 8780 --bind 0.0.0.0` from the repo root, then open `http://<laptop's Wi-Fi address>:8780` on the iPhone (same Wi-Fi). Offline caching won't run there (it needs https), everything else does. For friends, use GitHub Pages.
+5. Reference images: Vince can drag pictures into the terminal or put them in a folder and name the path.
+6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and `art/paper.webp` to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). Sketches: `tools/art/hires.py`, `tools/art/sk.sh name pose yaw zoom pan panX seed`, then `tools/art/ballpoint.py`.
+
+## Working in a claude.ai chat (the cloud)
+1. Attach `VinceMan3/Composition` with push access; it clones to `/home/claude/composition`. Branch from `main`.
+2. PRs: `gh api repos/VinceMan3/Composition/pulls --input pr.json` (REST; GraphQL `gh pr` does not work there). Merge with `gh api -X PUT repos/VinceMan3/Composition/pulls/N/merge -f merge_method=merge`, as its own command.
+3. Checks as above; the cloud has no graphics card, so the 3D checks run in SwiftShader (`--use-angle=swiftshader --enable-unsafe-swiftshader --ignore-gpu-blocklist`) and take a few minutes. WebKit can't be downloaded there; iPhone-only bugs need Vince's phone.
+4. Phone preview: publish `tools/preview/composition-preview.html` as `index.html` plus any new or changed `art/` files (patch mode keeps the rest); publish `model/figure-0.txt`, `figure-1.txt` and `figure.json` only when the model changes.
+
+## What is built (all in `main`)
+- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v4`), home-screen icon. 97 lifts plus custom lifts.
+- Notebook: filed pages under a heading per month; a find box with more than five pages.
+- Map tab: the live 3D figure (`app/figure/`, model in `model/`) with spin, zoom, taps from any angle, 15 poses, Flex it per muscle group, This week shading; the flat graphite figure as fallback. Baseball card per muscle, part tabs, list.
+- Stats: Big Three, levels, Wilks and DOTS, charts, weigh-ins, Tape measure, Progress photos (on the phone only), calendar, records, score calculator, Meet day with countdown.
+- Today: plates per side, warm-ups for barbell lifts, a corner sketch per muscle group.
+- More: backup copy and paste, backup file and restore, Spreadsheet (CSV).
+- Stickers: 24, hard to earn.
+- When the model is rebuilt, copy figure.bin and figure.json into `model/` and change `CACHE` in sw.js.
+
+## Open with Vince
+- Before launch: confirm his friend is fine with public use of the back double biceps sketch and the "Art by" credit.
+- Reference images for the comic clay look; what goes in the garage scene.
+
+## Later
+See `notes/roadmap.md`. Older ideas: food log, lessons, programs (dropped for now); accounts and sync; rest-break games, trainer mode, news page.
