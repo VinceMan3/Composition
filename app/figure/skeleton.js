@@ -5,6 +5,7 @@
 // the standing figure as the starting point (no turn = standing). Angles are
 // about the figure's own axes when standing: x to its left, y up, z forward.
 import * as THREE from './three.module.js';
+import { soles } from './plant.js';
 
 const v1 = new THREE.Vector3(), m1 = new THREE.Matrix4(), m2 = new THREE.Matrix4();
 const qr = new THREE.Quaternion(), tv = new THREE.Vector3(), sv = new THREE.Vector3();
@@ -26,14 +27,12 @@ export function makeSkeleton(bones) {
   const index = name => names.indexOf(name);
 
   // the floor, and what can touch it: soles, toes, knees
-  const floorY = Math.min(...tail.map(t => t.y), ...head.map(h => h.y)) - 0.012;
+  const floorY = 0.007;
   const contacts = [];
   for (const s of ['l', 'r']) {
-    const foot = index(`foot.${s}`), toes = index(`toes.${s}`), shin = index(`shin.${s}`);
-    contacts.push({ bone: foot, at: 'head', lift: head[foot].y - floorY });   // the heel under the ankle
-    contacts.push({ bone: toes, at: 'tail', lift: tail[toes].y - floorY });   // the toe tips
-    contacts.push({ bone: toes, at: 'head', lift: head[toes].y - floorY });   // the ball of the foot
-    contacts.push({ bone: shin, at: 'head', lift: 0.055 });                   // the front of the knee
+    const at = { n, index };
+    for (const c of soles(at, s)) contacts.push({ bone: c.bone, p: c.p.clone().sub(head[c.bone]), lift: 0 });
+    contacts.push({ bone: index(`shin.${s}`), p: new THREE.Vector3(), lift: 0.055 });   // the front of the knee
   }
 
   function update({ ground = true } = {}) {
@@ -47,9 +46,7 @@ export function makeSkeleton(bones) {
       // keep the lowest thing that can touch the floor on the floor
       let low = Infinity;
       for (const c of contacts) {
-        v1.set(0, 0, 0);
-        if (c.at === 'tail') v1.copy(tail[c.bone]).sub(head[c.bone]);
-        v1.applyMatrix4(G[c.bone]);
+        v1.copy(c.p).applyMatrix4(G[c.bone]);
         low = Math.min(low, v1.y - c.lift);
       }
       const drop = low - floorY;

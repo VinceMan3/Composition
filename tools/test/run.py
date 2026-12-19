@@ -1242,6 +1242,34 @@ with sync_playwright() as p:
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
         page.click('.map-flex'); page.wait_for_timeout(300)
         check('3D: Flex it starts a move', page.evaluate("document.querySelector('.map-pose-btn') !== null"))
+        if '_local' not in page.url:    # the preview is one packed file, so its parts can't be asked one by one
+            feet = page.evaluate("""async () => {
+              const get = f => import(new URL('app/figure/' + f, document.baseURI).href);
+              const [{ makeSkeleton }, { makePoser }, { POSES, GROUPS, FLEX_MOVES }, { soles }, THREE] = await Promise.all(['skeleton.js', 'poser.js', 'poses.js', 'plant.js', 'three.module.js'].map(get));
+              const info = await (await fetch('model/figure.json')).json();
+              const rig = makeSkeleton(info.bones);
+              const poser = makePoser({ rig, flex: new Float32Array(48), posed() { rig.update(); } }, { groups: GROUPS, parts: info.parts });
+              const off = [];
+              const look = (name, spec) => {
+                poser.snap(spec);
+                for (const s of ['l', 'r']) {
+                  if (spec.leg?.[s]?.air) continue;
+                  let low = Infinity;
+                  for (const c of soles(rig, s)) {
+                    const o = c.bone * 8, m = rig.mats, r = new THREE.Vector3(m[o], m[o + 1], m[o + 2]), d = new THREE.Vector3(m[o + 4], m[o + 5], m[o + 6]);
+                    const p = c.p.clone(), t = r.clone().cross(p).addScaledVector(p, m[o + 3]);
+                    p.addScaledVector(r.clone().cross(t), 2).addScaledVector(d, 2 * m[o + 3]).addScaledVector(r, -2 * m[o + 7]).addScaledVector(r.clone().cross(d), 2);
+                    low = Math.min(low, p.y);
+                  }
+                  const mm = Math.round((low - rig.floorY) * 1000);
+                  if (Math.abs(mm) > 2) off.push(name + ' ' + s + ' ' + mm + ' mm');
+                }
+              };
+              for (const p of POSES) look(p.name, p);
+              for (const [name, p] of Object.entries(FLEX_MOVES)) look('Flex it: ' + name, p);
+              return off;
+            }""")
+            check('3D: both feet are on the floor in every pose and every Flex it move', feet == [], str(feet))
         page.click('.map-pose-btn'); page.wait_for_timeout(500)
         rows = page.locator('.map-pose').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))
