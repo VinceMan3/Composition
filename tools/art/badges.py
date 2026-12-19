@@ -1,6 +1,9 @@
-"""Draws the earned stickers as vintage badges and saves them as PNGs.
-Run: python3 art/badges.py"""
-import base64, math, os
+"""Draws the earned stickers, then makes each one out of something real (materials.py):
+enamel pins, stitched patches, pressed card and a steel sign. Also remakes two of
+the stickers the notebook comes with, from the flat drawings in drawings/stickers/.
+Run: python tools/art/badges.py   (ONLY=badge-a,badge-b writes just those)"""
+import base64, io, math, os, sys
+from concurrent.futures import ThreadPoolExecutor
 from playwright.sync_api import sync_playwright
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -18,7 +21,7 @@ EDGE, NAVY, MAROON, MUSTARD, GREEN, PURPLE, BLUE, PAPER, INK, RED = '#F7F0DA', '
 
 def defs(uid):
     return f"""<defs>
-    <pattern id="dots{uid}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.5" fill="#000" opacity=".16"/></pattern>
+    <pattern id="dots{uid}" width="9" height="9" patternUnits="userSpaceOnUse"></pattern>
     <path id="top{uid}" d="M 78 230 A 152 152 0 0 1 382 230"/>
     <path id="bot{uid}" d="M 62 230 A 168 168 0 0 0 398 230"/>
     <filter id="rough{uid}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="{uid}"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 -9 6.6"/><feComposite in="SourceGraphic" operator="in"/></filter>
@@ -26,7 +29,7 @@ def defs(uid):
 
 def big(text, y, size, fill, shadow, font='Bowlby One', spacing=0):
     a = f'font-family="{font}" font-size="{size}" text-anchor="middle" letter-spacing="{spacing}"'
-    return f'<text x="{230 + size * .05}" y="{y + size * .05}" {a} fill="{shadow}">{text}</text><text x="230" y="{y}" {a} fill="{fill}">{text}</text>'
+    return f'<text x="230" y="{y}" {a} fill="{fill}">{text}</text>'      # the light makes the shadow
 
 def arc(uid, which, text, size, fill, spacing=3):
     return f'<text font-family="Archivo Narrow" font-weight="700" font-size="{size}" letter-spacing="{spacing}" fill="{fill}" text-anchor="middle"><textPath href="#{which}{uid}" startOffset="50%">{text}</textPath></text>'
@@ -43,7 +46,7 @@ def scallop(r, n, bump):
     return ' '.join(pts)
 
 def wrap(uid, body):
-    return f'<svg id="b{uid}" xmlns="http://www.w3.org/2000/svg" width="460" height="460" viewBox="0 0 460 460">{defs(uid)}<g filter="url(#rough{uid})">{body}</g></svg>'
+    return f'<svg id="b{uid}" xmlns="http://www.w3.org/2000/svg" width="460" height="460" viewBox="0 0 460 460">{defs(uid)}{body}</svg>'
 
 def seal(uid, ring, core, top, word, bottom, accent=MUSTARD, size=96):
     return wrap(uid, f"""
@@ -115,7 +118,7 @@ def sign(uid, word, word2, small):
     <path d="{d}" fill="none" stroke="{INK}" stroke-width="7" stroke-linejoin="round" transform="translate(27.6 27.6) scale(.88)"/>
     {big(word, 222, 70, INK, PAPER)}
     {big(word2, 290, 70, INK, PAPER)}
-    <text x="230" y="336" font-family="Archivo Narrow" font-weight="700" font-size="28" letter-spacing="5" fill="{INK}" text-anchor="middle">{small}</text>
+    <text x="230" y="328" font-family="Archivo Narrow" font-weight="700" font-size="24" letter-spacing="3" fill="{INK}" text-anchor="middle">{small}</text>
     {star(230, 122, 20, INK)}""")
 
 def glove(uid, small, word, word2):
@@ -133,7 +136,7 @@ def glove(uid, small, word, word2):
     <circle cx="230" cy="230" r="208" fill="url(#dots{uid})"/>
     <circle cx="230" cy="230" r="192" fill="none" stroke="{MUSTARD}" stroke-width="4"/>
     {g}
-    {big(word, 338, 52, MUSTARD, INK)}
+    {big(word, 336, 45, MUSTARD, INK)}
     <text x="230" y="382" font-family="Archivo Narrow" font-weight="700" font-size="27" letter-spacing="5" fill="{PAPER}" text-anchor="middle">{small}</text>""")
 
 BADGES = {
@@ -150,7 +153,7 @@ BADGES = {
     'badge-road-10': sign(11, 'ROAD', 'WORK', '10 MILES'),
     'badge-club-1250': seal(12, NAVY, MAROON, 'SQUAT · BENCH · DEADLIFT', '1250', 'POUND CLUB', size=82),
     'badge-club-1500': seal(13, GREEN, NAVY, 'SQUAT · BENCH · DEADLIFT', '1500', 'POUND CLUB', size=82),
-    'badge-million': seal(14, MAROON, NAVY, 'LIFETIME TOTAL', '1,000,000', 'POUNDS MOVED', size=44),
+    'badge-million': seal(14, MAROON, NAVY, 'LIFETIME TOTAL', '1,000,000', 'POUNDS MOVED', size=39),
     'badge-bw-bench': shield(15, MAROON, 'BODYWEIGHT', '1.5X', 'BENCH'),
     'badge-bw-squat': shield(16, '#2F6EA5', 'BODYWEIGHT', '2X', 'SQUAT'),
     'badge-bw-dead': shield(17, GREEN, 'BODYWEIGHT', '2.5X', 'DEADLIFT'),
@@ -161,22 +164,49 @@ BADGES = {
 # ONLY=badge-a,badge-b writes just those pictures (the rest stay as they are)
 ONLY = set(filter(None, os.environ.get('ONLY', '').split(',')))
 
+# What each one is made of, by the shape it is drawn with.
+import numpy as np
+from PIL import Image
+from scipy import ndimage as nd
+sys.path.insert(0, HERE)
+import materials as M
+GOLD, SILVER = '#E2B04A', '#EFE9DA'
+BLUES = '#2F6EA5'
+def made_of(name, im):
+    rgba = np.asarray(im).astype(np.float32); a = rgba[..., 3] / 255
+    rgb = rgba[..., :3] * a[..., None] + M.hexes(EDGE)[0] * (1 - a[..., None])
+    if name.startswith(('badge-club', 'badge-elite', 'badge-million', 'badge-bench', 'badge-squat', 'badge-dead')):
+        out = M.enamel(rgb, a, M.hexes(MUSTARD, PAPER, EDGE), M.hexes(GOLD, SILVER, GOLD), M.hexes(MAROON, NAVY, GREEN, RED, BLUES, INK, '#1A1512'))
+    elif name.startswith(('badge-bw', 'badge-record')):
+        out = M.cloth(rgb, a, M.hexes(MUSTARD, PAPER, {'badge-bw-bench': MAROON, 'badge-bw-squat': BLUES, 'badge-bw-dead': GREEN}.get(name, NAVY), EDGE), 2)
+    elif name == 'badge-bag-5': out = M.cloth(rgb, a, M.hexes(MUSTARD, PAPER, RED, INK, PURPLE, EDGE), 2)
+    elif name == 'badge-road-10': out = M.sign(rgb, a, [M.hexes(INK, MUSTARD, EDGE)], [(im.width * .13, im.height / 2), (im.width * .87, im.height / 2)])
+    elif name == 'sticker-barbell': out = M.cloth(rgb, a, M.hexes('#7A2233', '#1D3B52', '#A9B4BC', '#2B2420', MUSTARD, EDGE), 1)
+    elif name == 'sticker-pose': out = M.cloth(rgb, a, M.hexes(MUSTARD, '#7A2233', '#2A1B1E', '#D9542F', '#F0C040', '#2F5D3A', EDGE), 2)
+    else: out = M.card(rgb, a, [M.hexes(MUSTARD, PAPER, MAROON, GREEN, BLUE, INK), [0, 1] if name in ('badge-first-page', 'badge-week-3') else [2, 5]])
+    return Image.fromarray(np.dstack([out, rgba[..., 3]]).astype(np.uint8), 'RGBA')
+
 html = f'<!doctype html><style>{CSS} body{{margin:0;background:transparent}} svg{{display:block}}</style>' + ''.join(BADGES.values())
+flat = {}
 with sync_playwright() as p:
-    b = p.chromium.launch(executable_path='/usr/bin/google-chrome', args=['--no-sandbox'])
-    page = b.new_page(viewport={'width': 480, 'height': 480}, device_scale_factor=1)
+    b = p.chromium.launch()
+    page = b.new_page(viewport={'width': 480, 'height': 480}, device_scale_factor=2)
     page.set_content(html); page.evaluate('document.fonts.ready'); page.wait_for_timeout(300)
     for i, name in enumerate(BADGES, 1):
-        page.locator(f'#b{i}').screenshot(path='/tmp/' + name + '.png', omit_background=True)
+        if ONLY and name not in ONLY: continue
+        im = Image.open(io.BytesIO(page.locator(f'#b{i}').screenshot(omit_background=True))).convert('RGBA')
+        x0, y0, x1, y1 = im.getbbox(); flat[name] = im.crop((x0, y0, x1 - (x1 - x0) % 2, y1 - (y1 - y0) % 2))
     b.close()
+for name in ('sticker-barbell', 'sticker-pose'):
+    if ONLY and name not in ONLY: continue
+    im = Image.open(os.path.join(HERE, 'drawings/stickers', name + '.png')).convert('RGBA'); flat[name] = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
 
-from PIL import Image
-names = list(BADGES)
-sheet = Image.new('RGB', (230 * 6, 230 * 4), '#A9CBE0')
-for i, n in enumerate(names):
-    im = Image.open('/tmp/' + n + '.png').convert('RGBA')
-    box = im.getbbox(); im = im.crop(box)
-    if not ONLY or n in ONLY: im.save(OUT + n + '.webp', quality=84, alpha_quality=90, method=6)
-    t = im.copy(); t.thumbnail((220, 220)); sheet.paste(t, (230 * (i % 6) + 5, 230 * (i // 6) + 5), t)
+def finish(name):
+    im = made_of(name, flat[name]); im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
+    im.save(OUT + name + '.webp', quality=84, alpha_quality=90, method=6); return name, im
+with ThreadPoolExecutor(6) as ex: done = list(ex.map(finish, flat))
+sheet = Image.new('RGB', (300 * 6, 300 * -(-len(done) // 6)), '#A9CBE0')
+for i, (n, im) in enumerate(done):
+    t = im.copy(); t.thumbnail((290, 290)); sheet.paste(t, (300 * (i % 6) + 5, 300 * (i // 6) + 5), t)
     print(n, im.size, os.path.getsize(OUT + n + '.webp') // 1024, 'KB')
 sheet.save(os.path.join(REPO, 'tools/test/badges.png'))

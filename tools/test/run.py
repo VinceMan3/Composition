@@ -581,6 +581,20 @@ with sync_playwright() as p:
     check('round timer: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
+    # ---------- the first open ----------
+    ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); page = ctx.new_page()
+    page.goto(BASE); page.wait_for_selector('.page')
+    check('the first time, the garage light flickers on', page.evaluate("document.body.classList.contains('is-first-open')") and page.evaluate("getComputedStyle(document.body, '::after').pointerEvents") == 'none')
+    page.wait_for_timeout(1900)
+    check('and then stays on', not page.evaluate("document.body.classList.contains('is-first-open')"))
+    page.reload(); page.wait_for_selector('.page')
+    check('it happens once only', not page.evaluate("document.body.classList.contains('is-first-open')"))
+    ctx.close()
+    ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}, reduced_motion='reduce'); page = ctx.new_page()
+    page.goto(BASE); page.wait_for_selector('.page')
+    check('with reduced motion the light is already on', page.evaluate("getComputedStyle(document.body, '::after').display") == 'none')
+    ctx.close()
+
     # ---------- round 5: quick turns, notes, this week, poses ----------
     ctx, page, errors = open_app(browser)
     page.evaluate(SEED); page.reload(); page.wait_for_selector('.page')
@@ -1325,11 +1339,12 @@ with sync_playwright() as p:
         rows = page.locator('.map-pose').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))
         page.click('.map-pose:has-text("Back double biceps")'); page.wait_for_timeout(1600)
-        check('3D: picking a pose closes the list and turns the figure to the judges', page.locator('.map-poses').count() == 0 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
-        page.click('.map-pose-btn'); page.wait_for_timeout(400)
-        check('3D: the pose list marks the pose being held', page.locator('.map-pose[aria-current="true"]').inner_text() == 'Back double biceps')
-        page.mouse.click(st['x'] + 10, st['y'] + st['height'] - 10); page.wait_for_timeout(900)   # it shrinks back into the button first
-        check('3D: tapping outside the list closes it', page.locator('.map-poses').count() == 0)
+        check('3D: picking a pose turns the figure to the judges, and the strip stays for the next one', page.locator('.map-poses').count() == 1 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
+        check('3D: the strip marks the pose being held', page.locator('.map-pose[aria-pressed="true"]').all_inner_texts() == ['Back double biceps'])
+        low = page.evaluate("(() => { const s = document.querySelector('.map-poses').getBoundingClientRect(), t = document.querySelector('.map-stage').getBoundingClientRect(); return [s.height, s.top - t.top, t.height]; })()")
+        check('3D: the strip sits under him, out of the way', low[0] < 130 and low[1] > low[2] * .75, str(low))
+        page.click('.map-poses-close'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
+        check('3D: the strip puts away', page.get_attribute('.map-pose-btn', 'aria-expanded') == 'false')
         page.click('.map-turn'); page.wait_for_timeout(1000)
         check('3D: Turn around spins it to the front', page.inner_text('.map-heading') == 'Front')
         cx, cy = st['x'] + st['width'] / 2, st['y'] + st['height'] * 0.6
@@ -1353,7 +1368,7 @@ with sync_playwright() as p:
         page.mouse.move(s['x'] + 200, s['y'] + 400); page.mouse.down(); page.mouse.move(s['x'] + 130, s['y'] + 400, steps=6); page.mouse.up(); page.wait_for_timeout(200)
         check('3D, reduced motion: the garage stays still while he turns', abs(page.evaluate(left) - before) < 0.5)
         page.click('.map-pose-btn'); page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(150)
-        check('3D, reduced motion: a pose is struck at once', page.evaluate("document.querySelector('.map-pose') === null"))
+        check('3D, reduced motion: a pose is struck at once', page.locator('.map-pose[aria-pressed="true"]').inner_text() == 'Side chest' and page.evaluate("getComputedStyle(document.querySelector('.map-poses')).animationName") == 'none')
     except Exception as e:
         check('3D, reduced motion: a pose is struck at once', False, str(e)[:120])
     check('3D, reduced motion: no console errors', not errors, '; '.join(errors[:4]))

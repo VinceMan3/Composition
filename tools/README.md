@@ -12,7 +12,8 @@ app itself still needs no build step.
 | `build-preview.py` | Packs the app into one page for a Claude preview, in `tools/preview/` |
 | `serve.sh` | Starts the two local servers the checks use |
 | `art/ink.py` | Lifts pen ink off a photo of ruled paper (used for the hand sketches) |
-| `art/badges.py` | Draws the earned stickers |
+| `art/badges.py` | Draws the earned stickers and makes them enamel, cloth, card or steel (`art/materials.py`) |
+| `art/coffee.py` | The ring a coffee mug left on the Notebook page |
 | `art/textures.py` | Makes the paper and cover textures |
 | `art/icon.py` | Draws the home-screen icon |
 | `art/musclemap.py` | Draws the muscle map, front and back, in graphite, with every muscle split into its parts (needs `shapely`) |

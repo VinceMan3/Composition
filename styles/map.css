@@ -507,38 +507,45 @@
 .map-flex { flex: none; min-height: 38px; padding: 0 12px; font-size: 13px; }
 .map-buttons .map-pose-btn { padding: 0 12px; }
 
-/* the pose list: a card that grows out of the Pose button */
-.map-poses-scrim { position: absolute; inset: 0; z-index: 30; display: flex; justify-content: flex-end; align-items: flex-start; padding: 6px 10px; background: rgba(20, 24, 30, .18); }
+/* the poses: a strip of card under his feet, with a row of them to slide along */
 .map-poses {
-  width: min(280px, 100%);
-  max-height: calc(100% - 12px);
-  overflow-y: auto;
-  padding: 10px 12px 12px;
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  z-index: 4;
+  padding: 6px 0 10px;
   border: 1px solid var(--edge);
   border-radius: 8px;
-  background: var(--card);
+  background: url(../art/paper.webp) 0 0 / 300px 300px, var(--card);
+  background-blend-mode: multiply;
   box-shadow: var(--pop);
-  transform-origin: 85% 0;
+  animation: poses-up .24s cubic-bezier(.2, .8, .3, 1);
 }
-.map-pose-set { margin-top: 10px; }
+@keyframes poses-up { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .map-poses { animation: none; } }
+.map-poses-head { display: flex; align-items: center; justify-content: space-between; padding-left: 14px; }
+.map-poses-close { width: 44px; height: 36px; border: 0; background: none; color: var(--ink); font-size: 24px; line-height: 1; }
+.map-pose-row { position: relative; display: flex; align-items: center; gap: 8px; padding: 2px 14px 5px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.map-pose-row::-webkit-scrollbar { display: none; }
+.map-pose-set { flex: none; margin: 0 2px 0 8px; color: var(--maroon-ink); }
 .map-pose {
-  display: block;
-  width: 100%;
+  flex: none;
   min-height: 44px;
-  padding: 0 8px;
-  border: 0;
-  border-bottom: 1.5px solid var(--rule);
-  background: none;
+  padding: 0 14px;
+  border: 1.5px solid var(--edge-key);
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card);
   color: var(--ink);
   font: inherit;
-  font-size: 16px;
+  font-size: 14px;
   font-weight: 700;
-  text-align: left;
+  white-space: nowrap;
+  box-shadow: var(--key);
 }
-.map-pose[aria-current="true"] { color: var(--maroon-ink); }
-.map-pose[aria-current="true"]::before { content: "✓ "; }
-.map-pose:active { background: rgba(233, 180, 44, .25); }
-:root[data-look="garage"] .map-pose:active { background: rgba(168, 41, 63, .22); }
+.map-pose[aria-pressed="true"] { background: var(--maroon); color: var(--on-color); border-color: transparent; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .3); }
+.map-stage.is-posing .map-hint, .map-stage.is-posing .map-legend { visibility: hidden; }
+.map-pose-btn[aria-expanded="true"] { box-shadow: var(--key-down); }
 
 /* ---------- the garage he stands in ----------
    The page itself gives way to a window into the room. The header is written
@@ -595,12 +602,11 @@
 .page-map.is-room .map-legend-title { display: none; }
 /* the bulb lights the room itself, so the paper's shading stays off it, all but the shadow under the rings */
 .stack:has(.page-map.is-room)::after { background: linear-gradient(180deg, rgba(0, 0, 0, .5), transparent 22px); }
-.page-map.is-room .map-poses-scrim { top: 118px; z-index: 3; }
 /* small phones: two rows of controls, and a card that leaves him room */
 @media (max-width: 380px) {
   .map-kicker { display: none; }
   .map-modes-row { flex-basis: auto; margin-top: 0; }
-  .map-buttons { order: 3; flex-basis: 100%; }
+  .map-buttons { order: 3; flex-basis: 100%; margin-top: 6px; }
   .map-mode { padding: 0 10px; }
 }
 @media (max-height: 700px) {
