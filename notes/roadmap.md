@@ -59,4 +59,4 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 4. Color: a bit of warm skin tint; try dark natural red lines in the dim garage look.
 5. Launch: web app first for friends to beta test; App Store later.
 
-Still open: reference images for the comic clay look, and what belongs in the garage scene. Next step is a style sheet of a few stills, explored fast and thrown away, before anything goes into the app.
+Settled later on Dec 18: the look is the "Bulb light" still, with the same room lights-down for the dim garage look. Details are in `notes/handoff.md`.
