@@ -136,10 +136,11 @@ to make that level harder to reach.
 
 Open `content/poses.js`. Each line pairs a body part with a drawing in `art/`:
 
-    Chest: 'sketch-front.webp',     // to draw: most muscular
+    Chest: 'sketch-side-chest.webp',
 
-A page shows the pose for the body part it works most. When a new drawing
-arrives, put it in `art/` and change the file name on its line.
+A page shows the pose for the body part it works most. Any drawing can go on
+any line. A new drawing goes in `art/` (and in the `ART` list in `sw.js`),
+then its file name on its line.
 
 ## Change how fast pages turn
 

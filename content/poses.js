@@ -3,18 +3,19 @@
   Safe to edit. Which pen sketch sits in the corner of a page, by the muscle
   group the page works most. Each body part names a drawing in the art folder.
 
-  The poses still to be drawn are noted beside each line. When a new drawing
-  arrives, put it in art/ and change the file name here.
+  The back double biceps was drawn by hand; the rest are drawn in the same
+  ballpoint style from the 3D figure (tools/art/ballpoint.py). Any of them
+  can go on any line. A new drawing goes in art/ (and in sw.js), then here.
 */
 export const POSES = {
-  Chest: 'sketch-front.webp',     // to draw: most muscular
-  Back: 'sketch-back-hand.webp',  // back double biceps, drawn by hand in ballpoint
-  Shoulders: 'sketch-front.webp', // to draw: front lat spread
-  Arms: 'sketch-arm.webp',        // flexed arm
-  Legs: 'sketch-front.webp',      // to draw: quad stomp
-  Core: 'sketch-front.webp',      // to draw: abdominal and thigh
-  Power: 'sketch-back-hand.webp', // to draw: side chest
+  Chest: 'sketch-side-chest.webp',
+  Back: 'sketch-back-hand.webp',          // back double biceps, drawn by hand
+  Shoulders: 'sketch-front-lat-spread.webp',
+  Arms: 'sketch-side-triceps.webp',
+  Legs: 'sketch-abs-and-thighs.webp',
+  Core: 'sketch-vacuum.webp',
+  Power: 'sketch-front-double-biceps.webp',
 };
 
 // The sketch for a page with no lifts on it yet.
-export const DEFAULT_POSE = 'sketch-front.webp';
+export const DEFAULT_POSE = 'sketch-front-double-biceps.webp';
