@@ -367,6 +367,11 @@ with sync_playwright() as p:
     # ---------- stickers on the cover ----------
     ctx, page, errors = open_app(browser)
     check('four stickers come with the notebook', page.locator('.sticker-layer .sticker').count() == 4)
+    # They are set out again in the same frame the art or the lettering arrives, so wait for both, and then that frame.
+    frames = "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))))"
+    page.evaluate(frames)
+    page.wait_for_function("document.fonts.status === 'loaded' && [...document.fonts].some(f => f.status === 'loaded') && [...document.querySelectorAll('.sticker-layer img')].every(i => i.complete && i.naturalWidth)")
+    page.evaluate(frames)
     boxes = page.evaluate("[...document.querySelectorAll('.sticker-layer .sticker')].map(s => { const r = s.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })")
     spread = max(b[1] for b in boxes) - min(b[1] for b in boxes)
     check('stickers are scattered, not in a row', spread > 120 and min(b[2] for b in boxes) >= 100, str([[round(v) for v in b] for b in boxes]))
@@ -378,6 +383,15 @@ with sync_playwright() as p:
     btn = page.locator('.cover-card .btn').bounding_box()
     covered = page.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('.cover-card .btn')", [btn['x'] + btn['width'] / 2, btn['y'] + btn['height'] / 2])
     check('no sticker covers the open button', covered)
+    spots = "[...document.querySelectorAll('.sticker-layer .sticker')].map(s => [s.offsetLeft, s.offsetTop, s.offsetWidth])"
+    first = page.evaluate(spots); off = []
+    # with the art already loaded, as it is on a phone, nothing sets them out a second time by luck
+    page.evaluate("window.keepArt = [...document.querySelectorAll('.sticker-layer img')].map(i => { const k = new Image(); k.src = i.src; return k; }); Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => true, configurable: true })")
+    for name in ['today', 'map', 'more']:
+        tab(page, name); tab(page, 'cover'); again = page.evaluate(spots)
+        if any(abs(a - b) >= 2 for p, q in zip(first, again) for a, b in zip(p, q)): off.append((name, again))
+    page.evaluate("delete HTMLImageElement.prototype.complete")
+    check('stickers nobody has moved are in the same spots each time the cover opens', not off, f'{first} {off}')
     g = page.locator('.sticker[aria-label="Hanging Gloves sticker"]'); b0 = g.bounding_box()
     page.mouse.move(b0['x'] + b0['width'] / 2, b0['y'] + b0['height'] / 2); page.mouse.down()
     page.mouse.move(b0['x'] + b0['width'] / 2 + 120, b0['y'] + b0['height'] / 2 + 90, steps=8); page.mouse.up()
