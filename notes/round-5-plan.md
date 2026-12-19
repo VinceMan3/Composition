@@ -90,6 +90,11 @@ The rule: each tab opens on the one thing you came for, with no scrolling. Every
 
 (to fill in)
 
-## One loose end in the checks
+## Two unsteady checks
 
-On Dec 19 "backup: it can be saved as a dated file" failed once on both builds in a full run, then passed on its own three times and in the next full run. Nothing in the app had changed. Likely causes: the two builds write the same `check-backup.json` at the same time, or the "saved" message (up for 2.4 seconds) was gone before a busy laptop read it. Make that check steady in step 1.
+On Dec 19, with only notes changed, two full runs each had one failure, and not the same one:
+
+- "backup: it can be saved as a dated file", on both builds, in the first run. It passed in the second.
+- "stickers: no console errors", on the app, in the second run: the request for `art/garage-up.webp` failed.
+
+Each section passes three times out of three on its own, so they seem to depend on how busy the laptop is. The causes are not proven. Likely ones: the "saved" message (up for 2.4 seconds) was gone before the check read it, and a page reload cut off a picture that was still loading. Find the causes and make both steady in step 1, without loosening what they check. A clean run is 551 on the app and 546 on the preview.
