@@ -77,14 +77,14 @@
   width: 40px;
   height: 40px;
   padding: 0;
-  border: 2px solid var(--navy);
+  border: 1.5px solid var(--edge-key);
   border-radius: 50%;
   background: var(--card);
   color: var(--ink);
   font-family: var(--f-head);
   font-size: 22px;
   line-height: 1;
-  box-shadow: 2px 2px 0 var(--navy);
+  box-shadow: var(--key);
 }
 
 .map-hint {
@@ -158,16 +158,16 @@
   flex: none;
   min-height: 34px;
   padding: 0 12px;
-  border: 2px solid var(--navy);
+  border: 1.5px solid var(--edge-key);
   border-radius: 999px;
-  background: var(--card);
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card);
   color: var(--ink);
   font-family: var(--f-ui);
   font-size: 13px;
   font-weight: 800;
-  box-shadow: 1px 2px 0 var(--navy);
+  box-shadow: var(--key);
 }
-.map-tab[aria-pressed="true"] { background: var(--map-red); color: var(--on-color); border-color: var(--navy); }
+.map-tab[aria-pressed="true"] { background: var(--map-red); color: var(--on-color); border-color: transparent; box-shadow: inset 0 2px 3px rgba(0, 0, 0, .3); }
 
 /* ---------- the card: an old baseball card ---------- */
 .tc { position: relative; width: min(100%, 390px); perspective: 1100px; }
@@ -270,15 +270,15 @@
 .tc-flip {
   min-height: 32px;
   padding: 0 10px;
-  border: 2px solid var(--navy);
+  border: 1.5px solid var(--edge-key);
   border-radius: 999px;
-  background: var(--tc-stock);
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--tc-stock);
   color: var(--ink);
   font-family: var(--f-ui);
   font-size: 12px;
   font-weight: 800;
   letter-spacing: .04em;
-  box-shadow: 2px 2px 0 var(--navy);
+  box-shadow: var(--key);
 }
 .tc-flip.on-front { position: absolute; left: 16px; top: 16px; }
 
@@ -416,25 +416,27 @@
 .map-modes-row { flex-basis: 100%; margin-top: 6px; }
 .map-modes {
   display: inline-flex;
-  gap: 0;
-  border: 2px solid var(--navy);
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--edge);
   border-radius: 999px;
-  overflow: hidden;
+  background: color-mix(in srgb, var(--card) 88%, rgb(var(--shade)));
+  box-shadow: var(--sunk);
   width: max-content;
 }
 .map-mode {
   min-height: 34px;
   padding: 0 14px;
   border: 0;
-  background: var(--card);
+  border-radius: 999px;
+  background: none;
   color: var(--ink);
   font-family: var(--f-type);
   font-size: 13px;
   font-weight: 700;
   letter-spacing: .02em;
 }
-.map-mode + .map-mode { border-left: 2px solid var(--navy); }
-.map-mode[aria-pressed="true"] { background: var(--navy); color: var(--on-color); }
+.map-mode[aria-pressed="true"] { background: var(--maroon); color: var(--on-color); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), inset 0 -2px 0 rgba(0, 0, 0, .22), 0 1px 2px rgba(0, 0, 0, .4); }
 
 .map-legend {
   position: absolute;
@@ -509,10 +511,10 @@
   max-height: calc(100% - 12px);
   overflow-y: auto;
   padding: 10px 12px 12px;
-  border: 2.5px solid var(--ink);
+  border: 1px solid var(--edge);
   border-radius: 8px;
   background: var(--card);
-  box-shadow: 4px 4px 0 var(--navy), 6px 10px 18px rgba(18, 32, 46, .3);
+  box-shadow: var(--pop);
   transform-origin: 85% 0;
 }
 .map-pose-set { margin-top: 10px; }
