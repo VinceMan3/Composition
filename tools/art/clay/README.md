@@ -28,6 +28,12 @@ the camera (`map` behind the figure on the Map tab, `room` behind the notebook
 on a phone, `hall` on a wide screen), the size and how long to polish it.
 The wall pictures (`art.py`, `first.py`) must be made first with `fig1.sh`.
 
+Where things stand on the floor is one list, `SPOT`, in `scene.py`. After moving
+anything, put `CHECK=1` in front of `python scene.py bulb x x .5 24 map` (and
+again with `room`): it names any two things that touch, and how close the rest
+are. `CHECK=top` also draws the room from above, with a block where he stands.
+The soft map pictures are the sharp ones at a quarter size, blurred by 3.8.
+
 The `map` camera stands 6.6 m back at 0.95 m high, like the app's. Its picture
 shows 3.40 m top to bottom and the floor line under his feet is 3.05 m down.
 `app/figure/map3d.js` (ROOM) holds the same numbers.
