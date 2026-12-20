@@ -13,6 +13,7 @@
   /* The paper */
   --paper: #F6EDCD;         /* cream page */
   --paper-warm: #F1E3B8;    /* yellowing toward the edges */
+  --page-low: #E8DAAD;      /* the soft end of a long page */
   --paper-edge: #E3CD96;    /* the most aged corners */
   --card: #FAF4DE;          /* lighter cards and input boxes */
   --print: #FDFAF0;         /* the white border of a printed picture */
@@ -127,6 +128,7 @@
   /* Gunmetal paper */
   --paper: #33363B;
   --paper-warm: #2C2F34;
+  --page-low: #2A2D31;
   --paper-edge: #222428;
   --card: #3E4147;
   --print: #D8D2C8;

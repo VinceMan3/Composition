@@ -92,23 +92,31 @@
 .sheet-down .sheet-face::after { animation: face-light var(--flip) ease-out both; }
 
 /* ---------- the pile: the other tabs, drawn and waiting under the open page ---------- */
+/* Out of sight altogether: pages that are only see-through still have to be drawn, every frame,
+   and made everything that moves three times as heavy. The one you are about to turn to is
+   painted as your finger lands on its tab (near, in app/router.js). */
 .page.is-parked { z-index: 0; }
+.stack > .page.is-parked { visibility: hidden; }
+.stack > .page.is-parked.is-near { visibility: visible; opacity: .002; }
+/* Every page keeps a layer of its own, so a turn changes nothing that has to be painted again. */
+.stack > .page { will-change: transform, opacity; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
 
 /* ---------- the quick turn between inner pages (app/router.js) ---------- */
-@keyframes turn-up { to { transform: rotateX(97deg); } }
+/* It stops just short of edge-on and is gone by then: past that, a phone counts the page as
+   out of sight and forgets its painting, and it comes back as blank paper. */
+@keyframes turn-up { 78% { opacity: 1; } to { transform: rotateX(86deg); opacity: 0; } }
 @keyframes turn-down {
-  from { transform: rotateX(97deg); }
+  from { transform: rotateX(86deg); opacity: 0; }
+  22% { opacity: 1; }
   to { transform: rotateX(0deg); }
 }
 .page.turn-up, .page.turn-down {
   z-index: 3;
-  transform-origin: 50% 0;
-  will-change: transform;
   pointer-events: none;
-  -webkit-backface-visibility: hidden;
-  backface-visibility: hidden;
-  box-shadow: 0 26px 34px rgba(20, 30, 40, .32);
 }
+.stack > .page { transform-origin: 50% 0; }
+/* ready to go, waiting for the page under it to be painted */
+.page.is-held, .shade.is-held { animation-play-state: paused !important; }
 .page.turn-up { animation: turn-up var(--flip-quick) cubic-bezier(.45, 0, .75, .5) forwards; }
 .page.turn-down { animation: turn-down var(--flip-quick) cubic-bezier(.25, .55, .35, 1) both; }
 
@@ -175,8 +183,9 @@
 .sticker.is-wiggling { animation: sticker-wiggle .3s ease-in-out; }
 .sticker.is-slapped { animation: sticker-slap .28s cubic-bezier(.3, 0, .6, 1) both; }
 
-@keyframes fade-in { from { opacity: 0; } }
-.page.is-fading-in { animation: fade-in .14s linear; }
+/* With Reduce Motion on, the old page fades away over the new one. */
+@keyframes fade-out { to { opacity: 0; } }
+.page.is-fading-out { z-index: 3; pointer-events: none; animation: fade-out .16s linear forwards; }
 
 /* People who ask their device for less motion get a quick fade instead of
    the flip (app/router.js skips it), and the small moves stay still. */
