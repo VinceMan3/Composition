@@ -5,12 +5,12 @@ Read this first in any new session about Composition, whether in Claude Code on 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
 ## Start here (Dec 19, evening)
-Round 5 (`notes/round-5-plan.md`) is built and in `main` (PRs 36 to 42). Vince tried it on his iPhone: the blank flash is gone and the page stays put after adding a lift. **Next is round 6:** read `notes/round-6-plan.md`. It is a draft; ask Vince its questions first, then plan, then stills. Nothing is built.
+Round 5 (`notes/round-5-plan.md`) is built and in `main` (PRs 36 to 42). Vince tried it on his iPhone: the blank flash is gone and the page stays put after adding a lift. **Round 6 is under way:** `notes/round-6-plan.md` has Vince's answers and the steps. Step 1, the muscle card, is done. **Next is step 2:** a rough version of the notebook coming down for him to try, with switches, plus two grey layouts of the fuller gym. Then stop for his picks.
 
 - **The notebook** is a thick pad (`styles/notebook.css`) put together from pictures made in Blender by `tools/art/notebook/` (`make.py` renders all of them). Everything is measured in `--u`: the pad is 362 of them wide on any screen. Pages are cut to its shape with `--cut-shape`; the tabs are a card of their own.
 - **Dividers** in Notebook, Stats and More: `app/dividers.js` and `styles/tabs.css`. The old `#library` and `#stickers` addresses still open the right one.
 - **Today** keeps one lift open and folds the rest; `log.nextUp()` picks what it suggests.
-- **The muscle card** leans with a finger (`leaning()` in `app/musclecard.js`); look in `styles/map.css`.
+- **The muscle card** goes the way the finger goes, at once, and springs only when let go (`leaning()` in `app/musclecard.js`). In `styles/map.css` the lean may only be used in `transform`, so nothing is drawn again as it moves; a check enforces it.
 - **Stickers:** 16 to earn plus four that come with the notebook, in `app/awards.js`. The four are real things made by `tools/art/stickers3d.py`. A notebook with stickers from the old list starts fresh once (`stickersSince` in `app/store.js`).
 - **Choices made for him and the weak spots** are at the end of the round 5 plan.
 
@@ -85,7 +85,7 @@ Round 5 (`notes/round-5-plan.md`) is built and in `main` (PRs 36 to 42). Vince t
 - When the model is rebuilt, copy figure.bin and figure.json into `model/` and change `CACHE` in sw.js.
 
 ## Open with Vince
-- The questions in `notes/round-6-plan.md`.
+- A photo of his Papa's gym, if he has one, before step 3 of `notes/round-6-plan.md`.
 - Before launch: rights check on YORK on the plates, the boxing picture, the flag and the Levrone tribute. All of them now show in the app behind the notebook.
 
 ## Later

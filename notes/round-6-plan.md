@@ -1,6 +1,6 @@
 # Round 6: the notebook comes down
 
-Plan written Dec 19, 2026, from Vince's answers. **Waiting for his OK; nothing is built.**
+Plan written Dec 19, 2026, from Vince's answers. Vince said to start with the card (Dec 19). Step 1 is done; step 2 is next.
 
 ## The idea
 Tapping Map pulls the notebook down and shows the whole garage, with him standing in it. One real place: the notebook in front, the garage and him behind it.
@@ -18,7 +18,9 @@ Tapping Map pulls the notebook down and shows the whole garage, with him standin
 
 The list stays on paper: the notebook rises to show it, and tapping a muscle brings the notebook down with his card up. (Offered to Vince; he did not object.)
 
-## Step 1: the muscle card follows the finger
+## Step 1: the muscle card follows the finger (done)
+Measured before: it leaned the wrong way the whole time a finger dragged slowly from its left side, and sat still for about 80 ms first. Now it moves on the first frame, and the right way.
+
 Small, so it goes first on its own. In `leaning()` (`app/musclecard.js`):
 - Lean by how far the finger has moved from where it landed, not by where it is.
 - Follow at once while held, with no spring. The spring is only for letting go.
