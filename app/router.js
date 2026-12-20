@@ -14,7 +14,8 @@ import { makeSheet } from './flip.js';
 // A bigger number is further in, so going to it flips forward.
 export const ROUTES = {
   cover: { tab: 'cover', at: 0 },
-  map: { tab: 'map', at: 5 },
+  map: { tab: 'map', at: 5 },              // the garage itself, when he can be drawn (see lowered below)
+  list: { tab: 'map', at: 6 },
   today: { tab: 'today', at: 10 },
   add: { tab: 'today', at: 11 },
   filed: { tab: 'today', at: 12 },
@@ -38,10 +39,14 @@ const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // stamp(name) is a short text that changes whenever the page would read
 // differently; a page made with an older stamp is out of date.
-export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
+//
+// garage is where the Map goes. It is not a page then: the notebook comes down and
+// stays open to the page it was on. With no garage the Map is a page like the others.
+export function startRouter({ stack, garage, render, resolve, onShow, onFlip, stamp }) {
   let current = null;
   let currentEl = null;
   let finishFlip = null;
+  let under = null;          // the page the notebook is open to, while it is down
   const pile = new Map();    // name -> its page, for the kept ones
   const places = new Map();  // how far down a page was when you went deeper from it
 
@@ -86,6 +91,7 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
     if (KEPT.has(name)) pile.set(name, el);
     return el;
   }
+  const homeOf = name => (name === 'map' && garage ? garage : stack);
 
   const placeKey = el => `${el.dataset.page} ${el.subject || ''}`;
 
@@ -95,7 +101,7 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
     if (!el) {
       el = make(name);
       write(el);
-      stack.append(el);
+      homeOf(name).append(el);
       if (el.onAttached) el.onAttached();
       const place = places.get(placeKey(el));
       if (place) el.scrollTop = place;
@@ -134,14 +140,14 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
   }
   function tidyPile() {
     if (finishFlip || touching) return tidySoon();
-    const name = [...TABS, ...pile.keys()].find(n => n !== current && (!pile.has(n) || pile.get(n).stamp !== stamp(n)));
+    const name = [...TABS, ...pile.keys()].find(n => n !== current && n !== (current === 'map' && garage && under) && (!pile.has(n) || pile.get(n).stamp !== stamp(n)));
     if (!name) return;
     const el = pile.get(name) || make(name);
     write(el);
     if (!el.isConnected) {
       el.inert = true;
       el.classList.add('is-parked');
-      stack.append(el);
+      homeOf(name).append(el);
       if (el.onAttached) el.onAttached();
     }
     tidySoon(120);
@@ -153,6 +159,8 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
     const name = nameFromAddress();
     if (name === current) { if (currentEl.onShow) currentEl.onShow(); return; }
     if (finishFlip) finishFlip(); // a flip still in the air lands at once
+    if (garage && name === 'map') return lowered();
+    if (garage && current === 'map') return raised(name);
 
     const prev = currentEl;
     const forward = current ? ROUTES[name].at > ROUTES[current].at : true;
@@ -213,6 +221,45 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
     finishFlip = finish;
   }
 
+  // The Map in the garage: the notebook goes down as it is, and the page it is
+  // open to waits (is-under), out of reach.
+  function lowered() {
+    if (!current) { currentEl = ready('cover'); current = 'cover'; onShow('cover', 'cover'); }
+    if (currentEl.contains(document.activeElement)) document.activeElement.blur();
+    under = current;
+    current = 'map';
+    currentEl.classList.add('is-under');
+    currentEl.inert = true;
+    ready('map');
+    onShow('map', 'map');
+    tidySoon();
+  }
+  // And up again, already open to the page that was asked for.
+  function raised(name) {
+    const was = currentEl;
+    was.classList.remove('is-under');
+    putAway(pile.get('map'));
+    if (name === under && !pile.has(name)) was.inert = false;
+    else { currentEl = ready(name); if (currentEl !== was) putAway(was); }
+    if (name !== under) places.clear();
+    current = name;
+    under = null;
+    onShow(name, ROUTES[name].tab);
+    tidySoon();
+  }
+  // He can't be drawn after all: from here on the Map is a page, on paper.
+  function toPaper() {
+    if (!garage) return;
+    const el = pile.get('map');
+    garage = null;
+    if (el) { pile.delete('map'); if (el.cleanUp) el.cleanUp(); el.remove(); }
+    if (current !== 'map') return tidySoon();
+    currentEl.classList.remove('is-under');
+    current = under;
+    under = null;
+    show();
+  }
+
   // Between inner pages: the real page turns, in one piece, with nothing
   // copied, so the phone's graphics chip can do all of the moving.
   function turnQuick(prev, next, forward) {
@@ -242,18 +289,18 @@ export function startRouter({ stack, render, resolve, onShow, onFlip, stamp }) {
   function refresh() {
     if (!currentEl) return;
     if (finishFlip) finishFlip();
-    write(currentEl);
+    write(current === 'map' && garage ? pile.get('map') : currentEl);
     tidySoon();
   }
 
   // Something was written down. The rest of the pile catches up in a moment.
   function changed() {
-    if (currentEl && currentEl.keepsUp && currentEl.keepsUp()) currentEl.stamp = stamp(current);
+    if (!under && currentEl && currentEl.keepsUp && currentEl.keepsUp()) currentEl.stamp = stamp(current);
     tidySoon();
   }
 
   window.addEventListener('hashchange', show);
   show();
 
-  return { refresh, changed, current: () => current, page: () => currentEl };
+  return { refresh, changed, toPaper, current: () => current, page: () => currentEl, under: () => under || current, lowered: () => !!garage && current === 'map' };
 }

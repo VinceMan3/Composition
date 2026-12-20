@@ -25,8 +25,9 @@ CSS = ''.join(f"@font-face{{font-family:'{n}';font-weight:{w};src:url('/__fonts/
 # The tabs that are not open lie drawn under the open page (app/router.js). The
 # checks are about the page you can see, so every selector and every
 # document.querySelectorAll skips the pile. window.pile() and pile(page) look at it.
+# The same goes for the page the notebook is open to while it is down (is-under).
 from playwright.sync_api import Page
-OPEN = 'internal:and=' + json.dumps('css=:not(.is-parked):not(.is-parked *)')
+OPEN = 'internal:and=' + json.dumps('css=:not(.is-parked):not(.is-parked *):not(.is-under):not(.is-under *)')
 def _scoped(sel):
     first, *rest = sel.split(' >> ')
     return ' >> '.join([first, OPEN, *rest])
@@ -45,7 +46,7 @@ def _quiet_reload(self, *a, **kw):
     finally: self._reloading = False
 Page.reload = _quiet_reload
 SKIP_PILE = """(() => {
-  const D = Document.prototype, all = D.querySelectorAll, open = e => !e.closest('.is-parked');
+  const D = Document.prototype, all = D.querySelectorAll, open = e => !e.closest('.is-parked, .is-under');
   window.pile = () => [...all.call(document, '.page.is-parked')];
   D.querySelectorAll = function (s) { return [...all.call(this, s)].filter(open); };
   D.querySelector = function (s) { return this.querySelectorAll(s)[0] || null; };

@@ -48,8 +48,9 @@
 
   /* Around the notebook */
   --desk: #1C120A;          /* the garage, before its picture has loaded */
-  --room: url(../art/garage-up.webp);            /* Papa's garage behind the notebook: lights up */
-  --room-wide: url(../art/garage-up-wide.webp);  /* the same room on a wide screen */
+  --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: lights up */
+  --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
+  --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
   --pad-front: url(../art/pad-front.webp);      /* the notebook itself, made in tools/art/notebook */
   --pad-under: url(../art/pad-under.webp);
   --pad-strip: url(../art/pad-strip.webp);
@@ -89,11 +90,7 @@
   --lamp-room: #BF997A;     /* light off the walls, and off the floor */
   --lamp-floor: #8C5C42;
   --lamp-room-power: .5;
-  --map-room: url(../art/garage-map-up.webp);          /* the garage behind him */
-  --map-room-soft: url(../art/garage-map-up-soft.webp); /* the same, out of focus */
-  --room-ink: #FBF3DA;      /* words written straight on the garage wall */
   --room-mark: #F0C64E;     /* the small words above them */
-  --room-shade: rgba(14, 8, 3, .78);    /* the dark behind those words */
 
   /* The trading cards */
   --tc-sky: #A9CBE0;        /* the sunburst behind the figure on a trading card */
@@ -166,7 +163,8 @@
   --divider-4: #5B4A86;
   --desk: #0D0805;
   --room: url(../art/garage-down.webp);          /* lights down */
-  --room-wide: url(../art/garage-down-wide.webp);
+  --room-soft: url(../art/garage-down-soft.webp);
+  --him: url(../art/him-down.webp);
   --pad-front: url(../art/pad-front-down.webp);      /* the notebook itself, made in tools/art/notebook */
   --pad-under: url(../art/pad-under-down.webp);
   --pad-strip: url(../art/pad-strip-down.webp);
@@ -205,11 +203,7 @@
   --lamp-room: #94755C;
   --lamp-floor: #6A4632;
   --lamp-room-power: .36;
-  --map-room: url(../art/garage-map-down.webp);
-  --map-room-soft: url(../art/garage-map-down-soft.webp);
-  --room-ink: #F5F0E8;
   --room-mark: #EDB46E;
-  --room-shade: rgba(9, 5, 3, .8);
   --tc-sky: #4A1521;
   --tc-ray: #5C1C2A;
   --tc-sun: rgba(196, 120, 130, .34);
@@ -227,4 +221,10 @@
   --tc-badge: #C4B2EA;
   --tc-badge-ink: #141218;
   color-scheme: dark;
+}
+
+/* A wide screen gets a wider picture of the same garage (WIDER in app/garage.js). */
+@media (min-width: 620px) {
+  :root { --room: url(../art/garage-up-wide.webp); --room-soft: url(../art/garage-up-wide-soft.webp); }
+  :root[data-look="garage"] { --room: url(../art/garage-down-wide.webp); --room-soft: url(../art/garage-down-wide-soft.webp); }
 }

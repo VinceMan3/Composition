@@ -23,8 +23,16 @@
 <link rel="stylesheet" href="styles/feel.css">
 </head>
 <body>
+<!-- Papa's garage, always behind the notebook, with him in it (app/garage.js).
+     The Map is written straight on the room: its buttons go in here too. -->
+<div class="garage" id="garage">
+  <div class="garage-view" aria-hidden="true">
+    <div class="map-room" id="room"><div class="map-room-soft"></div></div>
+    <div class="him" id="him" hidden></div>
+  </div>
+</div>
 <div class="app" id="app" data-page="cover">
-  <div class="pad">
+  <div class="slot"><div class="pad">
   <header class="strip">
     <a class="wordmark" id="wordmark" href="#cover">Composition</a>
     <span class="strip-note" id="strip-note"></span>
@@ -32,7 +40,7 @@
   <div class="rings" aria-hidden="true"></div>
 
   <main class="stack" id="stack"></main>
-  </div>
+  </div></div>
 
   <div class="rest" id="rest" hidden></div>
 

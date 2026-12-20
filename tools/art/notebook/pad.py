@@ -126,8 +126,10 @@ elif part == 'rings2':           # open: out of the page, over the gap, and into
     for x in XS: bore(x, up, .052, .22, -.003); bore(x, dn, .052, .30, -.003); loop(x, yc, ry, -.10, .235, lambda y, z: z > -.16)
 else:
     big = part == 'name'; s, cx, base = (60, 163, 55) if big else (33, 85, 28.5); th = 1 if big else .62
-    enam = mat('enam', hexl('#F4ECDD') if G else hexl('#8A2438'), .26, spec=.6); e = enam.node_tree.nodes['Principled BSDF']; e.inputs['Coat Weight'].default_value = .7; e.inputs['Coat Roughness'].default_value = .1
-    under = mat('under', hexl('#1A070C') if G else hexl('#F0B92E'), .42, spec=.5)
+    # small, over the rings, maroon on blue could not be read: cream on a maroon edge there (round 6)
+    face, rim = ('#F4ECDD', '#1A070C') if G else ('#8A2438', '#F0B92E') if big else ('#F8F0DA', '#6E1A2B')
+    enam = mat('enam', hexl(face), .26, spec=.6); e = enam.node_tree.nodes['Principled BSDF']; e.inputs['Coat Weight'].default_value = .7; e.inputs['Coat Roughness'].default_value = .1
+    under = mat('under', hexl(rim), .42, spec=.5)
     catch.append(slab([(-200, -200), (-200, 400), (600, 400), (600, -200)], -.05, .05, mat('c', blue, .5), .004))
     letters('Composition', cx + 1.7 * th, base + 1.9 * th, s, under, 0, .026 * th, .004 * th, .002 * th); letters('Composition', cx, base, s, enam, .020 * th, .046 * th, .008 * th, -.003 * th)
 for o in catch: o.is_shadow_catcher = True

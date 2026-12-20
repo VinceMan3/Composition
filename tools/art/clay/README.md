@@ -23,20 +23,33 @@ Needs: Python with `numpy scipy pillow numba fast-simplification playwright`.
    app's own code, in any pose, for a look before it ships.
 
 ## The garage
-`bash go.sh bulb map 1 128` renders one picture: the look (`bulb` or `dim`),
-the camera (`map` behind the figure on the Map tab, `room` behind the notebook
-on a phone, `hall` on a wide screen), the size and how long to polish it.
-The wall pictures (`art.py`, `first.py`) must be made first with `fig1.sh`.
+One room, seen by one camera, and it is behind the notebook and around him on
+the Map tab at once. In the scratch folder:
 
-Where things stand on the floor is one list, `SPOT`, in `scene.py`. After moving
-anything, put `CHECK=1` in front of `python scene.py bulb x x .5 24 map` (and
-again with `room`): it names any two things that touch, and how close the rest
-are. `CHECK=top` also draws the room from above, with a block where he stands.
-The soft map pictures are the sharp ones at a quarter size, blurred by 3.8.
+1. The wall pictures first: `fig1.sh` (it runs `art.py` and `first.py`), then
+   `python photos.py`, the old studio photographs of him.
+2. `bash go.sh bulb mapwide 1 112` renders it, lights up (about 5 minutes).
+   `python dim.py bulb-mapwide.png dim-mapwide.png` turns the bulbs down.
+3. `python rooms.py bulb-mapwide.png dim-mapwide.png path/to/art` saves the
+   eight pictures the app uses. The phone's is the middle of the wide one, and
+   the soft ones are a quarter the size, blurred by 3.8.
 
-The `map` camera stands 6.6 m back at 0.95 m high, like the app's. Its picture
-shows 3.40 m top to bottom and the floor line under his feet is 3.05 m down.
-`app/figure/map3d.js` (ROOM) holds the same numbers.
+After moving anything, put `CHECK=1` in front of
+`python scene.py bulb x x .5 24 mapwide`: it names any two things that touch,
+and how close the rest are. `CHECK=top` draws the room from above, with a block
+where he stands.
+
+The camera stands 6.6 m back at 0.95 m high, like the app's. The picture shows
+4.40 m top to bottom (2.594 m across on a phone, 6.046 m on a wide screen) and
+the floor line under his feet is 3.05 m down. `app/garage.js` (ROOM) holds the
+same numbers.
+
+## The still picture of him
+Until the live figure is ready, a still picture stands on the very same spot.
+`python tools/art/clay/still.py`, from the repository, takes it with the app's
+own code (`art/him-up.webp` and `him-down.webp`) and writes his measurements
+into `app/garage.js` (HIM). Run it after any change to the model, how he
+stands, or his colors, or he will jump when the live one takes over.
 
 ## Pictures made from the finished figure
 

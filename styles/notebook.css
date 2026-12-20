@@ -23,6 +23,8 @@
   --cut-shape: polygon(-60px -400px, calc(100% + 60px) -400px, calc(100% + 60px) -1px, 100% -1px,
     100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 -1px, -60px -1px);
   position: relative;
+  z-index: 1;                                /* in front of the garage */
+  pointer-events: none;                      /* beside and above it, a finger reaches the room */
   top: var(--room-top);
   left: calc((var(--room-left) - var(--room-right)) / 2);
   height: calc(100% - var(--room-top) - var(--room-bottom));
@@ -52,6 +54,27 @@
   display: flex;
   flex-direction: column;
 }
+.app > *, .slot > .pad { pointer-events: auto; }
+/* The notebook goes down inside this (app/lower.js): whatever is below the tabs is cut off,
+   so it goes down behind them. */
+.slot {
+  position: relative;
+  z-index: 1;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  clip-path: inset(-200px -60px calc(-36 * var(--u)) -60px);
+}
+.app > .slot { pointer-events: none; }
+.app.is-down .slot { clip-path: inset(-200px -60px -8px -60px); }   /* down, nothing of it shows beside the tabs */
+.pad { will-change: transform; }
+.app.is-down .stack { pointer-events: none; }
+/* Where a finger can take hold of it: the top edge and the rings. */
+.strip { touch-action: none; }
+.grab { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: calc(var(--strip-h) + 26 * var(--u)); touch-action: none; cursor: grab; }
+.app[data-page="cover"] .grab { height: calc(var(--strip-h) + 44 * var(--u)); }
+.app.is-down .grab { z-index: 8; height: 130px; }
 /* Its shadow on the bench. The tabs lie on top of it, so it never darkens them. */
 .pad::after {
   content: "";
@@ -148,6 +171,24 @@
 
 /* Every page is cut to the pad's shape. */
 .page, .stack::after { clip-path: var(--cut-shape); }
+
+/* A long page goes soft just above the cut corners, so no line is sliced through by them. */
+.stack::before {
+  content: "";
+  position: absolute;
+  z-index: 4;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--cut) + 20 * var(--u));
+  pointer-events: none;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
+  background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm);
+  background-blend-mode: multiply;
+  -webkit-mask: linear-gradient(180deg, transparent, #000 78%);
+  mask: linear-gradient(180deg, transparent, #000 78%);
+}
+.app[data-page="cover"] .stack::before, .stack:has(> .page:not(.is-parked) .page-foot)::before { display: none; }   /* the cover has no lines to cut, and a page being written has its buttons there */
 
 /* ---------- the cover ---------- */
 .page-cover {

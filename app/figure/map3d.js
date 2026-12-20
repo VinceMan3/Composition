@@ -4,13 +4,13 @@
 // hit a bodybuilding pose and flex each muscle group.
 //
 // The figure is made once and kept, so coming back to the Map tab finds him as
-// he was left (same pose, same turn) without loading him again. The Map page
-// hands him a stage to stand on and is told about taps.
+// he was left (same pose, same turn) without loading him again. The Map page is
+// told about taps.
 //
-// The garage behind him is a picture. It knows how big a meter is and where the
-// floor is, and it moves with the spot between his feet, so they stay planted
-// however he is posed, turned or tilted. It goes soft, like a lens, when you
-// move in close.
+// The garage behind him is a picture (app/garage.js). It knows how big a meter is
+// and where the floor is, and it moves with the spot between his feet, so they stay
+// planted however he is posed, turned or tilted. It goes soft, like a lens, when
+// you zoom in.
 //
 // The model is made from the Z-Anatomy models (CC BY-SA 4.0); the scripts that
 // make it are in tools/art/clay/.
@@ -18,6 +18,7 @@
 import { createFigure } from './figure3d.js';
 import { makePoser } from './poser.js';
 import { POSES, GROUPS, FLEX_MOVES } from './poses.js';
+import { placeRoom, heIsHere } from '../garage.js';
 
 export { POSES, FLEX_MOVES };
 
@@ -30,10 +31,8 @@ const SPIN = 0.02;                    // turn per pixel dragged: a full turn in 
 const TILT = 20 * Math.PI / 180;      // how far you can look down on him
 const LOW = -3 * Math.PI / 180;       // and up at him: any lower and you would be under the floor
 const MAX_ZOOM = 5;
-const CLOSE = 2.3;                    // how far a tap moves in, at most
-// The garage picture (art/garage-map-*.webp): meters across and up, and where on
-// it he stands, as a share of its width and height.
-const ROOM = { wide: 2.594, tall: 3.4, x: 0.5, y: 3.05 / 3.4 };
+const STEP_BACK = 0.84;               // how small he gets behind a muscle card, so most of him shows
+const HEAD = 1.82;                    // the top of his hair, in meters off the floor
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let made = null;   // the one figure, once loaded
@@ -63,38 +62,20 @@ async function make() {
   const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, side: 0 };
   const m = { canvas, fig, poser, view, current: '', hooks: {}, flingId: 0, byHand: false, spot: {} };
   fig.setView(view);
-  fig.onFrame = f => placeRoom(m, f);
+  fig.onFrame = f => { m.frame = f; placeRoom(f); };
   hookTouches(m);
   return m;
 }
 
-// Keeps the garage picture in step with him.
-function placeRoom(m, { ppm, floorX, floorY, w, h, view }) {
-  const room = m.room;
-  if (!room) return;
-  const z = 1 + (view.zoom - 1) * 0.45;       // the wall is further off, so it grows less
-  const wide = Math.max(ROOM.wide * ppm, w * 1.06), tall = wide * ROOM.tall / ROOM.wide;
-  // with Reduce Motion on, the wall holds still from side to side while he turns
-  const x = w / 2 + (still() ? 0 : floorX - w / 2) * z - view.panX * ppm * 0.45 * z;
-  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift;
-  // never past the picture's own edges
-  const left = Math.min(0, Math.max(w - wide * z, x - ROOM.x * wide * z));
-  room.style.width = `${wide}px`;
-  room.style.height = `${tall}px`;
-  room.style.transform = `translate(${left.toFixed(2)}px, ${Math.min(0, y - ROOM.y * tall * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
-  room.style.setProperty('--soft', Math.max(0, Math.min(1, (view.zoom - 1.05) / 0.7)).toFixed(3));
-}
-
-// Loads the figure (once) and puts it on the stage. room is the garage picture
-// to keep in step. Resolves to the controls, or to null when it can't be drawn
-// here (the flat drawing stays).
-export async function attach(stage, hooks, room) {
+// Loads the figure (once) and stands him in the garage: view is the element the
+// garage picture is in. Resolves to the controls, or to null when he can't be
+// drawn here (the Map goes back on paper then).
+export async function attach(view, hooks) {
   try {
     made = made || make();
     const m = await made;
     m.hooks = hooks;
-    m.room = room;
-    room.after(m.canvas);   // in front of the garage, behind the card, the hint and the buttons
+    if (!m.canvas.isConnected) view.append(m.canvas);
     m.fig.setColors(readColors());
     m.fig.resize();
     return controls(m);
@@ -104,6 +85,9 @@ export async function attach(stage, hooks, room) {
     return null;
   }
 }
+
+// For tools/art/clay/still.py, which takes the still picture of him.
+export async function figure() { const m = await made; return { ...m, frame: m.frame, recolor: () => m.fig.setColors(readColors()) }; }
 
 // For the checks: the biggest each muscle shows from any side, in square pixels, as he stands.
 export async function reach(turns = 24) {
@@ -177,6 +161,8 @@ function controls(m) {
     heat(byPart) { fig.setHeat(byPart); },
     colors() { fig.setColors(readColors()); },
     resize() { fig.resize(); },
+    // drawn and standing where he belongs: the still picture of him can go
+    here() { fig.render(); heIsHere(); },
     // how many pixels the words take at the top and the bottom, and the pictures of the
     // poses down the right side: he stands in what is left. ease walks him over there.
     space(top, bottom, side = 0, ease = false) {
@@ -188,25 +174,23 @@ function controls(m) {
     partRects() { fig.render(); return fig.partRects(); },
     zoomed: () => m.byHand,
     zoomOut() { m.byHand = false; m.hooks.zoomed?.(false); glide(m, BACK, { dur: 400 }); },
-    // Move in on a muscle so it sits in the open space between the words and the card.
-    // open is where the card's top edge is, and top where the words end, in pixels down the stage.
-    focus(part, open, top = view.top) {
+    // Make room for a muscle's card. open is where the card's top edge is, in pixels down
+    // the stage, and top the highest he may go. He steps back so most of him shows over the
+    // card: his head at the top, or, for a low muscle, raised just enough that it clears the
+    // card. If you have zoomed in by hand, he stays that close and the muscle is brought over.
+    focus(part, open, top) {
       if (m.turning) return;                       // it is asked again once he has turned
       fig.render();
-      const all = fig.partRect(part);
-      const H = m.canvas.clientHeight, gap = open - top, lift = (open + top) / 2 - H / 2 - fig.view.foot;
-      if (!all) { glide(m, { ...BACK, lift }); return; }
-      // one arm at a time: when a muscle shows on both sides with him in between, take the
-      // side that was tapped, or the one that shows more
-      const mid = m.canvas.clientWidth / 2 - view.panX * meters(m, 0, 0).ppm;
-      const l = fig.partRects(0, mid).get(part), r = fig.partRects(mid).get(part);
-      const apart = l && r && r.left - l.right > 0.05 * meters(m, 0, 0).ppm;
-      const tap = m.tapAt && performance.now() - m.tapAt.t < 900 ? m.tapAt.x : null;
-      const b = !apart ? all : tap !== null ? (tap < mid ? l : r) : l.count >= r.count * 0.8 ? l : r;
-      const c = meters(m, (b.left + b.right) / 2, (b.top + b.bottom) / 2);
-      const tall = (b.bottom - b.top) / c.ppm, wide = (b.right - b.left) / c.ppm, base = H / (2 * fig.half());
-      const zoom = m.byHand ? view.zoom : Math.max(1, Math.min(CLOSE, 0.62 * gap / (tall * base), 0.70 * m.canvas.clientWidth / (wide * base)));
-      glide(m, { zoom, panX: c.x, panY: c.y, lift }, { dur: 460 });
+      const all = fig.partRect(part), mid = m.canvas.clientHeight / 2 + fig.view.foot;
+      if (!all) { glide(m, { ...BACK, lift: (open + top) / 2 - mid }); return; }
+      if (m.byHand) {
+        const c = meters(m, (all.left + all.right) / 2, (all.top + all.bottom) / 2);
+        glide(m, { panX: c.x, panY: c.y, lift: (open + top) / 2 - mid }, { dur: 460 });
+        return;
+      }
+      const per = meters(m, 0, 0).ppm / view.zoom * STEP_BACK;
+      const head = meters(m, 0, m.frame.floorY).y + HEAD, low = meters(m, 0, all.bottom).y;
+      glide(m, { zoom: STEP_BACK, panX: 0, panY: 0, lift: Math.min(top + head * per, open - 14 + low * per) - mid }, { dur: 420 });
     },
     unfocus() { glide(m, m.byHand ? { lift: 0 } : { ...BACK, lift: 0 }, { dur: 420 }); },
     turnAround() { turnTo(view.yaw + Math.PI); },
@@ -317,7 +301,6 @@ function hookTouches(m) {
         mark(!m.byHand);
         glide(m, to, { dur: 320 });
       } else {
-        m.tapAt = { x, y, t: now };
         lastTap = { t: now, x, y, at: meters(m, x, y) };
         fig.render();
         m.hooks.tap?.(tapped(fig, x, y));

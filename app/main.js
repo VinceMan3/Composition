@@ -13,6 +13,9 @@ import { dateKey } from './log.js';
 import { startRouter } from './router.js';
 import { startFeel, tabMarker } from './feel.js';
 import { openAt } from './dividers.js';
+import { startGarage } from './garage.js';
+import { startLower } from './lower.js';
+import { canDraw } from './figure/can.js';
 import * as cover from './pages/cover.js';
 import * as map from './pages/map.js';
 import * as today from './pages/today.js';
@@ -25,8 +28,9 @@ import * as meet from './pages/meet.js';
 import * as more from './pages/more.js';
 import * as page from './pages/page.js';
 import * as lift from './pages/lift.js';
+import * as list from './pages/list.js';
 
-const PAGES = { cover, map, today, add, filed, notebook, stats, calc, meet, more, page, lift };
+const PAGES = { cover, map, today, add, filed, notebook, stats, calc, meet, more, page, lift, list };
 
 const app = document.getElementById('app');
 const stack = document.getElementById('stack');
@@ -50,6 +54,11 @@ export function applyLook(look) {
 }
 applyLook(store.get().settings.look);
 
+// The room goes up first, behind everything. A phone that can't draw him keeps
+// the Map as a page in the notebook, and an empty garage.
+let inGarage = canDraw();
+startGarage({ withHim: inGarage });
+
 // What every page is handed when it draws itself.
 const ctx = {
   words: WORDS,
@@ -61,6 +70,9 @@ const ctx = {
   state: {}, // short-lived notes passed from one page to the next
   go(name) { location.hash = name; },
   refresh() { router.refresh(); },
+  inGarage: () => inGarage,
+  // the 3D figure did not load: the Map goes back on paper
+  toPaper() { inGarage = false; document.getElementById('him').hidden = true; router.toPaper(); },
 };
 
 // The very first time the notebook is opened, the garage light flickers on over
@@ -83,8 +95,19 @@ rest.initRest(document.getElementById('rest'), ctx);
 // handed out now, and slapped on the cover the next time it opens.
 store.update(d => { ctx.state.newStickers = collect(d); });
 
+// The notebook itself, up or down.
+const lower = ctx.notebook = startLower({
+  sound,
+  isOn: () => inGarage,
+  isCover: () => app.dataset.page === 'cover',
+  raise() { ctx.go(router.under()); },
+  lower() { ctx.go('map'); },
+});
+
+let started = false;
 const router = startRouter({
   stack,
+  garage: inGarage ? document.getElementById('garage') : null,
   render: (name, el) => PAGES[name].render(el, ctx),
   // Some pages only make sense in the right moment; otherwise send people on.
   resolve(name) {
@@ -93,11 +116,14 @@ const router = startRouter({
     if (name === 'filed' && !data.pages.length) return 'today';
     if (name === 'page' && !data.pages.some(p => p.id === ctx.state.openPage)) return 'notebook';
     if (name === 'library' || (name === 'lift' && !ctx.state.openLift)) { openAt(ctx.state, 'notebook', 'library'); return 'notebook'; }
+    if (name === 'list' && !inGarage) return 'map';
     if (name === 'stickers') { openAt(ctx.state, 'more', 'stickers'); return 'more'; }
     return name;
   },
   onShow(name, tabName) {
-    app.dataset.page = name;
+    const isDown = inGarage && name === 'map';
+    if (!isDown) app.dataset.page = name;   // down, it stays open to the page it was on
+    lower.to(isDown ? 'down' : 'up', { quiet: !started });
     document.title = name === 'cover' ? WORDS.appName : `${WORDS.tabs[tabName]} · ${WORDS.appName}`;
     for (const tab of document.querySelectorAll('.tab')) {
       if (tab.dataset.tab === tabName) tab.setAttribute('aria-current', 'page');
@@ -113,6 +139,7 @@ const router = startRouter({
     return [dateKey(), book, name === 'today' ? draft : ''].join(' ');
   },
 });
+started = true;   // from here on the notebook moves; the first page is simply there
 store.onWrite(router.changed);
 
 // Phones only allow sound after a touch, and iPhones only count the touch once
@@ -122,7 +149,7 @@ for (const name of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document
 // Tapping the tab you are already on goes back to the top of its page.
 document.querySelector('.tabs').addEventListener('click', event => {
   const tab = event.target.closest('.tab');
-  if (!tab || tab.dataset.tab !== router.current()) return;
+  if (!tab || tab.dataset.tab !== router.current() || router.lowered()) return;
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
   router.page().scrollTo({ top: 0, behavior: calm ? 'auto' : 'smooth' });
 });

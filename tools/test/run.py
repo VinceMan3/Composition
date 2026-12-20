@@ -1147,7 +1147,7 @@ with sync_playwright() as p:
     check('the tabs are Map, Today, Notebook, Stats and More', labels == ['Map', 'Today', 'Notebook', 'Stats', 'More'], str(labels))
     page.evaluate(MAPSEED); page.reload(); page.wait_for_selector('.page')
     tab(page, 'map'); page.wait_for_selector('.map-stage.is-ready')
-    check('a phone that cannot draw him gets the flat drawing on paper, no garage behind it', page.locator('.is-room').count() == 0 and page.locator('.map-room').count() == 0)
+    check('a phone that cannot draw him gets the flat drawing on paper, and nobody in the garage', page.locator('#stack .page-map').count() == 1 and page.evaluate("document.getElementById('him').hidden") and page.locator('.app.is-down').count() == 0)
     check('the map opens on the front', page.text_content('.map-heading') == 'Front' and page.locator('.mm-front.is-shown').count() == 1 and page.locator('.mm-back.is-shown').count() == 0)
     check('the drawing is in the page, so muscles can be tapped', page.locator('.map-fig .mm-front .mm-muscle').count() > 40)
     layers = page.evaluate("""() => [...document.querySelectorAll('.mm-front .mm-layer')].map(e => {
@@ -1463,7 +1463,7 @@ with sync_playwright() as p:
 
     # ---------- the garage behind the notebook ----------
     ctx, page, errors = open_app(browser)
-    room = "getComputedStyle(document.body, '::before').backgroundImage"
+    room = "getComputedStyle(document.getElementById('room')).backgroundImage"
     edges = "(() => { const r = document.getElementById('app').getBoundingClientRect(); return [r.top, r.left, innerWidth - r.right, innerHeight - r.bottom].map(Math.round); })()"
     page.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))")
     closed = page.evaluate(edges)
@@ -1490,15 +1490,101 @@ with sync_playwright() as p:
     check('the room: no errors', errors == [], str(errors))
     ctx.close()
 
+    # ---------- the notebook comes down to the garage ----------
+    gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
+    PAD = "Math.round(document.querySelector('.pad').getBoundingClientRect().top)"
+    PEEK = "Math.round(document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.pad').getBoundingClientRect().top)"
+    ctx, page, errors = open_app(gl, has_touch=True)
+    wire_touch = ctx.new_cdp_session(page)
+    def landed():   # the slide is over, however busy this computer is
+        page.wait_for_timeout(120); page.wait_for_function("document.querySelector('.pad').getAnimations().length === 0", timeout=25000); page.wait_for_timeout(60)
+    def finger(x1, y1, x2, y2, steps=12, rest=0):
+        send = lambda kind, pts: wire_touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
+        send('touchStart', [{'x': x1, 'y': y1}])
+        for i in range(1, steps + 1): send('touchMove', [{'x': x1 + (x2 - x1) * i / steps, 'y': y1 + (y2 - y1) * i / steps}]); page.wait_for_timeout(16)
+        page.wait_for_timeout(rest); send('touchEnd', []); landed()
+    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    check('garage: he stands there behind the closed notebook from the first moment', page.evaluate("(() => { const h = document.getElementById('him'); return (!h.hidden && h.getBoundingClientRect().height > 300) || !!document.querySelector('.garage-view canvas'); })()"))
+    tab(page, 'map'); landed()
+    peek = page.evaluate(PEEK)
+    check('garage: from the cover the notebook goes down closed, and its top edge peeks over the tabs', 25 < peek < 90 and page.evaluate("document.getElementById('app').dataset.page") == 'cover', str(peek))
+    tab(page, 'stats'); landed()
+    check('garage: another tab brings it up already open to that page, with no page turning', page.locator('.app.is-down').count() == 0 and page.evaluate("document.getElementById('app').dataset.page") == 'stats' and page.evaluate("getComputedStyle(document.querySelector('.pad')).transform") == 'none')
+    up_at = page.evaluate(PAD)
+    tab(page, 'map'); landed()
+    under = page.evaluate("(() => { const u = document.getElementById('stack').querySelector('.is-under'); return u && [u.dataset.page, u.inert]; })()")
+    check('garage: the page it is open to waits, out of reach', under == ['stats', True], str(under))
+    y = page.evaluate(PAD) + 12
+    page.mouse.click(195, y); settle(page, 'stats'); landed()
+    check('garage: tapping the edge that peeks brings the same page back', page.evaluate(PAD) == up_at, str([page.evaluate(PAD), up_at]))
+    finger(300, up_at + 20, 300, up_at + 60, rest=150)
+    check('garage: a short pull on the rings lets go and it settles back', page.evaluate(PAD) == up_at and location_is(page, 'stats'), str(page.evaluate(PAD)))
+    finger(300, up_at + 20, 300, up_at + 420, rest=150)
+    check('garage: pulled far enough, it goes down to the garage', location_is(page, 'map') and page.locator('.app.is-down').count() == 1)
+    y = page.evaluate(PAD) + 12
+    finger(300, y, 300, y - 130, steps=5)
+    check('garage: a flick up brings it back to the page it was on', location_is(page, 'stats') and page.evaluate(PAD) == up_at, str(page.evaluate(PAD)))
+    finger(200, up_at + 20, 200, up_at + 140, steps=5)
+    check('garage: a flick down sends it to the garage', location_is(page, 'map') and page.locator('.app.is-down').count() == 1)
+    page.evaluate("location.hash = 'today'"); page.wait_for_timeout(60); page.evaluate("location.hash = 'map'"); page.wait_for_timeout(60); page.evaluate("location.hash = 'more'"); settle(page, 'more'); landed()
+    check('garage: changing your mind half way ends where you last tapped, nothing left over', page.evaluate(PAD) == up_at and page.evaluate("document.getElementById('stack').querySelectorAll('.is-under').length") == 0)
+    tab(page, 'map')
+    page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(1200)
+    if '_local' not in page.url:
+        draws = page.evaluate("""async () => { const gl = document.querySelector('.garage-view canvas').getContext('webgl2'); let n = 0; const P = WebGL2RenderingContext.prototype, was = P.drawElements; P.drawElements = function (...a) { n++; return was.apply(this, a); };
+          document.querySelector('.tab[data-tab=today]').click(); await new Promise(r => setTimeout(r, 900)); n = 0; await new Promise(r => setTimeout(r, 700)); P.drawElements = was; return n; }""")
+        check('garage: while the notebook is up, he is not drawn over and over', draws == 0, str(draws))
+    else: tab(page, 'today')
+    page.reload(); page.wait_for_selector('.page')
+    tab(page, 'today'); page.click('.repeat'); page.wait_for_selector('.title-input')
+    page.click('.rest-btn'); page.wait_for_timeout(250)
+    tab(page, 'map'); landed()
+    over = page.evaluate("Math.round(document.getElementById('rest').getBoundingClientRect().top - document.querySelector('.pad').getBoundingClientRect().top)")
+    check('garage: with the rest timer running, the notebook still peeks over it', 25 < over < 90, str(over))
+    page.evaluate("location.hash = 'map'"); page.reload(); page.wait_for_selector('.page'); landed()
+    check('garage: opened straight to the Map, it is already down with the cover closed', page.locator('.app.is-down').count() == 1 and page.evaluate("document.getElementById('app').dataset.page") == 'cover')
+    check('garage: no errors', not errors, '; '.join(errors[:4]))
+    ctx.close()
+    gl.close()
+
+    # ---------- the garage on every size of screen ----------
+    gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
+    for w, h in [(360, 640), (375, 667), (430, 932), (1280, 800)]:
+        ctx, page, errors = open_app(gl, w, h)
+        tab(page, 'map'); page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
+        for look in ['paper', 'garage']:
+            page.evaluate("l => { document.documentElement.dataset.look = l; }", look); page.wait_for_timeout(80)
+            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-turn', '.map-list-btn'].map(q), p = q('.pad'), m = q('.map-modes');
+              return { room: Math.min(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight), side: Math.min(...b.map(x => Math.min(x.left, innerWidth - x.right))), gap: p.top - Math.max(...b.map(x => x.bottom)), tall: Math.min(...b.map(x => x.height)), row: Math.max(...b.map(x => x.top)) - Math.min(...b.map(x => x.top)), top: m.top }; }""")
+            check(f'garage {w}x{h}, {look}: the room fills the screen and the buttons sit in a row over the notebook', spot['room'] >= -1 and spot['side'] >= 4 and spot['gap'] >= 0 and spot['tall'] >= 40 and spot['row'] < 2 and spot['top'] >= 4, str(spot))
+        if '_local' not in page.url:
+            him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()]; return [Math.min(...rs.map(r => r.left)), Math.max(...rs.map(r => r.right)), Math.min(...rs.map(r => r.top)), Math.max(...rs.map(r => r.bottom))].map(Math.round).concat(Math.round(document.querySelector('.map-turn').getBoundingClientRect().top)); })()")
+            check(f'garage {w}x{h}: all of him shows, above the buttons', him[0] >= 0 and him[1] <= w and him[2] >= 40 and him[3] <= him[4] + 2, str(him))
+        check(f'garage {w}x{h}: no errors', not errors, '; '.join(errors[:4]))
+        ctx.close()
+    if '_local' not in BASE:
+        # he never arrives: the Map goes back on paper, by itself
+        ctx, page, errors = open_app(gl)
+        page.route('**/model/figure*', lambda r: r.fulfill(status=404, body=''))
+        tab(page, 'map')
+        try: page.wait_for_selector('#stack .page-map .map-stage.is-ready', timeout=20000); page.wait_for_timeout(900); flat = page.locator('.app.is-down').count() == 0 and page.evaluate("document.getElementById('him').hidden")
+        except Exception: flat = False
+        check('garage: if he cannot be loaded, the Map is a page on paper and everything on it still works', flat)
+        if flat:
+            page.locator('.mm-front .mm-muscle[data-part="chest-middle"]').first.click(); page.wait_for_timeout(500)
+            check('garage: and a tap there still pulls a card', page.locator('.map-dock.is-open').count() == 1)
+        ctx.close()
+    gl.close()
+
     # ---------- the live 3D figure on the Map tab ----------
     gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
     ctx, page, errors = open_app(gl)
     loads = []
     page.on('request', lambda r: loads.append(r.url) if 'model/figure' in r.url else None)
-    page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
+    page.evaluate(MONTHS); page.reload(); loads.clear(); page.wait_for_selector('.page')   # he loads by himself in a quiet moment, so count from here
     tab(page, 'map')
     try:
-        page.wait_for_selector('.map-stage.is-3d', timeout=120000); ok3d = True
+        page.wait_for_selector('.map-stage.is-3d', timeout=60000); ok3d = True
     except Exception:
         ok3d = False
     check('3D: the figure loads on the Map tab', ok3d)
@@ -1506,19 +1592,22 @@ with sync_playwright() as p:
         page.wait_for_timeout(500)
         check('3D: the flat drawing steps aside, the hint says how to spin', page.locator('.map-fig').evaluate("e => getComputedStyle(e).visibility") == 'hidden' and 'spin' in page.inner_text('.map-hint'))
         check('3D: no part of the flat drawing still shows (one body, not two)', page.evaluate("[...document.querySelectorAll('.map-fig *')].every(e => getComputedStyle(e).visibility === 'hidden')"))
-        covers = "(() => { const r = document.querySelector('.map-room').getBoundingClientRect(), s = document.querySelector('.map-stage').getBoundingClientRect(); return [s.left - r.left, s.top - r.top, r.right - s.right].map(Math.round); })()"
-        check('3D: the garage fills the page behind him', page.locator('.page-map.is-room').count() == 1 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
-        pic = page.evaluate("async () => { const u = getComputedStyle(document.querySelector('.map-room')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
+        covers = "(() => { const r = document.getElementById('room').getBoundingClientRect(); return [-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight].map(Math.round); })()"
+        check('3D: the garage fills the screen behind him', page.locator('.garage-view .map-3d').count() + page.locator('.garage-view canvas').count() > 0 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
+        check('3D: the still picture of him has stepped out, so there is one of him', page.evaluate("document.getElementById('him').hidden"))
+        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
         check('3D: the garage picture loads, sharp enough for a phone', pic[0] >= 1400, str(pic)[:80])
         if '_local' not in page.url:
             show = page.evaluate("async () => (await import(new URL('app/figure/map3d.js', document.baseURI))).reach()")
             small = [p for p, n in show.items() if n < 25]
             check('3D: all 46 muscles show from some side, big enough to tap', len(show) == 46 and not small, str(small))
         st = page.locator('.map-stage').bounding_box()
-        page.mouse.click(st['x'] + st['width'] / 2 - 25, st['y'] + st['height'] * 0.37); page.wait_for_timeout(900)
+        page.mouse.click(170, 218); page.wait_for_timeout(900)
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
-        check('3D: moving in close, the garage still fills the page', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
+        check('3D: stepping back for the card, the garage still fills the screen', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
+        whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.pad').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
+        check('3D: the whole card shows over the tabs, and the notebook is out of its way', min(whole) >= -2, str(whole))
         page.click('.map-flex'); page.wait_for_timeout(300)
         check('3D: Flex it starts a move', page.evaluate("document.querySelector('.map-pose-btn') !== null"))
         if '_local' not in page.url:    # the preview is one packed file, so its parts can't be asked one by one
@@ -1580,11 +1669,13 @@ with sync_playwright() as p:
               return off;
             }""")
             check('3D: he steps from pose to pose; a foot on the floor never slides', slide == [], str(slide))
+        page.click('.tc-close'); page.wait_for_timeout(700)
+        check('3D: with the card put away, the notebook peeks again', page.evaluate("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.pad').getBoundingClientRect().top") > 25)
         page.click('.map-pose-btn'); page.wait_for_timeout(500)
         rows = page.locator('.map-pose').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))
         page.click('.map-pose:has-text("Back double biceps")'); page.wait_for_timeout(1600)
-        check('3D: picking a pose turns the figure to the judges, and the strip stays for the next one', page.locator('.map-poses').count() == 1 and page.inner_text('.map-heading') == 'Back', page.inner_text('.map-heading'))
+        check('3D: picking a pose turns the figure to the judges, and the strip stays for the next one', page.locator('.map-poses').count() == 1 and page.text_content('.map-heading') == 'Back', page.text_content('.map-heading'))
         check('3D: the strip marks the pose being held', page.locator('.map-pose[aria-pressed="true"]').all_inner_texts() == ['Back double biceps'])
         box = lambda sel: page.locator(sel).bounding_box()
         if '_local' not in page.url:   # the preview is one packed file, so the figure can't be asked where he is there
@@ -1594,25 +1685,28 @@ with sync_playwright() as p:
         page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
         check('3D: the strip puts away', page.get_attribute('.map-pose-btn', 'aria-expanded') == 'false')
         page.click('.map-turn'); page.wait_for_timeout(1000)
-        check('3D: Turn around spins it to the front', page.inner_text('.map-heading') == 'Front')
+        check('3D: Turn around spins it to the front', page.text_content('.map-heading') == 'Front')
         cx, cy = st['x'] + st['width'] / 2, st['y'] + st['height'] * 0.6
         page.mouse.move(cx + 80, cy); page.mouse.down(); page.mouse.move(cx - 120, cy, steps=12); page.mouse.up(); page.wait_for_timeout(300)
-        check('3D: dragging spins it', page.inner_text('.map-heading') in ('Front', 'Back'))
+        check('3D: dragging spins it', page.text_content('.map-heading') in ('Front', 'Back'))
         page.click('.map-mode >> nth=1'); page.wait_for_timeout(300)
         check('3D: This week still works with the 3D figure', page.locator('.map-stage.is-week').count() == 1)
-        page.click('.map-list-btn'); page.wait_for_timeout(300)
-        check('3D: the list is on paper, not in the garage', page.locator('.is-room').count() == 0)
-        check('3D: the list hides the figure', page.locator('.map-3d').evaluate("e => getComputedStyle(e).visibility") == 'hidden')
-        page.click('.map-list-btn'); tab(page, 'today'); tab(page, 'map'); page.wait_for_timeout(500)
+        page.click('.map-list-btn'); settle(page, 'list'); page.wait_for_timeout(700)
+        check('3D: the list is on paper: the notebook comes up with every muscle', page.locator('.app.is-down').count() == 0 and page.locator('.map-part').count() == 46)
+        check('3D: This week shades the list too, and the Map tab stays marked', page.get_attribute('.tab[data-tab=map]', 'aria-current') == 'page')
+        page.click('.map-part[data-part="soleus"]'); settle(page, 'map'); page.wait_for_timeout(900)
+        check('3D: a muscle picked in the list brings the notebook down with its card up', page.locator('.map-dock.is-open').count() == 1 and page.locator('.tc[data-part="soleus"]').count() == 1)
+        page.click('.tc-close'); tab(page, 'today'); tab(page, 'map'); page.wait_for_timeout(500)
         check('3D: coming back finds it at once, without loading the model again', page.locator('.map-stage.is-3d').count() == 1 and len([u for u in loads if u.endswith(('.bin', 'figure-0.txt'))]) == 1, str(loads))
     check('3D: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
     ctx, page, errors = open_app(gl, reduced_motion='reduce')
     tab(page, 'map')
     try:
-        page.wait_for_selector('.map-stage.is-3d', timeout=120000); page.wait_for_timeout(300)
-        left = "document.querySelector('.map-room').getBoundingClientRect().left"
+        page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(300)
+        left = "document.getElementById('room').getBoundingClientRect().left"
         before = page.evaluate(left); s = page.locator('.map-stage').bounding_box()
+        check('3D, reduced motion: the notebook is simply down, with no slide', page.evaluate("document.querySelector('.pad').getAnimations().every(a => a.effect.getKeyframes().every(k => !k.transform))") and page.locator('.app.is-down').count() == 1)
         page.mouse.move(s['x'] + 200, s['y'] + 400); page.mouse.down(); page.mouse.move(s['x'] + 130, s['y'] + 400, steps=6); page.mouse.up(); page.wait_for_timeout(200)
         check('3D, reduced motion: the garage stays still while he turns', abs(page.evaluate(left) - before) < 0.5)
         page.click('.map-pose-btn'); page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(150)
