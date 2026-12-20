@@ -181,7 +181,7 @@
    other with exact sizes, which also keeps the back's lists showing on iPhone. */
 .tc-inner {
   position: relative;
-  aspect-ratio: 1.3;
+  aspect-ratio: var(--tc-shape, 1.3);
   transform-style: preserve-3d;
   transition: transform 420ms cubic-bezier(.3, .7, .2, 1);
   cursor: pointer;
@@ -720,6 +720,7 @@
 /* the bulb lights the room itself, so the paper's shading stays off it, all but the shadow under the rings */
 .stack:has(.page-map.is-room)::after { background: linear-gradient(180deg, rgba(0, 0, 0, .5), transparent 22px); }
 /* small phones: two rows of controls, and a card that leaves him room */
+@media (max-width: 370px) { .tc-tilt { --tc-shape: 1.22; } .tc-about { line-height: 1.18; } }
 @media (max-width: 380px) {
   .map-kicker { display: none; }
   .map-modes-row { flex-basis: auto; margin-top: 0; }
