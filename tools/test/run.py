@@ -1024,7 +1024,8 @@ with sync_playwright() as p:
                 if not (newer['wording'] and self.path.endswith('/content/wording.js')): return super().do_GET()
                 body = open(os.path.join(REPO, 'content', 'wording.js'), encoding='utf-8').read().replace("today: 'Today',", "today: 'Newday',", 1).encode()
                 self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
-        site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site); threading.Thread(target=site.serve_forever, daemon=True).start()
+        class Server(http.server.ThreadingHTTPServer): request_queue_size = 128   # a busy laptop turned some files away
+        site = Server(('127.0.0.1', 0), Site); threading.Thread(target=site.serve_forever, daemon=True).start()
         ctx = browser.new_context(viewport={'width': 390, 'height': 844}); page = ctx.new_page()
         page.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); page.evaluate("navigator.serviceWorker.ready"); page.wait_for_timeout(5500)
         newer.update(wording=True, broken=True)

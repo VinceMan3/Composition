@@ -13,7 +13,7 @@ from selenium.webdriver.common.actions.pointer_input import PointerInput
 UDID, URL = sys.argv[1], 'http://localhost:8000/'
 os.makedirs('out', exist_ok=True)
 o = XCUITestOptions().load_capabilities({'platformName': 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'browserName': 'Safari',
-    'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
+    'appium:simulatorStartupTimeout': 420000, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
 began = time.time()
 d = webdriver.Remote('http://127.0.0.1:4723', options=o)
 print(f'fingers ready after {time.time() - began:.0f} s', flush=True)
@@ -52,7 +52,7 @@ addEventListener(k,()=>seen.push(k),{capture:true,passive:true});
 window.gaps=[];let l=performance.now();(function f(){const n=performance.now();gaps.push(Math.round(n-l));l=n;requestAnimationFrame(f)})()"""
 def steady(label): print(f'     {label}: longest gaps between frames {js("const g=gaps.sort((a,b)=>a-b).slice(-6);gaps.length=0;return g")} ms, {js("return seen.splice(0)")}', flush=True)
 
-js(LOG); tap('a'); time.sleep(.8)
+js(LOG); tap('a'); time.sleep(1); js('seen.length=0; location.hash=""'); time.sleep(.5); tap('a'); time.sleep(1)   # the first touch only wakes it
 expect('a plain link answers a tap (the control)', js('return location.hash') == '#went', js('return seen'))
 d.get(URL)
 for i in range(30):

@@ -139,7 +139,9 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     copy();
     y = goal;
     peekEl.style.transform = look(goal);
-    if (!calm.matches && Math.abs(from - goal) > 0.5) peekEl.animate([{ transform: look(from) }, { transform: look(goal) }], { duration: 200, easing: 'cubic-bezier(.3, .7, .3, 1)' });
+    if (calm.matches || Math.abs(from - goal) < 0.5) return;
+    const anim = peekEl.animate([{ transform: look(from) }, { transform: look(goal) }], { duration: 200, easing: 'cubic-bezier(.3, .7, .3, 1)' });
+    setTimeout(() => anim.cancel(), 260);   // covered up, it may never be given a turn to move: this way it always arrives
   }
   // With Reduce Motion on, one fades into the other and nothing slides.
   function fade(goal) {
@@ -205,9 +207,10 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
       held.far = dragged = true;
       held.from = e.clientY;
       held.el.setPointerCapture(e.pointerId);
+      held.low = down();               // measured once, not at every step of the finger
       hold();
     }
-    const dt = Math.max(1, e.timeStamp - held.t), D = down();
+    const dt = Math.max(1, e.timeStamp - held.t), D = held.low;
     held.v = held.v * 0.5 + (e.clientY - held.last) / dt * 1000 * 0.5;
     held.t = e.timeStamp; held.last = e.clientY;
     let at = held.at + e.clientY - held.from;
