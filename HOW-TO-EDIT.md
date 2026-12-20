@@ -118,7 +118,7 @@ In `content/wording.js`, find `titleIdeas` and edit the list:
 ## Swap a sticker or sketch
 
 The pictures are in `art/`. To replace one, upload a new picture with exactly
-the same file name (for example `sticker-gloves.png`). Files with a
+the same file name (for example `sticker-gloves.webp`). Files with a
 see-through background look best.
 
 Adding a brand new drawing (not a swap)? Also add its name to the `ART`

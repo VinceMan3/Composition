@@ -427,7 +427,7 @@
 button.book-card:active { transform: translateY(2px); }
 .book-art { width: 72%; aspect-ratio: 1; display: grid; place-items: center; }
 .book-art img { max-width: 100%; max-height: 100%; width: auto; height: auto; filter: drop-shadow(0 1px 0 rgba(20, 34, 48, .45)) drop-shadow(2px 4px 4px rgba(20, 34, 48, .3)); transition: opacity .15s; }
-.book-card.is-locked .book-art img { filter: brightness(0) opacity(.16); }
+.book-card.is-locked .book-art img { filter: grayscale(1) sepia(.35) brightness(1.15) contrast(.8) opacity(.34); }
 .book-card.is-off .book-art img { opacity: .4; }
 .book-name { font-family: var(--f-head); font-weight: 400; font-size: var(--t-note); line-height: 1.15; }
 

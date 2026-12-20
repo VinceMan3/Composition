@@ -132,6 +132,16 @@ In `tools/preview/style-sheet/round-5/`. What Claude would pick: Today A, Notebo
 - **Fibers:** none at rest; fine strands along the muscle only where it is flexed.
 - **Sculpt:** no line across the neck, lower traps at rest, the top of the nose set back, biceps and triceps 7 percent slimmer, fuller front on the trunks.
 
+## His picks from the stills (Dec 19)
+- **The figure:** yes, with smoother, narrower trunks. **The dim garage:** no purple light; the same warm light, darker.
+- **Notebook, closed and open:** the shape of Papa Al's pad (A) with the steel rings and raised letters (B). Rings a little darker, really going through the whole pad. No shadow over the tabs.
+- **Muscle card:** C, with a little glare, and a new back: a retro design with a picture.
+- **Pose list:** C. **Today, Notebook, Stats and More:** A.
+
+## Steps 5 to 8: built Dec 19
+- **5. Inside the tabs** (PR 40), **6 and 7. The notebook and the muscle card** (PR 41), **8. Stickers** (PR 42).
+- **The bar, measured:** on the laptop slowed four times, tab turns start in under 25 ms; the app opens as fast as before; a set is logged two taps after opening. The first opening of the cover takes about a quarter of a second to start, the same as before.
+
 ## Choices made while he was out (Dec 19)
 1. Tabs you are not on lie drawn under the open one: a little more memory, no blank moment.
 2. The 3D figure still loads only when Map is first opened.
@@ -145,11 +155,19 @@ In `tools/preview/style-sheet/round-5/`. What Claude would pick: Today A, Notebo
 10. The garage no longer sways as he turns; it stays with his feet.
 11. He steps between poses; the kneeling poses keep the old move.
 12. More of the garage was moved than he asked for, because more of it was touching.
+13. Today suggests what you did on this weekday in the last three weeks, or else the workout that has waited longest.
+14. A finished lift folds itself and opens the next. RPE moved off the rows into the tools of the set you are on.
+15. Men or Women for the standards is asked once on Stats, then lives in Settings. Progress photos stay shut until opened.
+16. Three harder stickers were added: bench 315, squat 495, deadlift 585.
+17. Fresh start: lifting stickers count only lifts from the day the update arrives. Pages, miles, boxing sessions and the million pounds count everything already in the notebook.
+18. The medal sticker shows our own figure, not a real person.
+19. Pages lost about 12 px of height to the gap between the pad and the tabs.
 
 ## Still weak
 - The garage is a flat picture, so a steep tilt can never match perfectly.
 - His hairline is still a little ragged at the temple.
 - The fibers are faint at full size; they show when you move in.
-- Solid notebook C: gold "Training log" is hard to read on the blue. B: the small raised title is muddy.
-- Muscle card B: the glare washes the card out.
+- The small raised "Composition" above the rings is harder to read in the blue look than in the garage look.
+- The bottom corners of a long page are cut off as it scrolls by, so a card's corner can show sliced until you scroll on.
+- With many stickers earned, the cover gets crowded and they cover each other until he moves them.
 - The missing blank moment is proven in the laptop's version of Safari only; it needs his iPhone.
