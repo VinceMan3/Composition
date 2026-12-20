@@ -224,7 +224,7 @@
 }
 @keyframes gives-up { to { visibility: hidden; } }
 .opening.is-done { opacity: 0; pointer-events: none; }
-.opening-name { width: min(78vw, 330px); aspect-ratio: 330 / 78; background: var(--pad-name) 0 0 / 100% 100% no-repeat; }
+.opening-name { width: min(78vw, 330px); aspect-ratio: 172 / 40; background: var(--pad-mark) 0 0 / 100% 100% no-repeat; }
 .opening-line { position: relative; width: min(62vw, 250px); height: 4px; border-radius: 2px; background: var(--opening-track); overflow: hidden; }
 .opening-line::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--opening-ink); transform-origin: 0 50%; transform: scaleX(var(--far, 0)); transition: transform .25s ease-out; }
 .opening-note { min-height: 1.4em; font-family: var(--f-type); font-size: var(--t-small); font-weight: 400; letter-spacing: .06em; color: var(--opening-ink); }

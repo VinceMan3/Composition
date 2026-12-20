@@ -702,7 +702,7 @@ with sync_playwright() as p:
     full_pile()
     check('ready: all five tabs are drawn under the cover, out of reach', page.evaluate("window.pile().map(p => p.dataset.page).sort().join()") == 'map,more,notebook,stats,today' and page.evaluate("window.pile().every(p => p.inert && p.querySelector('.page-inner').childElementCount)"))
     tab(page, 'today'); covered = page.evaluate("window.pile().filter(p => p.dataset.page !== 'map').map(p => { const c = getComputedStyle(p); return [c.visibility, c.display, c.opacity, Number(c.zIndex) < Number(getComputedStyle(document.querySelector('.page')).zIndex)]; })")
-    check('smooth: the waiting pages are covered up, never hidden, so a phone keeps them painted', len(covered) == 4 and all(c[0] == 'visible' and c[1] != 'none' and c[2] == '1' and c[3] for c in covered), str(covered))
+    check('smooth: the waiting pages are covered up, never hidden, so a phone keeps them painted', len(covered) == 3 and all(c[0] == 'visible' and c[1] != 'none' and c[2] == '1' and c[3] for c in covered), str(covered))
     # An iPhone drops a tap if the touch itself makes something hidden appear, so a touch may change nothing there.
     stirred = page.evaluate("""async () => { let n = 0; const w = new MutationObserver(r => { n += r.length; }); w.observe(document.getElementById('stack'), { subtree: true, childList: true, attributes: true });
       const t = document.querySelector('.tab[data-tab=stats]'); for (const k of ['pointerdown', 'touchstart']) t.dispatchEvent(new Event(k, { bubbles: true })); await new Promise(r => setTimeout(r, 120)); dispatchEvent(new PointerEvent('pointerup')); w.disconnect(); return n; }""")
@@ -1010,19 +1010,28 @@ with sync_playwright() as p:
         check('with no signal it opens, starts a page and shows Stats with its art', page.locator('.b3-row').count() == 3 and not broken, str(broken))
         check('offline: no script errors', not errors, '; '.join(errors[:4]))
         # a newer version goes in whole, or not at all
-        ctx.set_offline(False)
-        newer = {'on': False}
-        def word(r):
-            real = r.fetch(); body = real.text()
-            r.fulfill(response=real, body=body.replace("today: 'Today',", "today: 'Newday',", 1))
-        ctx.route('**/content/wording.js', word)
-        ctx.route('**/content/lifts.js', lambda r: r.continue_() if newer['on'] else r.fulfill(status=500, body=''))
+        ctx.close()
+        import http.server, threading
+        newer = {'wording': False, 'broken': False}
+        class Site(http.server.SimpleHTTPRequestHandler):   # a site of its own, where a new version can come out
+            extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.css': 'text/css'}
+            def __init__(self, *a, **kw): super().__init__(*a, directory=REPO, **kw)
+            def log_message(self, *a): pass
+            def do_GET(self):
+                if newer['broken'] and self.path.endswith('/content/lifts.js'): return self.send_error(500)
+                if not (newer['wording'] and self.path.endswith('/content/wording.js')): return super().do_GET()
+                body = open(os.path.join(REPO, 'content', 'wording.js'), encoding='utf-8').read().replace("today: 'Today',", "today: 'Newday',", 1).encode()
+                self.send_response(200); self.send_header('Content-Type', 'text/javascript'); self.send_header('Content-Length', str(len(body))); self.end_headers(); self.wfile.write(body)
+        site = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Site); threading.Thread(target=site.serve_forever, daemon=True).start()
+        ctx = browser.new_context(viewport={'width': 390, 'height': 844}); page = ctx.new_page()
+        page.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); page.evaluate("navigator.serviceWorker.ready"); page.wait_for_timeout(5500)
+        newer.update(wording=True, broken=True)
         ask = "navigator.serviceWorker.ready.then(r => r.active.postMessage({ save: [], renew: true }))"
         label = lambda: page.inner_text('.tab[data-tab=today]').strip().lower()
         page.evaluate(ask); page.wait_for_timeout(3000); page.reload(); page.wait_for_selector('.page')
         check('updates: if one file of a new version does not come, none of it goes in', label() == 'today', label())
-        newer['on'] = True
-        page.evaluate(ask); page.wait_for_timeout(3000); page.reload(); page.wait_for_selector('.page')
+        newer['broken'] = False
+        page.evaluate(ask); page.wait_for_function("caches.match(new URL('content/wording.js', location.href).href).then(r => r.text()).then(t => t.includes('Newday'))", timeout=15000); page.close(); page = ctx.new_page(); page.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); page.wait_for_selector('.page')
         check('updates: once it all comes, the next launch has it', label() == 'newday', label())
         ctx.close()
 
@@ -1610,7 +1619,7 @@ with sync_playwright() as p:
     if '_local' not in BASE:
         # he never arrives: the Map goes back on paper, by itself
         ctx, page, errors = open_app(gl)
-        page.route('**/model/figure*', lambda r: r.fulfill(status=404, body=''))
+        page.route('**/model/figure*', lambda r: r.fulfill(status=404, body='')); page.reload(); page.wait_for_selector('.page')
         tab(page, 'map')
         try: page.wait_for_selector('#stack .page-map .map-stage.is-ready', timeout=20000); page.wait_for_timeout(900); flat = page.locator('.app.is-down').count() == 0 and page.evaluate("document.getElementById('him').hidden")
         except Exception: flat = False

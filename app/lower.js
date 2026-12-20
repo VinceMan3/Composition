@@ -25,7 +25,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const STIFF = 19, SOFT = 0.86;
 const FLICK = 350;                     // pixels a second: faster than this and the flick decides
 const PULLED = 0.28;                   // otherwise, this share of the way is enough
-const PEEK = 34, PEEK_CLOSED = 38;     // how much of it still shows when it is down: open, and with the cover closed
+const PEEK = 34, PEEK_CLOSED = 44;     // how much of it still shows when it is down: open, and with the cover closed
 
 export function startLower({ sound, isCover, isOn, raise, lower }) {
   const app = $('#app'), pad = $('.pad'), slot = $('.slot'), strip = $('.strip'), rest = $('#rest'), tabs = $('.tabs');

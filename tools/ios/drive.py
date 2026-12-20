@@ -1,92 +1,86 @@
-"""Uses the app in the iPhone simulator's own Safari, with real touches.
+"""Uses the app in an iPhone simulator's own Safari, with Apple's own touches.
 
-Run by .github/workflows/iphone.yml on a Mac; it can't run on Windows.
-Writes pictures, a film and what it found to out/.
+Run by .github/workflows/iphone.yml on a Mac; it can't run on Windows. Pictures
+and films go to out/. (Safari's own test driver sends touches that never become a
+tap, even on a plain link, so the plain link is always tried first.)
 """
-import json, os, signal, subprocess, sys, time
-from selenium import webdriver
-from selenium.webdriver.safari.options import Options
+import os, signal, subprocess, sys, time
+from appium import webdriver
+from appium.options.ios import XCUITestOptions
 from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.actions.pointer_input import PointerInput
 
-UDID, PART, URL = sys.argv[1], sys.argv[2], 'http://localhost:8000/'
+UDID, URL = sys.argv[1], 'http://localhost:8000/'
 os.makedirs('out', exist_ok=True)
-o = Options()
-for k, v in {'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': UDID}.items(): o.set_capability(k, v)
-for attempt in range(6):
-    try: d = webdriver.Safari(options=o); break
-    except Exception as e: print('driver', e); time.sleep(10)
+o = XCUITestOptions().load_capabilities({'platformName': 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'browserName': 'Safari',
+    'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
+began = time.time()
+d = webdriver.Remote('http://127.0.0.1:4723', options=o)
+print(f'fingers ready after {time.time() - began:.0f} s', flush=True)
+WEB = d.current_context if 'WEBVIEW' in (d.current_context or '') else next(c for c in d.contexts if 'WEBVIEW' in c)
 bad = []
 
-def js(s, *a): return d.execute_script(s, *a)
-def where(): return js("return document.querySelector('#app').dataset.page + (document.querySelector('#app').classList.contains('is-down') ? ' (down)' : '') + ' ' + location.hash")
-def finger(points, ms=16):
-    b = ActionBuilder(d, mouse=PointerInput('touch', 'finger'), duration=ms)
-    p = b.pointer_action
-    p.move_to_location(*map(int, points[0])); p.pointer_down()
-    for q in points[1:]: p.move_to_location(*map(int, q))
-    if len(points) == 1: p.pause(0.06)
+def web():
+    if d.current_context != WEB: d.switch_to.context(WEB)
+def js(s, *a): web(); return d.execute_script(s, *a)
+TOP = None
+def finger(points, ms=16, hold=.05):
+    """Touches in page places; the page starts under the phone's own clock."""
+    global TOP
+    if TOP is None: TOP = js('return screen.height === 844 ? 47 : 0')
+    d.switch_to.context('NATIVE_APP')
+    b = ActionBuilder(d, mouse=PointerInput('touch', 'finger'), duration=ms); p = b.pointer_action
+    p.move_to_location(int(points[0][0]), int(points[0][1] + TOP)); p.pointer_down(); p.pause(hold)
+    for q in points[1:]: p.move_to_location(int(q[0]), int(q[1] + TOP))
     p.pointer_up(); b.perform()
 def mid(sel): return js("const r=document.querySelector(arguments[0]).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]", sel)
 def tap(sel): finger([mid(sel)])
-def shot(name): d.save_screenshot(f'out/{name}.png')
-def expect(text, ok):
-    print(('ok   ' if ok else 'BAD  ') + text, flush=True)
+def where(): return js("const a=document.querySelector('#app'); return a.dataset.page + (a.classList.contains('is-down') ? ' (down)' : '') + ' ' + location.hash")
+def shot(name): subprocess.run(['xcrun', 'simctl', 'io', UDID, 'screenshot', f'out/{name}.png'], stderr=subprocess.DEVNULL)
+def expect(text, ok, more=''):
+    print(('ok   ' if ok else 'BAD  ') + text + (f'  {more}' if more and not ok else ''), flush=True)
     if not ok: bad.append(text)
 class Film:
     def __init__(s, name): s.name = name
-    def __enter__(s):
-        s.p = subprocess.Popen(['xcrun', 'simctl', 'io', UDID, 'recordVideo', '--codec=h264', '--force', f'out/{s.name}.mov'], stderr=subprocess.DEVNULL); time.sleep(2.5)
-    def __exit__(s, *a): 
+    def __enter__(s): s.p = subprocess.Popen(['xcrun', 'simctl', 'io', UDID, 'recordVideo', '--codec=h264', '--force', f'out/{s.name}.mov'], stderr=subprocess.DEVNULL); time.sleep(2)
+    def __exit__(s, *a):
         time.sleep(.6); s.p.send_signal(signal.SIGINT)
-        try: s.p.wait(20)
+        try: s.p.wait(15)
         except subprocess.TimeoutExpired: s.p.kill(); print('     no film this time')
-# how steady the page ran while something moved: every gap between frames, in ms
-COUNT = "window.gaps=[];let l=performance.now();window.counting=true;(function f(t){const n=performance.now();gaps.push(Math.round(n-l));l=n;if(counting)requestAnimationFrame(f)})()"
-def frames(label, run):
-    js(COUNT); run(); time.sleep(.7)
-    g = js("counting=false;return gaps")
-    print(f'     {label}: {len(g)} frames, longest gaps {sorted(g)[-6:]}', flush=True)
+LOG = """window.seen=[];window.errs=[];addEventListener('error',e=>errs.push(e.message));for(const k of ['touchstart','touchend','touchcancel','pointercancel','click','hashchange'])
+addEventListener(k,()=>seen.push(k),{capture:true,passive:true});
+window.gaps=[];let l=performance.now();(function f(){const n=performance.now();gaps.push(Math.round(n-l));l=n;requestAnimationFrame(f)})()"""
+def steady(label): print(f'     {label}: longest gaps between frames {js("const g=gaps.sort((a,b)=>a-b).slice(-6);gaps.length=0;return g")} ms, {js("return seen.splice(0)")}', flush=True)
 
-# ===== start
+js(LOG); tap('a'); time.sleep(.8)
+expect('a plain link answers a tap (the control)', js('return location.hash') == '#went', js('return seen'))
 d.get(URL)
-for i in range(14):     # the cover screen, until the notebook opens
-    if i in (0, 1, 3): shot(f'0-opening-{i}')
-    if js("return !document.querySelector('#opening')"): break
-    time.sleep(.7)
-print('     open after', js("return Math.round(performance.now())"), 'ms or less')
-time.sleep(1)
-print(js('return navigator.userAgent'), js('return [innerWidth, innerHeight, devicePixelRatio]'))
-js("window.errs=[]; addEventListener('error', e => errs.push(e.message))")
-shot('0-cover')
-def tabs():
-    for name in ['today', 'stats', 'notebook', 'more', 'today', 'more', 'stats']:
-        frames(name, lambda: tap(f'.tab[data-tab="{name}"]'))
-        expect(f'one tap on {name} opens it: {where()}', where() == f'{name} #{name}')
-    shot('1-stats')
-def map_():
+for i in range(30):
+    if i in (0, 2): shot(f'0-opening-{i}')
+    if js("return !document.querySelector('#opening') && !!document.querySelector('.page')"): break
+    time.sleep(.5)
+print('     open after', js('return Math.round(performance.now())'), 'ms or less')
+time.sleep(3); js(LOG); shot('1-cover')
+with Film('tabs'):
+    for name in ['today', 'stats', 'notebook', 'more', 'today', 'stats']:
+        tap(f'.tab[data-tab="{name}"]'); time.sleep(.8); at = where()
+        expect(f'one tap on {name} opens it', at == f'{name} #{name}', at); steady(name)
+shot('2-stats')
+with Film('map'):
     for i in range(2):
-        frames('down', lambda: tap('.tab[data-tab="map"]'))
-        expect(f'one tap on map goes down: {where()}', '#map' in where())
-        time.sleep(2.5 if i else 5)
-        shot(f'2-map-{i}')
-        frames('up', lambda: tap('.tab[data-tab="notebook"]'))
-        expect(f'one tap on notebook comes up: {where()}', where() == 'notebook #notebook')
-        time.sleep(.5)
-def drag():
-    x, y = mid('.rings')
-    H = js('return innerHeight')
-    frames('drag down', lambda: finger([(x, y + (H * .72 - y) * i / 24) for i in range(25)], 30))
-    expect(f'dragged down: {where()}', '#map' in where())
-    time.sleep(1)
-    shot('3-dragged')
+        tap('.tab[data-tab="map"]'); time.sleep(1.2); at = where()
+        expect('one tap on map goes down', '#map' in at, at); steady('down')
+        time.sleep(0 if i else 3); shot(f'3-map-{i}')
+        tap('.tab[data-tab="notebook"]'); time.sleep(1); at = where()
+        expect('one tap on notebook comes up', at == 'notebook #notebook', at); steady('up')
+with Film('drag'):
+    x, y = mid('.rings'); H = js('return innerHeight')
+    js('gaps.length=0'); finger([(x, y + (H * .72 - y) * i / 20) for i in range(21)], 25); time.sleep(1); at = where()
+    expect('a finger drags it down', '#map' in at, at); steady('drag down')
     top = js("return document.querySelector('.peek').getBoundingClientRect().top + 14")
-    frames('drag up', lambda: finger([(x, top + (y - top) * i / 24) for i in range(25)], 30))
-    time.sleep(1)
-    expect(f'dragged up: {where()}', '#map' not in where())
-with Film(PART): {'tabs': tabs, 'map': map_, 'drag': drag}[PART]()
-print('page errors', js('return errs'))
-shot('4-end')
+    finger([(x, top + (y - top) * i / 20) for i in range(21)], 25); time.sleep(1); at = where()
+    expect('a finger drags it up', '#map' not in at, at); steady('drag up')
+print('page errors', js('return errs')); shot('4-end')
 d.quit()
 print('\n'.join(['', f'{len(bad)} went wrong'] + bad))
 sys.exit(1 if bad else 0)

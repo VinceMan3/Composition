@@ -167,13 +167,17 @@ async function renew(urls) {
   const cache = await caches.open(CACHE);
   const ours = url => new URL(url).origin === self.location.origin && !KEEP.test(new URL(url).pathname);
   const all = new Set([...(await cache.keys()).map(r => r.url), ...urls].filter(ours));
-  const got = await Promise.all([...all].map(async url => {
-    const response = await fetch(fresh(url));
-    if (response.status === 404) return null;          // gone from the new version
-    if (!response.ok) throw new Error(`${url}: ${response.status}`);
-    return [url, response];
-  }));
-  for (const one of got) if (one) await cache.put(...one);
+  const list = [...all], got = [];
+  async function next() {                              // a few at a time, so it never crowds the connection
+    for (let url; (url = list.pop());) {
+      const response = await fetch(fresh(url));
+      if (response.status === 404) continue;           // gone from the new version
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      got.push([url, response]);
+    }
+  }
+  await Promise.all([1, 2, 3, 4, 5, 6].map(next));
+  for (const one of got) await cache.put(...one);
 }
 
 // The page's list of files it has already loaded.
