@@ -1,16 +1,30 @@
-// The notebook: every filed page, newest on top, under a heading for each
-// month. Tap one to open it. Once there are a few pages, a box at the top
-// finds pages by their name or by a lift on them.
+// The notebook. Behind its first divider: this week, then every filed page,
+// newest on top, under a heading for each month. Tap one to open it. Once there
+// are a few pages, a box at the top finds them by name or by a lift on them.
+// Behind the second: the lift library (library.js).
 
-import { h, put, count, art, icon, pageHead, framedSketch } from '../ui.js';
+import { h, put, count, art, icon, framedSketch } from '../ui.js';
 import { niceDate, findCardio, findLift } from '../log.js';
-import { weekStrip } from '../week.js';
+import { weekStrip, weekOf } from '../week.js';
+import { dividers } from '../dividers.js';
+import { liftLibrary } from './library.js';
 
 export function render(el, ctx) {
+  const w = ctx.words.notebook;
+  const parts = dividers(ctx, 'notebook', [
+    { id: 'pages', name: w.dividers.pages, draw: () => filedPages(ctx) },
+    { id: 'library', name: w.dividers.library, draw: () => liftLibrary(ctx) },
+  ]);
+  put(el, parts.bar, parts.body, art('coffee-ring.png', 'coffee coffee-low', 330, 330));
+  return { onShow: parts.sync };
+}
+
+function filedPages(ctx) {
   const { words, store } = ctx;
   const w = words.notebook;
   const data = store.get();
   const pages = [...data.pages].reverse();
+  const open = page => { ctx.state.openPage = page.id; ctx.state.fixing = false; ctx.go('page'); };
 
   const row = page => {
     const sets = page.lifts.reduce((n, entry) => n + entry.sets.length, 0);
@@ -20,9 +34,10 @@ export function render(el, ctx) {
       class: 'filed-row',
       type: 'button',
       'data-sound': 'none',
-      onClick() { ctx.state.openPage = page.id; ctx.state.fixing = false; ctx.go('page'); },
+      onClick: () => open(page),
+      'aria-label': `${niceDate(page.date)}: ${page.title}, ${meta}`,
     },
-      h('span', { class: 'kicker' }, niceDate(page.date)),
+      h('span', { class: 'filed-day' }, niceDate(page.date).split(' ')[0], h('b', null, String(Number(page.date.slice(8))))),
       h('span', { class: 'filed-title' }, page.title),
       h('span', { class: 'filed-meta' }, meta),
       h('span', { class: 'filed-open' }, w.open),
@@ -45,7 +60,7 @@ export function render(el, ctx) {
       if (m !== month) {
         month = m;
         const inMonth = shown.filter(p => p.date.startsWith(m)).length;
-        const name = new Date(`${m}-01T12:00:00`).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+        const name = new Date(`${m}-01T12:00:00`).toLocaleDateString('en-US', m.slice(0, 4) === String(new Date().getFullYear()) ? { month: 'long' } : { month: 'long', year: 'numeric' });
         out.push(h('p', { class: 'filed-month' }, h('span', null, name), h('span', { class: 'filed-month-n' }, count(inMonth, w.pageCount))));
       }
       out.push(row(page));
@@ -62,19 +77,18 @@ export function render(el, ctx) {
     value: ctx.state.notebookFind || '',
     onInput(e) { ctx.state.notebookFind = e.target.value; draw(); },
   });
-  // The find box starts as a magnifying glass and opens when tapped.
-  const find = findBox && h('label', { class: 'find filed-find-box' }, icon('M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM15.3 15.3 20 20'), findBox);
+  // The find box starts as a button with a magnifying glass, and opens when tapped.
+  const find = findBox && h('label', { class: 'find filed-find-box' },
+    icon('M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM15.3 15.3 20 20'), h('span', { class: 'find-word', 'aria-hidden': 'true' }, w.findButton), findBox);
 
-  put(el,
+  return [
     framedSketch('sketch-side-triceps.webp', w.figure),
-    pageHead(words.tabs.notebook, w.title, w.note),
-    weekStrip(data, w.week, page => { ctx.state.openPage = page.id; ctx.state.fixing = false; ctx.go('page'); }),
-    h('a', { class: 'btn btn-line', href: '#library', style: 'align-self:flex-start' }, w.libraryButton),
-    h('div', null,
-      h('p', { class: 'label', style: 'line-height:32px' }, w.filedLabel),
+    h('div', { class: 'head-block beside-fig' },
+      h('p', { class: 'kicker' }, w.week.label),
+      h('h1', { class: 'heading' }, count(weekOf(data).filter(d => d.pages.length).length, [w.week.day, w.week.days])),
       find || null,
-      pages.length ? list : h('p', { class: 'hand', style: 'font-size:18px;line-height:32px' }, w.empty),
     ),
-    art('coffee-ring.png', 'coffee coffee-low', 330, 330),
-  );
+    weekStrip(data, w.week, open),
+    list,
+  ];
 }

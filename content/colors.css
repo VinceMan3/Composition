@@ -40,6 +40,12 @@
   --purple-ink: #5B3F7A;    /* purple writing: boxing */
   --purple: #5B3F7A;        /* boxing and bag work */
 
+  /* The paper dividers along the top of a page, left to right */
+  --divider-1: #7A2233;
+  --divider-2: #A87412;
+  --divider-3: #2F5D3A;
+  --divider-4: #2C4F6B;
+
   /* Around the notebook */
   --desk: #1C120A;          /* the garage, before its picture has loaded */
   --room: url(../art/garage-up.webp);            /* Papa's garage behind the notebook: lights up */
@@ -139,6 +145,10 @@
   --tomato: #EF6A5A;
 
   /* Around the notebook */
+  --divider-1: #8E2236;
+  --divider-2: #7B5A2A;
+  --divider-3: #34614A;
+  --divider-4: #5B4A86;
   --desk: #0D0805;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-wide: url(../art/garage-down-wide.webp);

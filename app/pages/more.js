@@ -1,16 +1,37 @@
-// Contents: sound, and keeping a backup. Later steps add the rest of the
-// notebook's sections here.
+// More, behind three dividers: the settings, the sticker book (stickers.js),
+// and keeping a backup.
 
-import { h, put, pageHead } from '../ui.js';
+import { h, put } from '../ui.js';
 import { clock } from '../rest.js';
-import { STICKERS, hasSticker } from '../awards.js';
+import { dividers } from '../dividers.js';
+import { stickerBook } from './stickers.js';
 import { spreadsheetText, download } from '../export.js';
 import { doneButton } from '../feel.js';
 
 export function render(el, ctx) {
+  const w = ctx.words.more;
+  let backup = null;
+  const parts = dividers(ctx, 'more', [
+    { id: 'settings', name: w.dividers.settings, draw: () => settingsPart(ctx) },
+    { id: 'stickers', name: w.dividers.stickers, draw: () => stickerBook(ctx) },
+    { id: 'backup', name: w.dividers.backup, draw() { backup = backupPart(ctx); return backup.parts; } },
+  ]);
+  put(el, parts.bar, parts.body);
+  return {
+    keepsUp: () => true,
+    onShow: parts.sync,
+    // Put the backup boxes away when leaving, so an old backup never lies around
+    // looking like a fresh one.
+    onHide() { if (backup) backup.tidy(); },
+  };
+}
+
+// ---------- Settings ----------
+function settingsPart(ctx) {
   const { words, store, sound, toast } = ctx;
   const w = words.more;
-  let disarm = 0;
+
+  const setting = (label, control) => h('div', { class: 'setting' }, h('span', { class: 'label' }, label), control);
 
   // ---- sound on / off ----
   const soundOn = store.get().settings.sound;
@@ -26,8 +47,8 @@ export function render(el, ctx) {
   const offBtn = h('button', { type: 'button', 'aria-pressed': String(!soundOn), 'data-sound': 'none', onClick: () => setSound(false) }, w.off);
 
   // ---- two-way choices: units, and the look ----
-  // choice(label, note, key, [[value, word], [value, word]], after)
-  function choice(label, note, key, options, after) {
+  // choice(label, key, [[value, word], [value, word]], after)
+  function choice(label, key, options, after) {
     const buttons = options.map(([value, word]) => h('button', {
       type: 'button',
       'aria-pressed': String(store.get().settings[key] === value),
@@ -37,15 +58,14 @@ export function render(el, ctx) {
         if (after) after(value);
       },
     }, word));
-    return h('div', { class: 'row' },
-      h('div', null, h('p', { class: 'label' }, label), h('p', { class: 'quiet' }, note)),
-      h('div', { class: 'seg', role: 'group', 'aria-label': label }, buttons),
-    );
+    return setting(label, h('div', { class: 'seg', role: 'group', 'aria-label': label }, buttons));
   }
-  const unitsRow = choice(w.unitsLabel, w.unitsNote, 'units', [['lb', 'lb'], ['kg', 'kg']]);
-  const lookRow = choice(w.lookLabel, w.lookNote, 'look', [['paper', w.lookPaper], ['garage', w.lookGarage]], value => {
+  const unitsRow = choice(w.unitsLabel, 'units', [['lb', 'lb'], ['kg', 'kg']]);
+  const lookRow = choice(w.lookLabel, 'look', [['paper', w.lookPaper], ['garage', w.lookGarage]], value => {
     ctx.applyLook(value);
   });
+
+  const sexRow = choice(words.stats.standardsFor, 'sex', [['men', words.stats.men], ['women', words.stats.women]]);
 
   // ---- how long a rest runs ----
   const restValue = h('span', { class: 'stepper-value' }, clock(store.get().settings.restSeconds));
@@ -93,6 +113,42 @@ export function render(el, ctx) {
   }
   const soundButtons = Object.entries(w.sounds).map(([name, label]) =>
     h('button', { class: 'btn btn-line btn-small', type: 'button', 'data-sound': 'none', onClick: () => trySound(name) }, label));
+
+  return [
+    h('h1', { class: 'sr-only' }, w.dividers.settings),
+    h('div', { class: 'panel settings' },
+      unitsRow,
+      lookRow,
+      setting(w.soundLabel, h('div', { class: 'seg', role: 'group', 'aria-label': w.soundLabel }, onBtn, offBtn)),
+      sexRow,
+    ),
+    h('div', { class: 'panel settings' },
+      setting(w.restLabel, h('div', { class: 'stepper' },
+        h('button', { type: 'button', 'aria-label': 'Fifteen seconds shorter', onClick: () => setRest(-15) }, '−15'),
+        restValue,
+        h('button', { type: 'button', 'aria-label': 'Fifteen seconds longer', onClick: () => setRest(15) }, '+15'),
+      )),
+      setting(w.roundCount, countStepper()),
+      setting(w.roundLength, lengthStepper('roundSeconds', 30, 600)),
+      setting(w.breakLength, lengthStepper('breakSeconds', 15, 300)),
+    ),
+    h('p', { class: 'quiet' }, w.unitsNote),
+    h('div', { class: 'panel' },
+      h('div', { class: 'row stamp-row' },
+        h('p', { class: 'label' }, w.tryLabel),
+        h('div', { class: 'stamp-zone', 'aria-hidden': 'true' }, stamp),
+      ),
+      h('div', { class: 'wrap' }, soundButtons),
+    ),
+    h('p', { class: 'version credits' }, w.credits),
+  ];
+}
+
+// ---------- Backup ----------
+function backupPart(ctx) {
+  const { words, store, sound, toast } = ctx;
+  const w = words.more;
+  let disarm = 0;
 
   // ---- backup ----
   const backupBox = h('textarea', { class: 'backup-box', readonly: true, hidden: true, 'aria-label': w.backupLabel });
@@ -179,98 +235,41 @@ export function render(el, ctx) {
     },
   }, w.restoreButton);
 
-  put(el,
-    pageHead(words.tabs.more, w.title, w.note),
-
-    h('div', { class: 'panel' },
-      h('div', { class: 'row' },
-        h('div', null,
-          h('p', { class: 'label' }, w.stickersLabel),
-          h('p', { class: 'quiet' }, `${STICKERS.filter(s => hasSticker(store.get(), s)).length} ${words.stickers.of} ${STICKERS.length} ${w.stickersNote}`),
-        ),
-        h('a', { class: 'btn btn-small', href: '#stickers' }, w.stickersButton),
-      ),
-    ),
-
-    h('div', { class: 'panel' }, unitsRow, lookRow),
-
-    h('div', { class: 'panel' },
-      h('div', { class: 'row' },
-        h('div', null,
-          h('p', { class: 'label' }, w.soundLabel),
-          h('p', { class: 'quiet' }, w.soundNote),
-        ),
-        h('div', { class: 'seg', role: 'group', 'aria-label': w.soundLabel }, onBtn, offBtn),
-      ),
-      h('div', { class: 'row stamp-row' },
-        h('p', { class: 'label' }, w.tryLabel),
-        h('div', { class: 'stamp-zone', 'aria-hidden': 'true' }, stamp),
-      ),
-      h('div', { class: 'wrap' }, soundButtons),
-    ),
-
-    h('div', { class: 'panel' },
-      h('div', { class: 'row' },
-        h('div', null,
-          h('p', { class: 'label' }, w.restLabel),
-          h('p', { class: 'quiet' }, w.restNote),
-        ),
-        h('div', { class: 'stepper' },
-          h('button', { type: 'button', 'aria-label': 'Fifteen seconds shorter', onClick: () => setRest(-15) }, '−15'),
-          restValue,
-          h('button', { type: 'button', 'aria-label': 'Fifteen seconds longer', onClick: () => setRest(15) }, '+15'),
-        ),
-      ),
-    ),
-
-    h('div', { class: 'panel' },
-      h('div', null,
-        h('p', { class: 'label' }, w.roundLabel),
-        h('p', { class: 'quiet' }, w.roundNote),
-      ),
-      h('div', { class: 'row' }, h('span', { class: 'setting-name' }, w.roundCount), countStepper()),
-      h('div', { class: 'row' }, h('span', { class: 'setting-name' }, w.roundLength), lengthStepper('roundSeconds', 30, 600)),
-      h('div', { class: 'row' }, h('span', { class: 'setting-name' }, w.breakLength), lengthStepper('breakSeconds', 15, 300)),
-    ),
-
-    h('div', { class: 'panel' },
-      h('p', { class: 'label' }, w.backupLabel),
-      h('p', { class: 'quiet' }, w.backupNote),
-      !store.isSaving() && h('p', { class: 'quiet warn' }, w.notSaving),
-      makeBtn,
-      backupBox,
-      copyBtn,
-      fileBtn,
-    ),
-
-    h('div', { class: 'panel' },
-      h('p', { class: 'label' }, w.sheetLabel),
-      h('p', { class: 'quiet' }, w.sheetNote),
-      sheetBtn,
-    ),
-
-    h('div', { class: 'panel' },
-      h('p', { class: 'label' }, w.restoreLabel),
-      h('p', { class: 'quiet' }, w.restoreNote),
-      restoreBox,
-      h('label', { class: 'btn btn-line restore-pick' }, w.restoreFile, restoreFile),
-      restoreBtn,
-    ),
-
-    h('p', { class: 'version credits' }, w.credits),
-  );
-
   return {
-    keepsUp: () => true,
-    cleanUp() { clearTimeout(disarm); },
-    // Put the backup boxes away when leaving, so an old backup never lies around
-    // looking like a fresh one.
-    onHide() {
+    parts: [
+      h('h1', { class: 'sr-only' }, w.dividers.backup),
+      h('div', { class: 'panel' },
+        h('p', { class: 'label' }, w.backupLabel),
+        h('p', { class: 'quiet' }, w.backupNote),
+        !store.isSaving() && h('p', { class: 'quiet warn' }, w.notSaving),
+        makeBtn,
+        backupBox,
+        copyBtn,
+        fileBtn,
+      ),
+
+      h('div', { class: 'panel' },
+        h('p', { class: 'label' }, w.sheetLabel),
+        h('p', { class: 'quiet' }, w.sheetNote),
+        sheetBtn,
+      ),
+
+      h('div', { class: 'panel' },
+        h('p', { class: 'label' }, w.restoreLabel),
+        h('p', { class: 'quiet' }, w.restoreNote),
+        restoreBox,
+        h('label', { class: 'btn btn-line restore-pick' }, w.restoreFile, restoreFile),
+        restoreBtn,
+      ),
+    ],
+    tidy() {
+      clearTimeout(disarm);
       backupBox.value = '';
       backupBox.hidden = true;
       copyBtn.hidden = true;
       restoreBox.value = '';
-      stamp.hidden = true;
+      restoreBtn.dataset.armed = '';
+      restoreBtn.textContent = w.restoreButton;
     },
   };
 }

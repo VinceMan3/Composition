@@ -1,12 +1,13 @@
-// Progress: the Big Three with their levels, the total with Wilks and DOTS,
-// a chart of each lift, bodyweight, the tape measure, the training calendar,
-// and records.
+// Progress, behind four dividers. Lifts: the Big Three with their levels, the
+// total with Wilks and DOTS, and a chart of each. Body: bodyweight, the tape
+// measure and progress photos. Then the training calendar, and the records.
 // Everything is worked out in pounds and shown in the unit picked under More.
 
-import { h, put, art, count, twoTap } from '../ui.js';
+import { h, put, art, count, twoTap, framedSketch } from '../ui.js';
 import { chart } from '../chart.js';
-import { mark } from '../week.js';
-import { levelStrip } from '../levels.js';
+import { mark, weekKey } from '../week.js';
+import { dividers } from '../dividers.js';
+import { levelLine } from '../levels.js';
 import { collect, findSticker } from '../awards.js';
 import { dateKey, daysUntil, niceDate, findCardio, num, tidy } from '../log.js';
 import { BIG_THREE, bests, history, weighins, bodyweight, scores, level, monthChange } from '../strength.js';
@@ -16,7 +17,22 @@ import { growFrom, inkIn } from '../feel.js';
 import { MEASURES, lengthUnit, fromIn, toInFrom, showLength, measured, latestOf, addMeasure } from '../measures.js';
 
 export function render(el, ctx) {
-  const { words, store, sound, toast } = ctx;
+  const w = ctx.words.stats;
+  const parts = dividers(ctx, 'stats', [
+    { id: 'lifts', name: w.dividers.lifts, draw: () => liftsPart(ctx) },
+    { id: 'body', name: w.dividers.body, draw: () => bodyPart(ctx) },
+    { id: 'calendar', name: w.dividers.calendar, draw: () => calendarPart(ctx) },
+    { id: 'records', name: w.dividers.records, draw: () => recordsPart(ctx) },
+  ]);
+  put(el, parts.bar, parts.body);
+  return { onShow: parts.sync };
+}
+
+const aMonthAgo = () => dateKey(new Date(Date.now() - 30 * 86400000));
+
+// ---------- Lifts ----------
+function liftsPart(ctx) {
+  const { words, store } = ctx;
   const w = words.stats;
   const data = store.get();
   const unit = unitOf(data);
@@ -24,9 +40,8 @@ export function render(el, ctx) {
   const sex = data.settings.sex;
   const meetIn = data.meet ? daysUntil(data.meet.date) : -1;
   const unitTag = () => h('span', { class: 'total-unit' }, ` ${unit}`);
-  const monthAgo = dateKey(new Date(Date.now() - 30 * 86400000));
+  const monthAgo = aMonthAgo();
 
-  // ---------- the Big Three ----------
   const best = Object.fromEntries(BIG_THREE.map(id => [id, bests(data, id)]));
   const recentRecord = id => data.pages.some(p => p.date >= monthAgo &&
     ((p.summary && p.summary.records) || []).some(r => r.name === w.names[id] && r.kind !== 'top'));
@@ -55,16 +70,15 @@ export function render(el, ctx) {
     },
       h('span', { class: 'b3-n' }, b.max ? show(b.isTested ? b.max : Math.round(b.max), unit) : '–', b.max ? unitTag() : null),
       h('span', { class: 'b3-info' },
-        h('span', { class: 'b3-name' }, w.names[id]),
+        h('span', { class: 'b3-name' }, w.names[id], b.max ? h('span', { class: 'b3-source' }, b.isTested ? w.tested : w.estimated) : null),
         b.max
           ? h('span', { class: `b3-change${change > 0 ? ' up' : ''}` },
             change > 0 ? `▲ +${show(Math.round(change), unit)} ${unit} ${w.thisMonth}` : w.steady)
           : h('span', { class: 'b3-change' }, w.notYet),
-        b.max ? h('span', { class: 'b3-source' }, b.isTested ? w.tested : w.estimated) : null,
       ),
       record && art('ribbon-record.png', 'b3-ribbon', 240, 326),
       b.max
-        ? h('span', { class: 'b3-level' }, lv ? levelStrip(lv, w, unit) : h('span', { class: 'quiet' }, sex ? w.needBody : w.needSex))
+        ? h('span', { class: 'b3-level' }, lv ? levelLine(lv, w, unit) : h('span', { class: 'quiet' }, sex ? w.needBody : w.needSex))
         : null,
     );
   };
@@ -74,7 +88,7 @@ export function render(el, ctx) {
   const banner = h('div', { class: 'b3-total' },
     h('span', { class: 'b3-total-label' }, w.totalLabel),
     h('span', { class: 'b3-total-n' }, show(total, unit), h('span', { class: 'total-unit' }, ` ${unit}`)),
-    h('span', { class: 'b3-scores' }, sc ? `${w.wilks} ${sc.wilks} · ${w.dots} ${sc.dots}` : bw > 0 ? w.scoresNeedStandards : w.scoresNeed),
+    h('span', { class: 'b3-scores' }, sc ? [h('span', null, `${w.wilks} ${sc.wilks}`), h('span', null, `${w.dots} ${sc.dots}`)] : bw > 0 ? w.scoresNeedStandards : w.scoresNeed),
   );
 
   // ---------- one lift over time ----------
@@ -100,7 +114,40 @@ export function render(el, ctx) {
   });
   drawChart();
 
-  // ---------- bodyweight ----------
+  const month = new Date().toLocaleDateString('en-US', { month: 'long' });
+  return [
+    framedSketch('sketch-back-double-biceps.webp', w.figure),
+    h('div', { class: 'head-block beside-fig' },
+      h('p', { class: 'kicker' }, `${w.chartNo} · ${month}`),
+      h('h1', { class: 'heading' }, w.bigThree),
+    ),
+    // asked once; after that it lives with the settings under More
+    !sex && h('div', { class: 'row standards-row' },
+      h('span', { class: 'label' }, w.standardsFor),
+      h('div', { class: 'chips' }, sexButtons),
+    ),
+    h('div', { class: 'b3' }, BIG_THREE.map(liftRow)),
+    banner,
+    h('div', { class: 'wrap' },
+      h('a', { class: 'btn btn-line btn-small', href: '#calc' }, w.calcButton),
+      h('a', { class: 'btn btn-line btn-small', href: '#meet' }, words.meet.button, meetIn >= 0 && ` · ${meetIn ? count(meetIn, words.meet.buttonDays) : words.meet.isToday}`),
+    ),
+    h('section', { class: 'stats-part' },
+      h('h2', { class: 'part-title' }, w.chartLabel),
+      h('div', { class: 'chart panel' }, chartArt, h('div', { class: 'chips' }, liftChips)),
+    ),
+  ];
+}
+
+// ---------- Body ----------
+function bodyPart(ctx) {
+  const { words, store, sound, toast } = ctx;
+  const w = words.stats;
+  const data = store.get();
+  const unit = unitOf(data);
+  const unitTag = () => h('span', { class: 'total-unit' }, ` ${unit}`);
+  const monthAgo = aMonthAgo();
+
   const list = weighins(data);
   const latest = list[list.length - 1];
   const before = [...list].reverse().find(x => x.date <= monthAgo) || list[0];
@@ -150,7 +197,8 @@ export function render(el, ctx) {
   // ---------- the tape measure ----------
   const len = lengthUnit(unit);
   const hasAny = id => measured(data, id).length > 0;
-  let site = ctx.state.tapeSite || (MEASURES.find(m => hasAny(m.id)) || MEASURES.find(m => m.id === 'arms') || MEASURES[0]).id;
+  let site = ctx.state.tapeSite || '';      // the place whose box is open
+  let every = !!ctx.state.tapeAll;          // every place, or the ones you use
   const tapeArea = h('div', { class: 'tape-area' });
   const tapeBox = h('input', {
     class: 'write-in weigh-in tape-in',
@@ -170,21 +218,27 @@ export function render(el, ctx) {
     ctx.state.tapeSite = site;
     ctx.refresh();
   }
-  const siteChips = MEASURES.map(m => {
-    const last = latestOf(data, m.id);
-    return h('button', {
-      class: 'chip tape-chip',
-      type: 'button',
-      'data-site': m.id,
-      'aria-pressed': String(m.id === site),
-      onClick() {
-        site = m.id;
-        ctx.state.tapeSite = site;
-        for (const c of siteChips) c.setAttribute('aria-pressed', String(c.dataset.site === site));
-        drawTape();
+  // One line for each place: what it measured last. Tap it to write a new one.
+  const tapeRows = h('div', { class: 'tape-rows' });
+  function drawRows() {
+    const used = MEASURES.filter(m => hasAny(m.id));
+    const usual = used.length ? used : MEASURES.filter(m => ['arms', 'chest', 'waist'].includes(m.id));
+    const shown = every ? MEASURES : MEASURES.filter(m => usual.includes(m) || m.id === site);
+    tapeRows.replaceChildren(...shown.flatMap(m => {
+      const last = latestOf(data, m.id);
+      const open = m.id === site;
+      return [h('button', {
+        class: 'tape-row', type: 'button', 'data-site': m.id, 'aria-expanded': String(open),
+        onClick() { site = ctx.state.tapeSite = open ? '' : m.id; drawRows(); },
       },
-    }, m.name, last && h('span', { class: 'tape-chip-n' }, ` ${showLength(last.in, unit)}`));
-  });
+        h('span', { class: 'label' }, m.name),
+        h('span', { class: 'hand' }, last ? `${showLength(last.in, unit)} ${len}` : w.tapeMeasure),
+      ), open && tapeArea].filter(Boolean);
+    }), ...(shown.length < MEASURES.length || every ? [h('button', {
+      class: 'link-btn tape-all', type: 'button', onClick() { every = ctx.state.tapeAll = !every; drawRows(); },
+    }, every ? w.tapeFewer : w.tapeMore)] : []));
+    if (site) drawTape();
+  }
   function drawTape() {
     const m = MEASURES.find(x => x.id === site);
     const list = measured(data, site);
@@ -198,11 +252,7 @@ export function render(el, ctx) {
     const ch = last && last.change;
     tapeArea.replaceChildren(...[
       h('p', { class: 'quiet tape-how' }, m.how),
-      last
-        ? h('div', { class: 'row' },
-          h('p', { class: 'big-n' }, showLength(last.in, unit), h('span', { class: 'total-unit' }, ` ${len}`)),
-          ch ? h('p', { class: 'hand tape-change' }, `${ch > 0 ? '+' : '−'}${showLength(Math.abs(ch), unit)} ${len} ${w.tapeSince}`) : null)
-        : h('p', { class: 'hand' }, w.tapeNone),
+      ch ? h('p', { class: 'hand tape-change' }, `${ch > 0 ? '+' : '−'}${showLength(Math.abs(ch), unit)} ${len} ${w.tapeSince}`) : null,
       h('div', { class: 'weigh-row' }, tapeBox, h('button', { class: 'btn btn-small', type: 'button', 'data-sound': 'none', onClick: measureIt }, w.tapeWrite)),
       list.length >= 2 ? chartBox : list.length === 1 ? h('p', { class: 'quiet' }, w.tapeChartEmpty) : null,
       list.length > 0 && h('div', { class: 'compare' }, [...list].reverse().slice(0, 4).map(x => h('div', { class: 'compare-row' },
@@ -216,10 +266,19 @@ export function render(el, ctx) {
       ))),
     ].filter(Boolean));
   }
-  drawTape();
+  drawRows();
 
   // ---------- progress photos (kept on this phone only) ----------
   const shelf = h('div', { class: 'photo-shelf' });
+  const photosButton = h('button', {
+    class: 'btn btn-line photos-open', type: 'button', 'aria-expanded': String(!!ctx.state.photosOpen),
+    onClick() {
+      photosBox.hidden = !photosBox.hidden;
+      ctx.state.photosOpen = !photosBox.hidden;
+      photosButton.setAttribute('aria-expanded', String(!photosBox.hidden));
+      drawShelf();
+    },
+  }, w.photosLabel);
   const urls = [];
   const keepUrl = u => { urls.push(u); return u; };
   const picker = h('input', {
@@ -244,6 +303,8 @@ export function render(el, ctx) {
   async function drawShelf() {
     let list = [];
     try { list = await listPhotos(); } catch { list = []; }
+    photosButton.textContent = list.length ? `${w.photosLabel} · ${list.length}` : w.photosLabel;
+    if (photosBox.hidden) return;             // nothing is read off the phone until the album is open
     if (!list.length) { shelf.replaceChildren(h('p', { class: 'hand' }, w.photosNone)); return; }
     const tiles = await Promise.all([...list].reverse().map(async p => {
       const src = keepUrl(await photoUrl(p.id));
@@ -287,9 +348,38 @@ export function render(el, ctx) {
     document.body.append(box);
     shrink = growFrom(tile, pics, box);
   }
+  const photosBox = h('div', { class: 'panel photos', hidden: !ctx.state.photosOpen },
+    h('p', { class: 'quiet' }, w.photosNote),
+    h('label', { class: 'btn btn-line btn-small photo-add' }, w.photosAdd, picker),
+    shelf,
+  );
   drawShelf();
 
-  // ---------- the training calendar ----------
+  return [
+    h('div', { class: 'head-block is-tight' },
+      h('p', { class: 'kicker' }, w.bodyLabel),
+      h('h1', { class: 'heading' }, latest ? [show(latest.w, unit), unitTag()] : w.bodyNone),
+      change ? h('p', { class: 'hand' }, `${change > 0 ? '+' : '−'}${show(Math.abs(change), unit)} ${unit} ${w.inDays}`) : null,
+    ),
+    h('div', { class: 'weigh-row' },
+      weighBox,
+      h('button', { class: 'btn btn-small', type: 'button', 'data-sound': 'none', onClick: weighIn }, w.weighIn),
+    ),
+    h('div', { class: 'panel tape' }, tapeRows),
+    photosButton,
+    photosBox,
+    list.length > 0 && h('section', { class: 'stats-part' },
+      h('h2', { class: 'part-title' }, w.bodyChart),
+      h('div', { class: 'panel' }, bodyChart, h('div', { class: 'compare' }, recent)),
+    ),
+  ];
+}
+
+// ---------- Calendar ----------
+function calendarPart(ctx) {
+  const { words, store } = ctx;
+  const w = words.stats;
+  const data = store.get();
   const calBox = h('div', { class: 'cal-box' });
   let month = ctx.state.calendarMonth || new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   function drawCalendar() {
@@ -327,111 +417,47 @@ export function render(el, ctx) {
     const trained = new Set(data.pages.filter(p => p.date.startsWith(dateKey(first).slice(0, 7))).map(p => p.date)).size;
     calBox.replaceChildren(
       h('div', { class: 'cal-head' },
+        h('h1', { class: 'heading cal-month' }, first.toLocaleDateString('en-US', { month: 'long' }), h('span', { class: 'cal-year' }, ` ${first.getFullYear()}`)),
         h('button', { class: 'cal-arrow', type: 'button', 'aria-label': w.prevMonth, onClick: () => shift(-1) }, '‹'),
-        h('span', { class: 'cal-month' }, first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })),
         h('button', { class: 'cal-arrow', type: 'button', 'aria-label': w.nextMonth, onClick: () => shift(1) }, '›'),
       ),
+      h('p', { class: 'hand cal-count' }, count(trained, [words.notebook.week.day, words.notebook.week.days])),
       h('div', { class: 'cal-grid' },
         ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(d => h('span', { class: 'cal-name' }, d)),
         cells,
       ),
-      h('p', { class: 'hand cal-count' }, `${trained} ${trained === 1 ? words.notebook.week.day : words.notebook.week.days}`),
     );
   }
   drawCalendar();
 
-  // ---------- records and ribbons ----------
+  return [h('p', { class: 'kicker' }, w.calendarLabel), calBox, weekKey(words.notebook.week)];
+}
+
+// ---------- Records ----------
+function recordsPart(ctx) {
+  const w = ctx.words.stats;
+  const data = ctx.store.get();
   const records = [];
   for (const page of data.pages) {
     for (const r of (page.summary && page.summary.records) || []) records.push({ ...r, date: page.date, id: page.id });
   }
   records.reverse();
 
-  const monthName = new Date().toLocaleDateString('en-US', { month: 'long' });
-
-  put(el,
-    h('div', { class: 'b3-head' },
-      h('div', { class: 'b3-title' },
-        h('p', { class: 'kicker' }, `${w.chartNo} · ${monthName}`),
-        h('h1', { class: 'b3-heading' }, w.bigThree),
-        h('p', { class: 'b3-sub' }, w.bigNote),
-      ),
-      h('figure', { class: 'b3-fig' },
-        h('span', { class: 'b3-frame' }, art('sketch-back-double-biceps.webp', '', 550, 720)),
-        h('figcaption', null, w.figure),
-      ),
+  return [
+    h('div', { class: 'head-block is-tight' },
+      h('p', { class: 'kicker' }, w.recordsKicker),
+      h('h1', { class: 'heading' }, w.recordsLabel),
     ),
-    h('div', { class: 'row standards-row' },
-      h('span', { class: 'label' }, w.standardsFor),
-      h('div', { class: 'chips' }, sexButtons),
-    ),
-    h('div', { class: 'b3' }, BIG_THREE.map(liftRow)),
-    banner,
-    h('p', { class: 'quiet' }, w.tapToLog),
-    h('div', { class: 'wrap' },
-      h('a', { class: 'btn btn-line btn-small', href: '#calc' }, w.calcButton),
-      h('a', { class: 'btn btn-line btn-small', href: '#meet' }, words.meet.button, meetIn >= 0 && ` · ${meetIn ? count(meetIn, words.meet.buttonDays) : words.meet.isToday}`),
-    ),
-
-    h('section', { class: 'stats-part' },
-      h('h2', { class: 'part-title' }, w.chartLabel),
-      h('div', { class: 'chart panel' }, chartArt, h('div', { class: 'chips' }, liftChips)),
-    ),
-
-    h('section', { class: 'stats-part' },
-      h('h2', { class: 'part-title' }, w.bodyLabel),
-      h('div', { class: 'panel' },
-        latest
-          ? h('div', { class: 'row' },
-            h('p', { class: 'big-n' }, show(latest.w, unit), unitTag()),
-            change != null && h('p', { class: `hand ${change < 0 ? 'down-weight' : 'up-weight'}` }, `${change > 0 ? '+' : change < 0 ? '−' : ''}${show(Math.abs(change), unit)} ${unit} ${w.inDays}`),
-          )
-          : h('p', { class: 'hand' }, w.bodyNone),
-        h('div', { class: 'weigh-row' },
-          weighBox,
-          h('button', { class: 'btn btn-small', type: 'button', 'data-sound': 'none', onClick: weighIn }, w.weighIn),
-        ),
-        bodyChart,
-        recent.length > 0 && h('div', { class: 'compare' }, recent),
-      ),
-    ),
-
-    h('section', { class: 'stats-part tape' },
-      h('h2', { class: 'part-title' }, w.tapeLabel),
-      h('div', { class: 'panel' },
-        h('p', { class: 'quiet' }, w.tapeNote),
-        h('div', { class: 'chips tape-chips' }, siteChips),
-        tapeArea,
-      ),
-    ),
-
-    h('section', { class: 'stats-part photos' },
-      h('h2', { class: 'part-title' }, w.photosLabel),
-      h('div', { class: 'panel' },
-        h('p', { class: 'quiet' }, w.photosNote),
-        h('label', { class: 'btn btn-line btn-small photo-add' }, w.photosAdd, picker),
-        shelf,
-      ),
-    ),
-
-    h('section', { class: 'stats-part' },
-      h('h2', { class: 'part-title' }, w.calendarLabel),
-      h('div', { class: 'panel' }, calBox),
-    ),
-
-    h('section', { class: 'stats-part' },
-      h('h2', { class: 'part-title' }, w.recordsLabel),
-      records.length
-        ? h('div', { class: 'compare' }, records.slice(0, 12).map(r => h('button', {
-          class: 'compare-row record-row',
-          type: 'button',
-          onClick() { ctx.state.openPage = r.id; ctx.state.fixing = false; ctx.go('page'); },
-        },
-          h('span', { class: 'compare-name' }, art('ribbon-record.png', 'record-ribbon', 240, 326), r.name),
-          h('span', { class: 'compare-best' }, `${r.now} ${r.unit || 'lb'}`),
-          h('span', { class: 'compare-change hand' }, `${niceDate(r.date)} · ${w.was} ${r.was}`),
-        )))
-        : h('p', { class: 'hand', style: 'font-size:18px' }, w.recordsNone),
-    ),
-  );
+    records.length
+      ? h('div', { class: 'compare' }, records.slice(0, 40).map(r => h('button', {
+        class: 'compare-row record-row',
+        type: 'button',
+        onClick() { ctx.state.openPage = r.id; ctx.state.fixing = false; ctx.go('page'); },
+      },
+        h('span', { class: 'compare-name' }, art('ribbon-record.png', 'record-ribbon', 240, 326), r.name),
+        h('span', { class: 'compare-best' }, `${r.now} ${r.unit || 'lb'}`),
+        h('span', { class: 'compare-change hand' }, `${niceDate(r.date)} · ${w.was} ${r.was}`),
+      )))
+      : h('p', { class: 'hand' }, w.recordsNone),
+  ];
 }

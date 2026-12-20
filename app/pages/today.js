@@ -1,10 +1,11 @@
-// Today's page. Before a page is started it offers to repeat a past page or
-// start a fresh one; after that it is the page you write your sets on.
+// Today's page. Before a page is started it puts the workout that is most likely
+// next on top, one tap away. After that it is the page you write your sets on:
+// the lift you are on is open, and the others wait folded on one line each.
 
-import { h, put, titleBox, count, icon, art, shortDate, pageHead, framedSketch, twoTap, noteField, holdStill } from '../ui.js';
+import { h, put, titleBox, count, icon, shortDate, framedSketch, twoTap, noteField, holdStill } from '../ui.js';
 import * as log from '../log.js';
 import { clock } from '../rest.js';
-import { poseSketch } from '../poses.js';
+import { poseFor } from '../poses.js';
 import { collect } from '../awards.js';
 import { CARDIO, CARDIO_UNITS } from '../../content/cardio.js';
 
@@ -17,7 +18,7 @@ export function render(el, ctx) {
 function starting(el, ctx) {
   const { words, store, sound } = ctx;
   const w = words.today;
-  const past = log.pagesToRepeat(store.get());
+  const { next, others } = log.nextUp(store.get());
 
   function begin(page) {
     store.update(d => { d.draft = page; }, 'draft');
@@ -38,35 +39,57 @@ function starting(el, ctx) {
   const units = store.get().settings.units;
   const startBlank = () => begin(log.newPage(nameBox.value.trim() || w.untitled, units));
 
-  const onPage = { subject: 'start' };
+  // "last Friday", "yesterday", or the date when it was longer ago
+  function when(page) {
+    const ago = log.daysUntil(log.dateKey(), page.date);
+    const weekday = new Date(`${page.date}T12:00:00`).toLocaleDateString('en-US', { weekday: 'long' });
+    if (ago <= 0) return w.whenToday;
+    if (ago === 1) return w.whenYesterday;
+    return ago <= 7 ? w.whenLast.replace('{day}', weekday) : log.niceDate(page.date).split(' · ')[1];
+  }
+  const liftNames = page => [...page.lifts.map(e => log.findLift(store.get(), e.liftId).name), ...(page.cardio || []).map(c => log.findCardio(c.kindId).name)].join(', ');
+  const repeat = page => begin(log.repeatPage(store.get(), page));
+
+  const fresh = h('div', { class: 'start fresh', hidden: !!next },
+    nameBox,
+    h('div', { class: 'chips' }, w.titleIdeas.map(idea =>
+      h('button', { class: 'chip', type: 'button', 'data-sound': 'none', onClick: () => begin(log.newPage(idea, units)) }, idea))),
+    h('button', { class: 'btn', type: 'button', 'data-sound': 'none', onClick: startBlank }, w.blankButton),
+  );
+  const freshButton = next && h('button', {
+    class: 'btn btn-line fresh-open', type: 'button', 'aria-expanded': 'false',
+    onClick() {
+      freshButton.hidden = true;
+      fresh.hidden = false;
+      fresh.scrollIntoView({ block: 'nearest' });
+    },
+  }, w.freshButton);
+
   put(el,
     framedSketch('sketch-front-double-biceps.webp', w.figure),
-    pageHead(shortDate(), w.title, w.note),
-
-    past.length > 0 && h('div', { class: 'start' },
-      h('p', { class: 'label' }, w.repeatLabel),
-      h('p', { class: 'quiet' }, w.repeatNote),
-      past.map(page => h('button', {
-        class: 'repeat',
-        type: 'button',
-        'data-sound': 'none',
-        onClick: () => begin(log.repeatPage(store.get(), page)),
-      },
+    h('div', { class: 'head-block beside-fig' },
+      h('p', { class: 'kicker' }, shortDate()),
+      h('h1', { class: 'heading' }, w.title),
+      !next && h('p', { class: 'hand' }, w.note),
+    ),
+    next && h('button', { class: 'repeat is-next', type: 'button', 'data-sound': 'none', onClick: () => repeat(next) },
+      h('span', { class: 'kicker' }, w.nextLabel.replace('{when}', when(next))),
+      h('span', { class: 'repeat-title' }, next.title),
+      h('span', { class: 'repeat-meta' }, liftNames(next)),
+      h('span', { class: 'btn repeat-go' }, w.repeatGo),
+    ),
+    others.length > 0 && h('div', { class: 'start' },
+      h('p', { class: 'label' }, w.othersLabel),
+      others.map(page => h('button', { class: 'repeat', type: 'button', 'data-sound': 'none', onClick: () => repeat(page) },
         h('span', { class: 'repeat-title' }, page.title),
-        h('span', { class: 'repeat-go' }, w.repeatGo),
-        h('span', { class: 'repeat-meta' }, `${log.niceDate(page.date)} · ${count(page.lifts.length, words.count.lift)}`),
+        h('span', { class: 'repeat-meta' }, when(page).replace(w.whenLast.replace('{day}', ''), '')),
       )),
     ),
-
-    h('div', { class: 'start' },
-      h('p', { class: 'label' }, past.length ? w.blankLabel : w.startLabel),
-      nameBox,
-      h('div', { class: 'chips' }, w.titleIdeas.map(idea =>
-        h('button', { class: 'chip', type: 'button', 'data-sound': 'none', onClick: () => begin(log.newPage(idea, units)) }, idea))),
-      h('button', { class: 'btn', type: 'button', 'data-sound': 'none', onClick: startBlank }, w.blankButton),
-    ),
+    !next && h('p', { class: 'label' }, w.startLabel),
+    freshButton,
+    fresh,
   );
-  return onPage;
+  return { subject: 'start' };
 }
 
 // ---------- writing the page ----------
@@ -79,9 +102,11 @@ function writing(el, ctx) {
   const unit = page.unit;
   const save = () => store.update(() => {}, 'draft'); // the page is changed in place, then saved
 
-  let rows = [];      // rows[lift][set] = the pieces of that row on screen
-  let blocks = [];    // one element per lift
-  let active = firstOpen();
+  let rows = [];      // rows[lift][set] = the pieces of that row on screen; only the open lift has any
+  let blocks = [];    // one element per lift: its card when it is open, one line when it is folded
+  let active = firstOpen();              // the set you are on
+  let openLi = active ? active.li : -1;  // the lift that is open; -1 when all are folded
+  let folding = 0;                       // the moment between finishing a lift and folding it away
 
   function firstOpen(from = 0) {
     for (let li = from; li < page.lifts.length; li++) {
@@ -96,8 +121,6 @@ function writing(el, ctx) {
   const cleanNumber = text => text.replace(',', '.').replace(/[^0-9.]/g, '');
 
   // ----- the tools under the set you are on -----
-  const weightWord = h('span', { class: 'stepper-word' }, unit);
-  const repsWord = h('span', { class: 'stepper-word' }, w.cols.reps);
   const plateLine = h('div', { class: 'plates' });
   // warm-ups up to the set you are on (barbell lifts only)
   const warmList = h('div', { class: 'warmups', hidden: true });
@@ -116,16 +139,31 @@ function writing(el, ctx) {
   const weightPlus = stepButton(`+${log.STEP[unit]}`, 'More weight', 'w', 1);
   const repsMinus = stepButton('−1', 'Fewer reps', 'r', -1);
   const repsPlus = stepButton('+1', 'More reps', 'r', 1);
+  // How hard it was, for the set you are on.
+  const rpeBox = h('input', {
+    class: 'rpe', type: 'text', inputmode: 'decimal', autocomplete: 'off', 'aria-label': w.cols.rpe,
+    onInput() {
+      if (!active) return;
+      const { li, si } = active;
+      const clean = cleanNumber(rpeBox.value);
+      if (clean !== rpeBox.value) rpeBox.value = clean;
+      page.lifts[li].sets[si].rpe = clean;
+      save();
+      showNote(li, si);
+    },
+  });
   const tools = h('div', { class: 'set-tools' },
-    h('div', { class: 'stepper' }, weightMinus, weightWord, weightPlus),
-    h('div', { class: 'stepper' }, repsMinus, repsWord, repsPlus),
+    h('div', { class: 'set-keys' }, weightMinus, weightPlus, repsMinus, repsPlus),
     plateLine,
-    warmButton,
-    h('button', {
-      class: 'btn btn-small rest-btn',
-      type: 'button',
-      onClick: () => ctx.rest.start(store.get().settings.restSeconds),
-    }, `${w.rest} ${clock(data.settings.restSeconds)}`),
+    h('div', { class: 'set-extras' },
+      h('button', {
+        class: 'btn btn-line btn-small rest-btn',
+        type: 'button',
+        onClick: () => ctx.rest.start(store.get().settings.restSeconds),
+      }, `${w.rest} ${clock(data.settings.restSeconds)}`),
+      warmButton,
+      h('label', { class: 'rpe-box' }, w.cols.rpe, rpeBox),
+    ),
     warmList,
   );
 
@@ -155,8 +193,7 @@ function writing(el, ctx) {
     const { li, si } = active;
     const lift = liftOf(li);
     const timed = lift.kind === 'timed';
-    weightWord.textContent = unit;
-    repsWord.textContent = timed ? w.cols.seconds : w.cols.reps;
+    rpeBox.value = page.lifts[li].sets[si].rpe || '';
     repsMinus.textContent = timed ? '−5' : '−1';
     repsPlus.textContent = timed ? '+5' : '+1';
     if (!log.isBarbell(lift)) return;
@@ -191,7 +228,7 @@ function writing(el, ctx) {
   }
 
   function placeTools() {
-    for (const liftRows of rows) for (const r of liftRows) r.row.classList.remove('is-active');
+    for (const liftRows of rows) for (const r of liftRows || []) r.row.classList.remove('is-active');
     if (!active || !rows[active.li] || !rows[active.li][active.si]) {
       tools.remove();
       return;
@@ -203,6 +240,7 @@ function writing(el, ctx) {
   }
 
   function setActive(li, si) {
+    clearTimeout(folding);
     if (active && active.li === li && active.si === si) return;
     active = { li, si };
     holdStill(rows[li][si].row, placeTools);
@@ -217,10 +255,10 @@ function writing(el, ctx) {
     const prev = prevOf(li);
     const then = prev && prev.sets[si];
     const result = set.done && then ? log.compare(set, then, unit, liftOf(li)) : null;
-    r.note.hidden = !result;
-    if (!result) return;
-    r.note.textContent = result.dir ? `${result.text} ${w.onLastTime}` : w.same;
-    r.note.className = `set-note ${result.dir > 0 ? 'up' : result.dir < 0 ? 'down' : 'hand'}`;
+    const bits = [result && (result.dir ? `${result.text} ${w.onLastTime}` : w.same), set.rpe && `${w.cols.rpe} ${set.rpe}`].filter(Boolean);
+    r.note.hidden = !bits.length;
+    r.note.textContent = bits.join(' · ');
+    r.note.className = `set-note ${result && result.dir > 0 ? 'up' : result && result.dir < 0 ? 'down' : 'hand'}`;
   }
 
   // The pencilled-in numbers for a lift, which shift as sets get written.
@@ -241,6 +279,7 @@ function writing(el, ctx) {
   }
 
   function toggle(li, si) {
+    clearTimeout(folding);
     const entry = page.lifts[li];
     const set = entry.sets[si];
     const r = rows[li][si];
@@ -269,14 +308,57 @@ function writing(el, ctx) {
     r.check.setAttribute('aria-pressed', String(set.done));
     r.row.classList.toggle('is-done', set.done);
     afterEdit(li, si);
-    if (set.done) {
-      // Move on to the next open set: this lift first, then the rest.
-      const next = entry.sets.findIndex((s, i) => i > si && !s.done);
-      active = next >= 0 ? { li, si: next } : firstOpen(li + 1);
-    } else {
+    showCount();
+    if (!set.done) {
       active = { li, si };
+    } else {
+      // Move on to the next open set in this lift. When it was the last one, the
+      // lift folds away after a moment, long enough to read how it went, and the
+      // next one opens under it.
+      let next = entry.sets.findIndex((s, i) => i > si && !s.done);
+      if (next < 0) next = entry.sets.findIndex(s => !s.done);
+      active = next >= 0 ? { li, si: next } : null;
+      if (next < 0) folding = setTimeout(() => {
+        const then = firstOpen(li + 1);
+        openUp(then ? then.li : -1, li);
+      }, 650);
     }
     holdStill(r.row, placeTools);
+  }
+
+  // Opens one lift and folds the rest. `anchor` is the lift that keeps its place on
+  // the screen while the others move around it.
+  function openUp(li, anchor = li) {
+    clearTimeout(folding);
+    const scroller = el.parentElement;
+    const was = openLi;
+    const before = blocks[anchor] && blocks[anchor].getBoundingClientRect().top;
+    tools.remove();
+    openLi = li;
+    const si = li < 0 ? -1 : page.lifts[li].sets.findIndex(s => !s.done);
+    active = si < 0 ? null : { li, si };
+    for (const i of new Set([was, li])) {
+      if (i < 0 || !blocks[i]) continue;
+      const fresh = blockFor(i);
+      blocks[i].replaceWith(fresh);
+      blocks[i] = fresh;
+      settle(i);
+    }
+    placeTools();
+    if (!scroller || !blocks[anchor]) return;
+    scroller.scrollTop += blocks[anchor].getBoundingClientRect().top - before;
+    // and all of the open lift is in sight, above the bar at the bottom
+    const card = blocks[li < 0 ? anchor : li].getBoundingClientRect();
+    const top = scroller.getBoundingClientRect().top + 10, bottom = foot.getBoundingClientRect().top - 10;
+    if (card.bottom > bottom) scroller.scrollTop += Math.min(card.bottom - bottom, card.top - top);
+    else if (card.top < top) scroller.scrollTop -= top - card.top;
+  }
+
+  // Once a lift's block is on the page: its pencilled numbers and its notes.
+  function settle(li) {
+    if (li !== openLi) return;
+    showGhosts(li);
+    page.lifts[li].sets.forEach((_, si) => showNote(li, si));
   }
 
   function setRow(li, si) {
@@ -303,7 +385,6 @@ function writing(el, ctx) {
     };
     const weight = field('w', unit, 'decimal');
     const reps = field('r', lift.kind === 'timed' ? 'seconds' : 'reps', 'numeric');
-    const rpe = field('rpe', 'RPE', 'decimal', 'rpe');
     const check = h('button', {
       class: 'check',
       type: 'button',
@@ -315,9 +396,9 @@ function writing(el, ctx) {
     const note = h('p', { class: 'set-note', hidden: true });
     const row = h('div', { class: `set-row${set.done ? ' is-done' : ''}` },
       h('button', { class: 'set-n', type: 'button', 'aria-label': `Go to set ${si + 1}`, onClick: () => setActive(li, si) }, String(si + 1)),
-      weight, reps, rpe, check, note,
+      weight, reps, check, note,
     );
-    return { row, weight, reps, rpe, check, note };
+    return { row, weight, reps, check, note };
   }
 
   // ----- one lift -----
@@ -338,6 +419,23 @@ function writing(el, ctx) {
     });
   }
 
+  const blockFor = li => (li === openLi ? liftBlock(page.lifts[li], li) : foldedLift(page.lifts[li], li));
+
+  // A lift waiting its turn, or done with: one line. Tap it to open it.
+  function foldedLift(entry, li) {
+    rows[li] = null;
+    const lift = liftOf(li);
+    const done = entry.sets.filter(s => s.done).length;
+    const all = done > 0 && done === entry.sets.length;
+    const best = all && log.bestSet(entry);
+    const says = best ? log.setText(best, lift) : done ? `${done} ${w.of} ${entry.sets.length}` : count(entry.sets.length, words.count.set);
+    return h('button', { class: `lift is-folded${all ? ' is-done' : ''}`, type: 'button', 'aria-expanded': 'false', onClick: () => openUp(li) },
+      h('span', { class: 'fold-tick', 'aria-hidden': 'true' }, all ? icon('M5 13l4.5 4.5L19 7') : null),
+      h('span', { class: 'lift-name' }, lift.name),
+      h('span', { class: 'fold-note' }, says),
+    );
+  }
+
   function liftBlock(entry, li) {
     const lift = liftOf(li);
     const prev = prevOf(li);
@@ -346,22 +444,21 @@ function writing(el, ctx) {
     const remove = twoTap(
       h('button', { class: 'lift-remove', type: 'button' }, w.removeLift),
       w.removeLiftConfirm,
-      () => { page.lifts.splice(li, 1); save(); active = firstOpen(); draw(); },
+      () => { page.lifts.splice(li, 1); save(); active = firstOpen(); openLi = active ? active.li : -1; draw(); },
     );
-    const block = h('section', { class: 'lift' },
+    const standing = liftNote(lift);
+    const written = !!(store.get().liftNotes[lift.id] || '').trim();
+    const block = h('section', { class: 'lift is-open' },
       h('div', { class: 'lift-head' },
-        h('div', null,
-          h('h2', { class: 'lift-name' }, lift.name),
-          h('p', { class: 'lift-last' }, prev ? `${w.lastTime}: ${log.setsText(prev.sets, lift)}` : w.firstTime),
-          liftNote(lift),
-        ),
-        remove,
+        h('h2', { class: 'lift-name' }, lift.name),
+        page.lifts.length > 1 && h('span', { class: 'kicker lift-place' }, w.place.replace('{n}', w.nth[li] || String(li + 1)).replace('{all}', page.lifts.length)),
+        h('p', { class: 'lift-last' }, prev ? `${w.lastTime}: ${log.setsText(prev.sets, lift)}` : w.firstTime),
+        written && standing,
       ),
       h('div', { class: 'set-cols', 'aria-hidden': 'true' },
         h('span'),
         h('span', null, lift.kind === 'bodyweight' ? w.cols.added : unit),
         h('span', null, lift.kind === 'timed' ? w.cols.seconds : w.cols.reps),
-        h('span', null, w.cols.rpe),
         h('span'),
       ),
       rows[li].map(r => r.row),
@@ -370,6 +467,7 @@ function writing(el, ctx) {
           class: 'btn btn-line btn-small',
           type: 'button',
           onClick() {
+            clearTimeout(folding);
             entry.sets.push({ w: '', r: '', rpe: '', done: false });
             save();
             if (!active) active = { li, si: entry.sets.length - 1 };
@@ -382,13 +480,17 @@ function writing(el, ctx) {
           onClick() {
             entry.sets.pop();
             save();
-            if (active && active.li === li && active.si >= entry.sets.length) active = firstOpen();
+            if (active && active.si >= entry.sets.length) {
+              const si = entry.sets.findIndex(s => !s.done);
+              active = si < 0 ? null : { li, si };
+            }
             redraw(li);
           },
         }, w.removeSet),
+        remove,
       ),
       // A note about this lift today only ("left shoulder felt off").
-      h('div', { class: 'day-note' }, noteField({
+      h('div', { class: 'day-note' }, !written && standing, noteField({
         get: () => entry.note,
         set: text => { if (text.trim()) entry.note = text; else delete entry.note; store.updateSoon(() => {}, 'draft'); },
         placeholder: w.dayNotePlaceholder,
@@ -400,11 +502,11 @@ function writing(el, ctx) {
     return block;
   }
 
-  const listEl = h('div', { class: 'lifts bleed' });
+  const listEl = h('div', { class: 'lifts' });
 
   // ----- cardio: boxing, running and the rest -----
   page.cardio = page.cardio || [];
-  const cardioEl = h('div', { class: 'lifts bleed' });
+  const cardioEl = h('div', { class: 'lifts' });
 
   function cardioBlock(entry, ci) {
     const kind = log.findCardio(entry.kindId);
@@ -505,24 +607,22 @@ function writing(el, ctx) {
   function redraw(li) {
     holdStill(blocks[li].querySelector('.lift-name'), () => {
       tools.remove();
-      const fresh = liftBlock(page.lifts[li], li);
+      const fresh = blockFor(li);
       blocks[li].replaceWith(fresh);
       blocks[li] = fresh;
-      showGhosts(li);
-      page.lifts[li].sets.forEach((_, si) => showNote(li, si));
+      settle(li);
+      showCount();
       placeTools();
     });
   }
 
   function draw() {
     rows = [];
-    blocks = page.lifts.map(liftBlock);
+    blocks = page.lifts.map((_, li) => blockFor(li));
     listEl.replaceChildren(...blocks);
     emptyNote.hidden = page.lifts.length + page.cardio.length > 0;
-    page.lifts.forEach((entry, li) => {
-      showGhosts(li);
-      entry.sets.forEach((_, si) => showNote(li, si));
-    });
+    if (openLi >= 0) settle(openLi);
+    showCount();
     placeTools();
   }
 
@@ -536,7 +636,13 @@ function writing(el, ctx) {
     onInput() { page.title = title.value; save(); },
     onBlur() { if (!title.value.trim()) { title.value = page.title = w.untitled; save(); } },
   });
-  const emptyNote = h('p', { class: 'hand', style: 'font-size:18px' }, w.empty);
+  const emptyNote = h('p', { class: 'hand' }, w.empty);
+  const countLine = h('p', { class: 'hand set-count' });
+  function showCount() {
+    const all = page.lifts.reduce((n, e) => n + e.sets.length, 0);
+    const done = page.lifts.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0);
+    countLine.textContent = all ? `${done} ${w.of} ${count(all, words.count.set)}` : '';
+  }
 
   const doneCount = () => page.lifts.reduce((n, e) => n + e.sets.filter(s => s.done).length, 0) + page.cardio.filter(c => c.done).length;
   const openCount = () => page.lifts.reduce((n, e) => n + e.sets.filter(s => !s.done).length, 0) + page.cardio.filter(c => !c.done).length;
@@ -567,29 +673,40 @@ function writing(el, ctx) {
     ctx.refresh();
   });
 
+  // The bar along the bottom, always in reach.
+  const foot = h('div', { class: 'page-foot' },
+    cardioTray,
+    h('a', { class: 'btn btn-line', href: '#add' }, w.addLift),
+    h('button', { class: 'btn btn-line btn-cardio', type: 'button', 'aria-expanded': 'false', onClick(e) {
+      cardioTray.hidden = !cardioTray.hidden;
+      e.currentTarget.setAttribute('aria-expanded', String(!cardioTray.hidden));
+    } }, w.addCardio),
+    fileButton,
+  );
+
   put(el,
-    poseSketch(data, page),
-    h('div', { class: 'head-block with-pose' },
+    h('div', { class: 'small-fig' }, framedSketch(poseFor(data, page), '')),
+    h('div', { class: 'head-block beside-fig' },
       h('p', { class: 'kicker' }, shortDate()),
       title,
+      countLine,
     ),
     emptyNote,
     listEl,
     cardioEl,
-    h('div', { class: 'page-actions' },
-      h('a', { class: 'btn btn-line', href: '#add' }, w.addLift),
-      h('button', { class: 'btn btn-line btn-cardio', type: 'button', onClick() { cardioTray.hidden = !cardioTray.hidden; } }, w.addCardio),
-      cardioTray,
-      fileButton,
-      tear,
-    ),
+    tear,
+    foot,
   );
-  draw();
-  drawCardio();
-
-  // Coming back from "add a lift": bring the new lift into view.
+  // Coming back from "add a lift": open the new lift, and bring it into view.
   const focusLift = ctx.state.focusLift;
   ctx.state.focusLift = null;
+  if (focusLift != null && page.lifts[focusLift]) {
+    openLi = focusLift;
+    const si = page.lifts[focusLift].sets.findIndex(s => !s.done);
+    active = si < 0 ? null : { li: focusLift, si };
+  }
+  draw();
+  drawCardio();
 
   // The round timer writes rounds into a boxing entry; show them as they land.
   const onRounds = () => drawCardio();
@@ -598,7 +715,7 @@ function writing(el, ctx) {
   return {
     subject: page.id,
     keepsUp: () => store.get().draft === page,
-    cleanUp() { window.removeEventListener('composition:rounds', onRounds); },
+    cleanUp() { clearTimeout(folding); window.removeEventListener('composition:rounds', onRounds); },
     onAttached() {
       if (focusLift == null || !blocks[focusLift]) return;
       title.grow();   // a long title wraps and pushes the lifts down, so size it first

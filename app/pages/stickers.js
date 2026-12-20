@@ -1,52 +1,74 @@
-// The sticker book: every sticker there is, the ones you have and how to
-// earn the rest. Tap one you have to take it off the cover or put it back.
+// The sticker book, behind its divider in the More tab: every sticker there is.
+// Tap one to read about it: how to earn it, or the day you did, with a button to
+// take it off the cover or put it back.
 
-import { h, put, art } from '../ui.js';
+import { h, art } from '../ui.js';
 import { niceDate } from '../log.js';
 import { STICKERS, hasSticker } from '../awards.js';
 
-export function render(el, ctx) {
+export function stickerBook(ctx) {
   const { words, store, sound } = ctx;
   const w = words.stickers;
   const data = store.get();
-  const have = STICKERS.filter(s => hasSticker(data, s)).length;
+  const toEarn = STICKERS.filter(s => s.earned);
+  const have = toEarn.filter(s => hasSticker(data, s)).length;
+  const about = h('div', { class: 'book-about', role: 'status' });
+  let open = null;
 
-  const cards = STICKERS.map(def => {
+  const isOff = def => !!(store.get().stickers[def.id] || {}).off;
+
+  function tell(def, card) {
     const mine = hasSticker(data, def);
-    const state = h('span', { class: 'book-state' });
-    const showState = () => {
-      const off = (store.get().stickers[def.id] || {}).off;
-      state.textContent = off ? w.offCover : w.onCover;
-      card.classList.toggle('is-off', !!off);
-    };
-    const card = h(mine ? 'button' : 'div', {
-      class: `book-card${mine ? '' : ' is-locked'}`,
-      type: mine ? 'button' : null,
-      'data-sound': mine ? 'none' : null,
-      onClick: mine ? () => {
-        store.update(d => { d.stickers[def.id] = { ...d.stickers[def.id], off: !(d.stickers[def.id] || {}).off }; });
-        sound.play('tap');
-        showState();
-      } : null,
-    },
-      h('span', { class: 'book-art' }, art(def.art, '', null, null, mine ? `${def.name} sticker` : '')),
-      h('span', { class: 'book-name' }, def.name),
-      mine
-        ? state
-        : h('span', { class: 'book-how' }, def.how),
-      mine && data.earned[def.id] && h('span', { class: 'book-date' }, `${w.earned} ${niceDate(data.earned[def.id])}`),
+    const day = data.earned[def.id];
+    const button = mine && h('button', {
+      class: 'btn btn-line btn-small',
+      type: 'button',
+      onClick() {
+        store.update(d => { d.stickers[def.id] = { ...d.stickers[def.id], off: !isOff(def) }; });
+        card.classList.toggle('is-off', isOff(def));
+        button.textContent = isOff(def) ? w.putOn : w.takeOff;
+      },
+    }, isOff(def) ? w.putOn : w.takeOff);
+    about.replaceChildren(
+      h('div', null,
+        h('p', { class: 'book-name' }, def.name),
+        h('p', { class: 'quiet' }, mine ? (day ? `${w.earned} ${niceDate(day)}` : w.starter) : def.how),
+      ),
+      ...(button ? [button] : []),
     );
-    if (mine) showState();
-    return card;
-  });
+  }
 
-  put(el,
-    h('div', { class: 'head-block', style: 'padding-right:0;min-height:0;gap:8px' },
-      h('p', { class: 'kicker' }, `${have} ${w.of} ${STICKERS.length}`),
+  const cardFor = def => {
+    const mine = hasSticker(data, def);
+    const card = h('button', {
+      class: `book-card${mine ? '' : ' is-locked'}${mine && isOff(def) ? ' is-off' : ''}`,
+      type: 'button',
+      'data-sticker': def.id,
+      'aria-expanded': 'false',
+      onClick() {
+        if (open) open.setAttribute('aria-expanded', 'false');
+        if (open === card) { open = null; about.remove(); return; }
+        open = card;
+        card.setAttribute('aria-expanded', 'true');
+        tell(def, card);
+        // the note goes under the row the sticker is in
+        const row = [...card.parentElement.querySelectorAll('.book-card')].filter(c => c.offsetTop === card.offsetTop);
+        row[row.length - 1].after(about);
+      },
+    },
+      h('span', { class: 'book-art' }, art(def.art, '', null, null)),
+      h('span', { class: 'book-label' }, def.short || def.name),
+    );
+    return card;
+  };
+
+  return [
+    h('div', { class: 'head-block is-tight is-row' },
       h('h1', { class: 'heading' }, w.title),
-      h('p', { class: 'hand' }, w.note),
-      h('a', { class: 'btn btn-line btn-small', href: '#more', style: 'align-self:flex-start' }, `← ${w.back}`),
+      h('p', { class: 'hand' }, `${have} ${w.of} ${toEarn.length}`),
     ),
-    h('div', { class: 'book' }, cards),
-  );
+    h('div', { class: 'book' }, toEarn.map(cardFor)),
+    h('p', { class: 'label book-starters' }, w.starters),
+    h('div', { class: 'book is-starters' }, STICKERS.filter(s => !s.earned).map(cardFor)),
+  ];
 }

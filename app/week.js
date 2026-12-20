@@ -48,7 +48,6 @@ export function weekOf(data, today = new Date()) {
 
 export function weekStrip(data, words, onOpen) {
   const days = weekOf(data);
-  const trained = days.filter(d => d.pages.length).length;
   const strip = h('div', { class: 'week', role: 'list' }, days.map(d => {
     const marks = [d.lifted && mark('lift'), d.boxed && mark('box'), d.ran && mark('cardio')].filter(Boolean);
     const said = [d.lifted && words.lifted, d.boxed && words.boxed, d.ran && words.cardio].filter(Boolean).join(', ') || words.rest;
@@ -64,13 +63,13 @@ export function weekStrip(data, words, onOpen) {
       : h('div', { class: cls, role: 'listitem', 'aria-label': label }, inside);
   }));
   return h('div', { class: 'week-box' },
-    h('div', { class: 'row' },
-      h('p', { class: 'label' }, words.label),
-      h('p', { class: 'hand week-count' }, `${trained} ${trained === 1 ? words.day : words.days}`),
-    ),
     strip,
-    h('p', { class: 'week-key' },
-      mark('lift'), words.lifted, mark('box'), words.boxed, mark('cardio'), words.cardio,
-    ),
+    // the key only when there is something besides a check to explain
+    days.some(d => d.boxed || d.ran) ? weekKey(words) : null,
   );
+}
+
+// What the marks mean.
+export function weekKey(words) {
+  return h('p', { class: 'week-key' }, mark('lift'), words.lifted, mark('box'), words.boxed, mark('cardio'), words.cardio);
 }
