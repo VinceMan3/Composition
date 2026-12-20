@@ -198,6 +198,14 @@ self.addEventListener('message', event => {
   })());
 });
 
+// The browser keeps code it has seen in a pocket of its own. This tells it to ask here each
+// time, or a new launch could mix its old pieces with the new version.
+function askAgain(saved) {
+  const headers = new Headers(saved.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(saved.body, { status: saved.status, statusText: saved.statusText, headers });
+}
+
 self.addEventListener('fetch', event => {
   const { request } = event;
   if (request.method !== 'GET') return;
@@ -210,7 +218,7 @@ self.addEventListener('fetch', event => {
     // Opening the app at any address inside it serves the app's page.
     const key = request.mode === 'navigate' ? './index.html' : request;
     const saved = await caches.match(key, { ignoreSearch: request.mode === 'navigate' });
-    if (saved) return saved;
+    if (saved) return /\.(js|css|html)$|\/$/.test(url.pathname) && ours ? askAgain(saved) : saved;
     const answer = fetch(ours ? fresh(request.url) : request).then(async response => {
       await keep(key, response.clone());
       return response;

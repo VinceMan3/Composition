@@ -1031,7 +1031,8 @@ with sync_playwright() as p:
         page.evaluate(ask); page.wait_for_timeout(3000); page.reload(); page.wait_for_selector('.page')
         check('updates: if one file of a new version does not come, none of it goes in', label() == 'today', label())
         newer['broken'] = False
-        page.evaluate(ask); page.wait_for_function("caches.match(new URL('content/wording.js', location.href).href).then(r => r.text()).then(t => t.includes('Newday'))", timeout=15000); page.close(); page = ctx.new_page(); page.goto(f'http://127.0.0.1:{site.server_address[1]}/index.html'); page.wait_for_selector('.page')
+        page.evaluate(ask); page.evaluate("async () => { for (let i = 0; i < 60; i++) { if ((await (await caches.match(new URL('content/wording.js', location.href).href)).text()).includes('Newday')) return; await new Promise(r => setTimeout(r, 200)); } }")
+        page.reload(); page.wait_for_selector('.page')
         check('updates: once it all comes, the next launch has it', label() == 'newday', label())
         ctx.close()
 
@@ -1635,7 +1636,7 @@ with sync_playwright() as p:
     ctx, page, errors = open_app(gl)
     loads = []
     page.on('request', lambda r: loads.append(r.url) if 'model/figure' in r.url else None)
-    page.evaluate(MONTHS); page.reload(); loads.clear(); page.wait_for_selector('.page')   # he loads by himself in a quiet moment, so count from here
+    page.evaluate(MONTHS); loads.clear(); page.reload(); page.wait_for_selector('.page')   # he is loaded while the app opens
     tab(page, 'map')
     try:
         page.wait_for_selector('.map-stage.is-3d', timeout=60000); ok3d = True
@@ -1656,7 +1657,7 @@ with sync_playwright() as p:
             small = [p for p, n in show.items() if n < 25]
             check('3D: all 46 muscles show from some side, big enough to tap', len(show) == 46 and not small, str(small))
         st = page.locator('.map-stage').bounding_box()
-        page.mouse.click(170, 218); page.wait_for_timeout(900)
+        page.mouse.click(170, 270); page.wait_for_timeout(900)
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
         check('3D: stepping back for the card, the garage still fills the screen', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)

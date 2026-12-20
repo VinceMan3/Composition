@@ -31,6 +31,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
   const app = $('#app'), pad = $('.pad'), slot = $('.slot'), strip = $('.strip'), rest = $('#rest'), tabs = $('.tabs');
   let where = 'up', y = 0, run = null, card = false;   // run: the move in the air, as a list of places
   let shown = 'pad';                                   // which of the two you can see
+  let wasClosed = null;                                // was the cover closed, last time it was measured
   let turn = 0;                                        // counts the moves, so a late one knows it is late
 
   // ----- the copy of its top edge -----
@@ -171,7 +172,10 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
 
   function to(name, { v = 0, quiet = false } = {}) {
     if (name === 'down' && card) name = 'away';
-    const was = where;
+    const was = where, closed = isCover();
+    // From one open page to another nothing here changes, and measuring would hold up the turn.
+    if (!quiet && name === 'up' && was === 'up' && !run && closed === wasClosed) return;
+    wasClosed = closed;
     where = name;
     app.classList.toggle('is-down', name !== 'up');
     measure();
