@@ -162,6 +162,11 @@ with sync_playwright() as p:
     page.evaluate("location.hash = 'filed'"); settle(page, 'today'); check('page filed with nothing filed goes to today', page.evaluate("location.hash") == '#today')
     page.evaluate("location.hash = 'nonsense'"); settle(page, 'cover')
     check('unknown address falls back to cover', True)
+    go(page, 'more'); part(page, 'stickers')
+    page.wait_for_function("[...document.querySelectorAll('.page .book-art img')].every(i => i.complete)")
+    over = page.evaluate("[...document.querySelectorAll('.page .book-card')].filter(c => c.querySelector('img').getBoundingClientRect().bottom > c.querySelector('.book-label').getBoundingClientRect().top + 1).map(c => c.dataset.sticker)")
+    check('sticker book: no picture lies over its name', over == [], str(over))
+    part(page, 'settings')
     check('turning pages: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -696,6 +701,11 @@ with sync_playwright() as p:
     full_pile = lambda n=5: page.wait_for_function("n => window.pile().length === n", arg=n, timeout=15000)
     full_pile()
     check('ready: all five tabs are drawn under the cover, out of reach', page.evaluate("window.pile().map(p => p.dataset.page).sort().join()") == 'map,more,notebook,stats,today' and page.evaluate("window.pile().every(p => p.inert && p.querySelector('.page-inner').childElementCount)"))
+    hidden = lambda n: page.evaluate("n => getComputedStyle(window.pile().find(p => p.dataset.page === n)).visibility", n)
+    check('smooth: pages in the pile are not drawn', all(hidden(n) == 'hidden' for n in ['today', 'stats', 'notebook', 'more']))
+    page.evaluate("document.querySelector('.tab[data-tab=stats]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+    near = hidden('stats'); page.evaluate("dispatchEvent(new PointerEvent('pointerup'))"); page.wait_for_timeout(800)
+    check('smooth: a finger on a tab wakes its page, and only for a moment', near == 'visible' and hidden('stats') == 'hidden', f"{near} {hidden('stats')}")
     tab(page, 'today')
     same = page.evaluate("""async () => { const before = document.querySelector('.page'), was = window.pile().find(p => p.dataset.page === 'stats'), seen = [];
       const inner = was.firstChild, watch = new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => seen.push(n.className)))); watch.observe(document.getElementById('stack'), { childList: true });
@@ -733,7 +743,10 @@ with sync_playwright() as p:
     page.locator('.lift >> nth=0').locator('.set-row input').first.fill('300'); page.wait_for_timeout(1500)
     check('ready: writing a set does not redraw the other tabs', page.evaluate("window.pile().find(p => p.dataset.page === 'stats').firstChild.dataset.same") == 'yes')
     page.locator('.lift >> nth=0').locator('.set-row input').nth(1).fill('5'); page.locator('.lift >> nth=0').locator('.check').first.click()
-    page.click('text=File page'); page.click('css=.page-foot >> text=Tap again'); settle(page, 'filed')
+    page.click('text=File page'); page.wait_for_selector('.toast:not([hidden])'); page.wait_for_timeout(250)   # it floats up into place
+    check('filing: the note stays clear of the button it is about', page.evaluate("document.querySelector('.toast').getBoundingClientRect().bottom <= document.querySelector('.page-foot').getBoundingClientRect().top + 1"))
+    page.click('css=.page-foot >> text=Tap again'); settle(page, 'filed')
+    check('filing: one lift is not called lifts', page.evaluate("[...document.querySelectorAll('.page .total')].every(t => t.querySelector('.total-n').textContent !== '1' || !/s$/i.test(t.querySelector('.label').textContent))"))
     n_pages = len(saved(page)['pages'])
     page.wait_for_function("window.pile().find(p => p.dataset.page === 'stats')?.firstChild.dataset.same !== 'yes' && /Fri13/.test(window.pile().find(p => p.dataset.page === 'notebook').textContent)", timeout=15000)
     check('ready: a filed page is written into the waiting tabs by itself', page.evaluate("!!window.pile().find(p => p.dataset.page === 'today')"))

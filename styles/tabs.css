@@ -278,7 +278,7 @@ button.filed-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) aut
 .setting .seg button { min-width: 62px; white-space: nowrap; }
 .book { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
 .book-card { padding: 0 0 2px; border: 0; background: none; box-shadow: none; gap: 5px; }
-.book-art { width: 84px; height: 84px; aspect-ratio: auto; }
+.book-art { width: 84px; height: 84px; aspect-ratio: auto; grid-template: 100% / 100%; }
 .book-label { font-size: var(--t-small); font-weight: 700; line-height: 1.15; text-wrap: balance; }
 .book-card.is-locked .book-label { color: var(--ink-soft); }
 :root[data-look="garage"] .book-card.is-locked .book-art img { filter: grayscale(1) brightness(.75) opacity(.38); }

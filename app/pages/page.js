@@ -23,7 +23,7 @@ function reading(el, ctx) {
   const w = words.page;
   const { data, i, page } = find(ctx);
   const prior = { ...data, pages: data.pages.slice(0, i) };
-  const sum = page.summary || log.summarize(prior, page);
+  const sum = { ...log.summarize(prior, page), ...page.summary };   // an old page may be missing a count
 
   const total = (n, label) => h('div', { class: 'total' },
     h('p', { class: 'total-n' }, Number(n).toLocaleString('en-US')),
@@ -38,10 +38,10 @@ function reading(el, ctx) {
       h('h1', { class: 'heading' }, page.title),
     ),
     h('div', { class: 'totals' },
-      total(sum.lifts, words.filed.totals.lifts),
-      total(sum.sets, words.filed.totals.sets),
+      total(sum.lifts, (sum.lifts === 1 ? words.filed.totalsOne : words.filed.totals).lifts),
+      total(sum.sets, (sum.sets === 1 ? words.filed.totalsOne : words.filed.totals).sets),
       total(Math.round(sum.volume), words.filed.totals.volume),
-      total(sum.minutes, words.filed.totals.minutes),
+      total(sum.minutes, (sum.minutes === 1 ? words.filed.totalsOne : words.filed.totals).minutes),
     ),
 
     (sum.records || []).length > 0 && h('div', null,

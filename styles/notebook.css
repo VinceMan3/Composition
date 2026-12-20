@@ -123,6 +123,10 @@
   border-image: var(--pad-under) 110 141 141 110 fill / calc(50 * var(--u)) calc(64 * var(--u)) calc(64 * var(--u)) calc(50 * var(--u));
   pointer-events: none;
 }
+/* Whole pixels, or a dark hair shows where the pieces of the picture meet. */
+@supports (width: round(1px, 1px)) {
+  .pad::before { top: round(var(--strip-h), 1px); right: calc(-1 * round(11 * var(--u), 1px)); bottom: calc(-1 * round(14 * var(--u), 1px)); border-image-width: round(50 * var(--u), 1px) round(64 * var(--u), 1px) round(64 * var(--u), 1px) round(50 * var(--u), 1px); }
+}
 
 /* The cover, turned up over the top while the notebook is open. */
 .strip {

@@ -85,8 +85,9 @@ function liftsPart(ctx) {
 
   const total = BIG_THREE.reduce((sum, id) => sum + best[id].top, 0);
   const sc = scores(total, bw, sex);
+  // The three above can be estimates; a total only counts what was really lifted, and says so.
   const banner = h('div', { class: 'b3-total' },
-    h('span', { class: 'b3-total-label' }, w.totalLabel),
+    h('span', { class: 'b3-total-label' }, BIG_THREE.some(id => best[id].max > best[id].top + 0.5) ? w.totalLifted : w.totalLabel),
     h('span', { class: 'b3-total-n' }, show(total, unit), h('span', { class: 'total-unit' }, ` ${unit}`)),
     h('span', { class: 'b3-scores' }, sc ? [h('span', null, `${w.wilks} ${sc.wilks}`), h('span', null, `${w.dots} ${sc.dots}`)] : bw > 0 ? w.scoresNeedStandards : w.scoresNeed),
   );
@@ -188,7 +189,7 @@ function bodyPart(ctx) {
   const recent = [...list].reverse().slice(0, 4).map(x => h('div', { class: 'compare-row' },
     h('span', { class: 'compare-name' }, niceDate(x.date)),
     h('span', { class: 'compare-best' }, `${show(x.w, unit)} ${unit}`),
-    twoTap(h('button', { class: 'lift-remove', type: 'button', style: 'grid-column:1 / -1;justify-self:start' }, w.remove), w.removeConfirm, () => {
+    twoTap(h('button', { class: 'lift-remove', type: 'button' }, w.remove), w.removeConfirm, () => {
       store.update(d => { d.weighins = d.weighins.filter(y => !(y.date === x.date && y.w === x.w)); });
       ctx.refresh();
     }),
@@ -258,7 +259,7 @@ function bodyPart(ctx) {
       list.length > 0 && h('div', { class: 'compare' }, [...list].reverse().slice(0, 4).map(x => h('div', { class: 'compare-row' },
         h('span', { class: 'compare-name' }, niceDate(x.date)),
         h('span', { class: 'compare-best' }, `${showLength(x.in, unit)} ${len}`),
-        twoTap(h('button', { class: 'lift-remove', type: 'button', style: 'grid-column:1 / -1;justify-self:start' }, w.remove), w.removeConfirm, () => {
+        twoTap(h('button', { class: 'lift-remove', type: 'button' }, w.remove), w.removeConfirm, () => {
           store.update(d => { d.measures = d.measures.filter(y => !(y.site === x.site && y.date === x.date)); });
           ctx.state.tapeSite = site;
           ctx.refresh();

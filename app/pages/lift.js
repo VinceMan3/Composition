@@ -135,7 +135,7 @@ export function render(el, ctx) {
     !big && heaviest > 0 && h('div', { class: 'totals' },
       total(show(heaviest, unit), w.heaviest),
       h('div', { class: 'total' },
-        h('p', { class: 'total-n' }, bestSetEver ? log.setText(bestSetEver, lift) : '–'),
+        h('p', { class: 'total-n is-set' }, bestSetEver ? log.setText(bestSetEver, lift) : '–'),
         h('p', { class: 'label' }, w.bestSet),
       ),
     ),
@@ -144,7 +144,7 @@ export function render(el, ctx) {
       h('div', { class: 'compare' }, [...logged].sort((x, y) => (x.date < y.date ? 1 : -1)).map(m => h('div', { class: 'compare-row' },
         h('span', { class: 'kicker' }, log.niceDate(m.date)),
         h('span', { class: 'compare-best' }, `${log.tidy(log.num(m.w))} ${m.unit || 'lb'}`),
-        twoTap(h('button', { class: 'lift-remove', type: 'button', style: 'grid-column:1 / -1;justify-self:start' }, w.remove), w.removeConfirm, () => {
+        twoTap(h('button', { class: 'lift-remove', type: 'button' }, w.remove), w.removeConfirm, () => {
           store.update(d => { d.maxes = d.maxes.filter(x => x.id !== m.id); });
           ctx.refresh();
         }),

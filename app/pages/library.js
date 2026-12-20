@@ -50,8 +50,9 @@ export function liftLibrary(ctx) {
       h('p', { class: 'kicker' }, w.kicker),
       h('h1', { class: 'heading' }, w.title),
     ),
-    // The find box starts as a magnifying glass and opens when tapped.
-    h('label', { class: 'find' }, icon('M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM15.3 15.3 20 20'), search),
+    // The find box starts as a button with a magnifying glass, and opens when tapped.
+    h('label', { class: 'find filed-find-box' }, icon('M10.5 17a6.5 6.5 0 1 1 0-13 6.5 6.5 0 0 1 0 13ZM15.3 15.3 20 20'),
+      h('span', { class: 'find-word', 'aria-hidden': 'true' }, w.findButton), search),
     listEl,
   ];
 }
