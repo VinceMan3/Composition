@@ -7,7 +7,7 @@
 // The page tells this worker which files it loaded on the very first visit
 // (app/offline.js), so everything is saved after one launch.
 
-const CACHE = 'composition-v12';
+const CACHE = 'composition-v13';
 
 // Big files that never change under the same name (the 3D model and three.js):
 // once saved they are served from the phone with no fresh copy fetched in the
@@ -17,6 +17,20 @@ const KEEP = /\/(model\/|app\/figure\/three\.)/;
 // Every drawing, saved up front so pages not opened yet still have their
 // art offline. A check in the tests fails if a file in art/ is missing here.
 const ART = [
+  './art/pad-front-down.webp',
+  './art/pad-front.webp',
+  './art/pad-mark-down.webp',
+  './art/pad-mark.webp',
+  './art/pad-name-down.webp',
+  './art/pad-name.webp',
+  './art/pad-rings-down.webp',
+  './art/pad-rings.webp',
+  './art/pad-rings2-down.webp',
+  './art/pad-rings2.webp',
+  './art/pad-strip-down.webp',
+  './art/pad-strip.webp',
+  './art/pad-under-down.webp',
+  './art/pad-under.webp',
   './art/badge-bag-5.webp',
   './art/badge-bench-225.webp',
   './art/badge-bw-bench.webp',
@@ -105,7 +119,6 @@ const ART = [
   './art/paper.webp',
   './art/ribbon-record.png',
   './art/poses.webp',
-  './art/ring.svg',
   './art/sketch-back-double-biceps.webp',
   './art/sketch-front-double-biceps.webp',
   './art/sketch-front-lat-spread.webp',

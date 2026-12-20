@@ -12,9 +12,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" sizes="192x192" href="art/icon/icon-192.png">
 <link rel="apple-touch-icon" href="art/icon/icon-180.png">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shrikhand&family=Bowlby+One&family=Archivo+Narrow:wght@600;700&family=Special+Elite&family=Handlee&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Archivo+Narrow:wght@600;700&family=Special+Elite&family=Handlee&display=swap">
 <link rel="stylesheet" href="content/colors.css">
 <link rel="stylesheet" href="styles/base.css">
+<link rel="stylesheet" href="styles/notebook.css">
 <link rel="stylesheet" href="styles/motion.css">
 <link rel="stylesheet" href="styles/pages.css">
 <link rel="stylesheet" href="styles/tabs.css">
@@ -23,6 +24,7 @@
 </head>
 <body>
 <div class="app" id="app" data-page="cover">
+  <div class="pad">
   <header class="strip">
     <a class="wordmark" id="wordmark" href="#cover">Composition</a>
     <span class="strip-note" id="strip-note"></span>
@@ -30,6 +32,7 @@
   <div class="rings" aria-hidden="true"></div>
 
   <main class="stack" id="stack"></main>
+  </div>
 
   <div class="rest" id="rest" hidden></div>
 

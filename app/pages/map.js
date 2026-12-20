@@ -85,7 +85,7 @@ export function render(el, ctx) {
   const modes = h('div', { class: 'map-modes', role: 'group', 'aria-label': w.modeLabel }, modeButton(false, w.explore), modeButton(true, w.week));
   const room = h('div', { class: 'map-room', 'aria-hidden': 'true' }, h('div', { class: 'map-room-soft' }));
   const stage = h('div', { class: 'map-stage' }, fig, legend, hint, zoomOut, listEl, dock);
-  if (live) stage.prepend(room);
+  if (live) stage.prepend(h('div', { class: 'map-view' }, room));   // cut to the pad's shape; the card is not
 
   function showWeek(on) {
     state.week = on;

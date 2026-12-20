@@ -50,6 +50,13 @@
   --desk: #1C120A;          /* the garage, before its picture has loaded */
   --room: url(../art/garage-up.webp);            /* Papa's garage behind the notebook: lights up */
   --room-wide: url(../art/garage-up-wide.webp);  /* the same room on a wide screen */
+  --pad-front: url(../art/pad-front.webp);      /* the notebook itself, made in tools/art/notebook */
+  --pad-under: url(../art/pad-under.webp);
+  --pad-strip: url(../art/pad-strip.webp);
+  --pad-rings: url(../art/pad-rings.webp);
+  --pad-rings-open: url(../art/pad-rings2.webp);
+  --pad-name: url(../art/pad-name.webp);
+  --pad-mark: url(../art/pad-mark.webp);
   --bulb: rgba(255, 196, 128, .30);              /* the bulb's light on the cover and the page edges */
   --bulb-page: rgba(255, 252, 238, .34);         /* and on the paper */
   --tape: #EFE2A6;          /* the tape holding the verse card */
@@ -93,8 +100,16 @@
   --tc-ray: #BCD8E7;
   --tc-sun: rgba(253, 244, 214, .7);
   --tc-stock: #FBF7EA;      /* trading card: the white card stock border */
-  --tc-back: #D9C7A0;       /* trading card: the grey-brown cardboard back */
-  --tc-back-ink: #3A2E22;   /* trading card: printing on the back */
+  --tc-edge: #D6C39A;       /* the cut edge of the thick card */
+  --tc-back: #A9CBE0;       /* the back: the same baby blue as the cover */
+  --tc-back-title: #7A2233;  /* the name and "Did you know?" on it */
+  --tc-back-drop: #F6EDCD;
+  --tc-band-1: #7A2233;     /* the racing stripes, from the outside in */
+  --tc-band-2: #C8552B;
+  --tc-band-3: #E9B42C;
+  --tc-band-4: #F6EDCD;
+  --tc-ticket: #1D3B52;     /* the two little tickets with your numbers */
+  --tc-back-ink: #1D2F40;   /* trading card: printing on the back */
   --tc-badge: #9DC3E6;      /* trading card: the round number badge */
   --tc-badge-ink: #1E2A44;
 }
@@ -152,6 +167,13 @@
   --desk: #0D0805;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-wide: url(../art/garage-down-wide.webp);
+  --pad-front: url(../art/pad-front-down.webp);      /* the notebook itself, made in tools/art/notebook */
+  --pad-under: url(../art/pad-under-down.webp);
+  --pad-strip: url(../art/pad-strip-down.webp);
+  --pad-rings: url(../art/pad-rings-down.webp);
+  --pad-rings-open: url(../art/pad-rings2-down.webp);
+  --pad-name: url(../art/pad-name-down.webp);
+  --pad-mark: url(../art/pad-mark-down.webp);
   --bulb: rgba(255, 190, 120, .13);
   --bulb-page: rgba(255, 214, 160, .08);
   --tape: #6E6A74;
@@ -192,7 +214,15 @@
   --tc-ray: #5C1C2A;
   --tc-sun: rgba(196, 120, 130, .34);
   --tc-stock: #4A4D54;
-  --tc-back: #2A2C31;
+  --tc-edge: #4A3F42;
+  --tc-back: #4A1522;
+  --tc-back-title: #F3C65A;
+  --tc-back-drop: #1A070C;
+  --tc-band-1: #1C1B20;
+  --tc-band-2: #5B4A86;
+  --tc-band-3: #A8293F;
+  --tc-band-4: #E0A83A;
+  --tc-ticket: #1C1B20;
   --tc-back-ink: #DCD6CC;
   --tc-badge: #C4B2EA;
   --tc-badge-ink: #141218;

@@ -1,0 +1,15 @@
+"""Renders every piece of the notebook in both looks and saves them into art/pad-*.webp.
+
+  python tools/art/notebook/make.py [part ...]        (all of them if none is named)
+
+The pieces are described at the top of pad.py; styles/notebook.css puts them together."""
+import subprocess, sys, os, tempfile
+from PIL import Image
+HERE = os.path.dirname(os.path.abspath(__file__)); ART = os.path.join(HERE, '..', '..', '..', 'art')
+PARTS = dict(front=(2.2, 80), under=(2.2, 82), strip=(2.6, 82), rings=(3, 86), rings2=(3, 86), name=(3, 88), mark=(3, 90))
+for part in sys.argv[1:] or PARTS:
+    for look, end in (('paper', ''), ('garage', '-down')):
+        raw = os.path.join(tempfile.gettempdir(), f'pad-{part}-{look}.png'); scale, quality = PARTS[part]
+        subprocess.run([sys.executable, os.path.join(HERE, 'pad.py'), part, look, raw, '160', str(scale)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        to = os.path.join(ART, f'pad-{part}{end}.webp'); Image.open(raw).save(to, quality=quality, method=6, alpha_quality=92)
+        print(os.path.basename(to), os.path.getsize(to) // 1024, 'KB')

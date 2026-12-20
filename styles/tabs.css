@@ -10,7 +10,7 @@
   height: 56px;
   margin-left: calc(var(--side-l) * -1);
   margin-right: calc(var(--side-r) * -1);
-  padding: 18px 10px 0 12px;
+  padding: calc(22 * var(--u) - 4px) 10px 0 12px;
   display: flex;
   align-items: flex-end;
   gap: 3px;
@@ -183,7 +183,7 @@
 .rpe-box { margin-left: auto; display: flex; align-items: center; gap: 5px; font-size: var(--t-small); font-weight: 700; letter-spacing: .06em; color: var(--ink-soft); }
 .rpe-box input { width: 42px; height: 40px; padding: 0; border: 0; border-bottom: 1.5px solid var(--rule); border-radius: 0; background: none; font-family: var(--f-hand); font-size: var(--t-name); color: var(--pen); text-align: center; }
 .rpe-box input:focus { outline: none; border-bottom-color: var(--pen); }
-@media (max-width: 370px) { .set-extras .btn { padding: 0 6px; letter-spacing: 0; } .rpe-box { gap: 3px; letter-spacing: 0; } .rpe-box input { width: 34px; } }
+@media (max-width: 400px) { .set-extras .btn { padding: 0 6px; letter-spacing: 0; } .rpe-box { gap: 3px; letter-spacing: 0; } .rpe-box input { width: 34px; } }
 .page-today .lift-foot { align-items: center; padding: 8px 0 0; }
 .page-today .lift-foot .lift-remove { margin-left: auto; min-height: 40px; }
 .page-today .day-note { display: flex; flex-wrap: wrap; gap: 0 18px; padding: 4px 0 0; }
@@ -197,8 +197,8 @@
   position: sticky;
   z-index: 3;
   bottom: 0;
-  margin: auto calc(var(--side-r) * -1) -32px calc(var(--side-l) * -1);
-  padding: 10px 12px;
+  margin: auto calc(var(--side-r) * -1) calc(var(--page-end) * -1) calc(var(--side-l) * -1);
+  padding: 10px 21px 13px;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;

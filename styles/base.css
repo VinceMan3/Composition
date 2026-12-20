@@ -4,21 +4,14 @@
 
 :root {
   color-scheme: light;
-  --f-mast: 'Shrikhand', Georgia, serif;                       /* the masthead */
   --f-head: 'Bowlby One', Impact, sans-serif;                  /* headings and big numbers */
   --f-ui: 'Archivo Narrow', 'Arial Narrow', Arial, sans-serif; /* labels and buttons */
   --f-type: 'Special Elite', 'Courier New', monospace;         /* typewriter captions */
   --f-hand: 'Handlee', 'Segoe Print', cursive;                 /* handwriting */
-  --strip-h: 46px;
   --tabs-h: 68px;
   --side-l: max(50px, env(safe-area-inset-left, 0px));
   --side-r: max(13px, env(safe-area-inset-right, 0px));
   --margin-x: 37px;              /* where the red margin line runs */
-  /* How much of the garage shows around the notebook. */
-  --room-top: 30px;
-  --room-side: 7px;
-  --room-bottom: 7px;
-  --corner: 11px;                /* the notebook's rounded corners */
 
   /* The sizes words come in, small to large. */
   --t-tiny: 11px;                /* captions under a picture */
@@ -110,100 +103,6 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; border-radius: 4px; }
 [hidden] { display: none !important; }
 
-/* ---------- the shell ---------- */
-.app {
-  position: relative;
-  top: var(--room-top);
-  height: calc(100% - var(--room-top) - var(--room-bottom));
-  width: calc(100% - 2 * var(--room-side));
-  max-width: 520px;
-  margin: 0 auto;
-  border-radius: var(--corner);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--paper);
-  /* the thickness of the book, then its shadow: the bulb is up and to the left */
-  box-shadow:
-    0 0 0 1px rgba(10, 6, 3, .75),
-    1px 2px 0 1px var(--paper-edge), 2px 3px 0 1px rgba(10, 6, 3, .55),
-    6px 10px 14px rgba(0, 0, 0, .5), 12px 22px 44px rgba(0, 0, 0, .6);
-}
-/* The bulb catching the top left edge of the cover board. */
-.app::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  border-radius: inherit;
-  pointer-events: none;
-  box-shadow: inset 1.5px 1.5px 1px var(--bulb), inset -1px -1px 2px rgba(0, 0, 0, .28);
-}
-/* A narrow phone needs the width for words. */
-@media (max-width: 380px) { :root { --room-side: 4px; } }
-@media (min-height: 780px) { :root { --room-top: 44px; } }
-/* Closed, the notebook sits lower and shows more of the room. */
-@media (min-height: 740px) {
-  .app[data-page="cover"] { --room-top: 74px; --room-side: 14px; --room-bottom: 16px; }
-}
-/* Opening it picks it up toward you. */
-@media (prefers-reduced-motion: no-preference) and (min-height: 740px) {
-  .app:not([data-page="cover"]) { animation: pick-up .3s cubic-bezier(.2, .7, .3, 1); }
-  @keyframes pick-up { from { transform: translateY(40px); } to { transform: none; } }
-}
-
-/* The strip of cover above the rings. */
-.strip {
-  position: relative;
-  z-index: 5;
-  flex: none;
-  height: var(--strip-h);
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background:
-    radial-gradient(90% 190% at 12% -30%, var(--bulb), transparent 70%),
-    linear-gradient(180deg, rgba(255, 255, 255, .20), transparent 40%, rgba(20, 30, 45, .26)),
-    url(../art/cover-wear.webp) 0 0 / 400px 400px,
-    radial-gradient(rgba(29, 59, 82, .2) 1px, transparent 1.5px) 0 0 / 6px 6px,
-    var(--blue);
-  box-shadow: 0 2px 5px rgba(30, 20, 8, .4);
-}
-.wordmark {
-  font-family: var(--f-mast);
-  font-size: var(--t-head);
-  line-height: 1.2;
-  color: var(--maroon-ink);
-  text-shadow: 2px 2px 0 var(--mustard);
-  text-decoration: none;
-  transition: opacity .2s;
-}
-.strip-note {
-  font-size: var(--t-note);
-  font-weight: 700;
-  letter-spacing: .12em;
-  text-transform: uppercase;
-  color: var(--navy);
-  white-space: nowrap;
-}
-/* On the cover the big label carries the name, so the strip stays plain. */
-.app[data-page="cover"] .wordmark,
-.app[data-page="cover"] .strip-note { opacity: 0; pointer-events: none; }
-
-/* The wire rings: one drawn loop, repeated across the top. */
-.rings {
-  position: absolute;
-  z-index: 6;
-  left: 0;
-  right: 0;
-  top: calc(var(--strip-h) - 15px);
-  height: 36px;
-  pointer-events: none;
-  background: url(../art/ring.svg) 50% 0 / 22px 36px repeat-x;
-}
-
 .stack {
   position: relative;
   flex: 1;
@@ -246,7 +145,7 @@ button { cursor: pointer; }
 .page-inner {
   position: relative;
   min-height: 100%;
-  padding-block: 34px 32px;
+  padding-block: calc(33 * var(--u)) var(--page-end);
   padding-left: var(--side-l);
   padding-right: var(--side-r);
   display: flex;
@@ -525,7 +424,6 @@ button { cursor: pointer; }
     linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 8px, transparent calc(100% - 8px), rgba(0, 0, 0, .3)),
     radial-gradient(130% 100% at 30% 10%, transparent 55%, rgba(0, 0, 0, .26) 100%);
 }
-:root[data-look="garage"] .wordmark { color: var(--ink); text-shadow: 2px 2px 0 #050506; }
 :root[data-look="garage"] .strip-note { color: var(--on-maroon-label); }
 :root[data-look="garage"] .tabs {
   background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 40%, rgba(0, 0, 0, .25)), url(../art/paper.webp) 40px 200px / 420px 420px, var(--paper-warm);

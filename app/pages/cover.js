@@ -17,7 +17,7 @@ export function verseFor(date = new Date()) {
 // from the layout: `gap` is the open stretch between the verse and the card.
 // The first four hug the corners of the verse and the card; later ones fill in.
 const SPOTS = [
-  (W, gap, s) => ({ x: -0.02 * W, y: gap.top - s.h * 0.28 }),
+  (W, gap, s) => ({ x: -0.02 * W, y: gap.top - s.h * 0.38 }),
   (W, gap, s) => ({ x: W * 0.33, y: gap.top + (gap.height - s.h) * 0.42 }),
   (W, gap, s) => ({ x: W * 0.02, y: gap.bottom - s.h * 0.9 }),
   (W, gap, s) => ({ x: W * 0.99 - s.w, y: gap.top - s.h * 0.2 }),
