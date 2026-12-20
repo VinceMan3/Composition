@@ -181,7 +181,7 @@
    other with exact sizes, which also keeps the back's lists showing on iPhone. */
 .tc-inner {
   position: relative;
-  aspect-ratio: var(--tc-shape, 1.3);
+  aspect-ratio: var(--tc-shape, 1.25);
   transform-style: preserve-3d;
   transition: transform 420ms cubic-bezier(.3, .7, .2, 1);
   cursor: pointer;
@@ -667,7 +667,11 @@
 /* ---------- the garage he stands in ----------
    The page itself gives way to a window into the room. The header is written
    on the wall; the buttons and the cards are still paper. */
-.page-map.is-room { background: var(--desk); }
+.page-map.is-room { background: none; }
+/* The room is cut to the pad's shape, but the muscle card lies on top of the pad, so it keeps its corners. */
+.page-map.is-room:not(.is-parked):not(:has(.is-list)) { clip-path: none; }
+.page-map.is-room::before { content: ""; position: absolute; inset: 0; background: var(--desk); clip-path: var(--cut-shape); }
+.map-view { position: absolute; inset: 0; clip-path: var(--cut-shape); }
 .page-map.is-room .page-inner { background: none; }
 .page-map.is-room .map-stage { position: absolute; inset: 0; }
 .page-map.is-room .map-head { position: relative; z-index: 2; pointer-events: none; padding-left: 14px; padding-right: 12px; }
@@ -720,7 +724,7 @@
 /* the bulb lights the room itself, so the paper's shading stays off it, all but the shadow under the rings */
 .stack:has(.page-map.is-room)::after { background: linear-gradient(180deg, rgba(0, 0, 0, .5), transparent 22px); }
 /* small phones: two rows of controls, and a card that leaves him room */
-@media (max-width: 370px) { .tc-tilt { --tc-shape: 1.22; } .tc-about { line-height: 1.18; } }
+@media (max-width: 370px) { .tc-stripe { left: -1px; } .tc-tilt { --tc-shape: 1.22; } .tc-about { line-height: 1.18; } }
 @media (max-width: 380px) {
   .map-kicker { display: none; }
   .map-modes-row { flex-basis: auto; margin-top: 0; }

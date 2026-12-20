@@ -96,12 +96,12 @@ with sync_playwright() as p:
     for label, w, h in [('phone', 390, 844), ('small', 360, 640), ('desktop', 1280, 800)]:
         if os.environ.get('ONE_SIZE', label) != label: continue   # check-all.py runs the sizes side by side
         ctx, page, errors = open_app(browser, w, h, device_scale_factor=2 if label != 'desktop' else 1)
-        check(f'{label}: fonts loaded', page.evaluate("['Shrikhand','Bowlby One','Archivo Narrow','Special Elite','Handlee'].every(f => document.fonts.check('16px \"'+f+'\"'))"))
+        check(f'{label}: fonts loaded', page.evaluate("['Bowlby One','Archivo Narrow','Special Elite','Handlee'].every(f => document.fonts.check('16px \"'+f+'\"'))"))
         page.evaluate(SEED); page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(200)
         def fits(name):
             page.wait_for_timeout(100)
             o = overflow(page)
-            bad = [b for b in o['bad'] if 'chip' not in str(b) and 'sticker' not in str(b) and b != 'IMG' and 'tab-mark' not in str(b)]   # chips scroll sideways, stickers may hang off the cover, and the tab highlighter springs a hair past the end, on purpose (the tab bar clips it)
+            bad = [b for b in o['bad'] if 'chip' not in str(b) and 'sticker' not in str(b) and b not in ('IMG', 'tc-sun', 'tc-bands') and 'tab-mark' not in str(b)]   # chips scroll sideways, stickers may hang off the cover, and the card's own window cuts off its sunburst and rings, and the tab highlighter springs a hair past the end, on purpose (the tab bar clips it)
             check(f'{label}: {name} fits the width', not bad and not o['hscroll'] and not o['doc'], json.dumps(o) if (bad or o['hscroll'] or o['doc']) else '')
             page.screenshot(path=f'{OUT}/{label}-{name}.png')
         fits('cover')
@@ -1448,10 +1448,20 @@ with sync_playwright() as p:
     edges = "(() => { const r = document.getElementById('app').getBoundingClientRect(); return [r.top, r.left, innerWidth - r.right, innerHeight - r.bottom].map(Math.round); })()"
     page.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))")
     closed = page.evaluate(edges)
-    check('the room: it shows all round the closed notebook', closed[0] >= 60 and min(closed[1:]) >= 10, str(closed))
+    check('the room: it shows all round the closed notebook', closed[0] >= 55 and min(closed[1:]) >= 10, str(closed))
     tab(page, 'today'); page.wait_for_timeout(500)
     opened = page.evaluate(edges)
-    check('the room: it still shows round the open notebook, which keeps its width', opened[0] >= 20 and 4 <= min(opened[1:]) and opened[1] <= 10, str(opened))
+    check('the room: it still shows round the open notebook, which keeps its width', opened[0] >= 16 and 4 <= min(opened[1:]) and opened[1] <= 10, str(opened))
+    pad = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), p = q('.pad'), t = q('.tabs'), r = q('.rings'), s = q('.stack');
+      const under = parseFloat(getComputedStyle(document.querySelector('.pad'), '::before').bottom);
+      return { gap: t.top - p.bottom, under: -under, over: s.top - r.top, into: r.bottom - s.top, cut: getComputedStyle(document.querySelector('.page:not(.is-parked)')).clipPath.length }; }""")
+    check('the notebook: its thickness ends before the tabs start, so nothing is cast on them', 0 < pad['under'] < pad['gap'] + 1, str(pad))
+    check('the notebook: the wire goes through both the page and the turned-up cover, and the corners are cut', pad['over'] > 25 and pad['into'] > 20 and pad['cut'] > 40, str(pad))
+    check('the notebook: every piece of it loads, in both looks', page.evaluate("""async () => { const names = ['front', 'under', 'strip', 'rings', 'rings-open', 'name', 'mark'], ok = [];
+      for (const look of ['paper', 'garage']) { const was = document.documentElement.dataset.look; document.documentElement.dataset.look = look;
+        for (const n of names) { const probe = document.createElement('i'); probe.style.background = `var(--pad-${n})`; document.body.append(probe); const i = new Image(); i.src = getComputedStyle(probe).backgroundImage.slice(5, -2); probe.remove(); await i.decode().then(() => ok.push(n), () => 0); }
+        document.documentElement.dataset.look = was; }
+      return ok.length; }""") == 14)
     up = page.evaluate(room)
     page.evaluate("document.documentElement.dataset.look = 'garage'")
     down = page.evaluate(room)

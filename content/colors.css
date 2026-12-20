@@ -50,6 +50,13 @@
   --desk: #1C120A;          /* the garage, before its picture has loaded */
   --room: url(../art/garage-up.webp);            /* Papa's garage behind the notebook: lights up */
   --room-wide: url(../art/garage-up-wide.webp);  /* the same room on a wide screen */
+  --pad-front: url(../art/pad-front.webp);      /* the notebook itself, made in tools/art/notebook */
+  --pad-under: url(../art/pad-under.webp);
+  --pad-strip: url(../art/pad-strip.webp);
+  --pad-rings: url(../art/pad-rings.webp);
+  --pad-rings-open: url(../art/pad-rings2.webp);
+  --pad-name: url(../art/pad-name.webp);
+  --pad-mark: url(../art/pad-mark.webp);
   --bulb: rgba(255, 196, 128, .30);              /* the bulb's light on the cover and the page edges */
   --bulb-page: rgba(255, 252, 238, .34);         /* and on the paper */
   --tape: #EFE2A6;          /* the tape holding the verse card */
@@ -160,6 +167,13 @@
   --desk: #0D0805;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-wide: url(../art/garage-down-wide.webp);
+  --pad-front: url(../art/pad-front-down.webp);      /* the notebook itself, made in tools/art/notebook */
+  --pad-under: url(../art/pad-under-down.webp);
+  --pad-strip: url(../art/pad-strip-down.webp);
+  --pad-rings: url(../art/pad-rings-down.webp);
+  --pad-rings-open: url(../art/pad-rings2-down.webp);
+  --pad-name: url(../art/pad-name-down.webp);
+  --pad-mark: url(../art/pad-mark-down.webp);
   --bulb: rgba(255, 190, 120, .13);
   --bulb-page: rgba(255, 214, 160, .08);
   --tape: #6E6A74;
