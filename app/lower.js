@@ -174,7 +174,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
 
   function measure() {
     const { top } = app.getBoundingClientRect();
-    ledge.style.height = `${tabsTop() + 206}px`;
+    ledge.style.height = `${tabsTop() + 240}px`;
     setTaken(Math.round(innerHeight - top - tabsTop()), Math.round(peek()));
   }
 

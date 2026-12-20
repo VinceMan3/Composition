@@ -7,7 +7,9 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 ## Start here (Dec 20, afternoon)
 **The second try at the feel of round 6.** After the overnight round Vince could not change tabs on his iPhone 12, the drag lagged, cream still flashed, and the Map had too little room for him. `notes/smooth-slide.md` has the cause as far as it is known, what changed and what was and was not proved. **Next:** his verdict, from https://vinceman3.github.io/Composition/ (it works away from home). Then, with his OK, the welcome for new people and helpful empty pages.
 
-- **Nothing is ever hidden and shown again, only covered.** The waiting pages lie painted under the open one. While the notebook is down, the real one waits behind the garage picture (`.is-behind`) and a light copy of its top edge (`.peek`) shows. Keep it this way: an iPhone may throw away a tap whose touch makes something appear.
+- **Nothing is ever hidden and shown again, only covered.** The waiting pages lie painted under the open one. While the notebook is down, the real one waits as a dot behind the tabs and a light copy of its top edge (`.peek`) shows. Keep it this way: an iPhone throws away a tap whose touch makes something appear.
+- **The notebook and its pages always have a transform,** even at home. On an iPhone, going from `none` to some, or changing `z-index`, paints all of it again. The numbers are in `notes/smooth-slide.md`.
+- **No `background-blend-mode`.** An iPhone leaves it out.
 - **The opening screen** (`app/opening.js`) loads the pictures, letters, pages and the figure before the notebook shows. It gives up waiting after nine seconds.
 - **A new version goes into the offline copy whole or not at all** (`renew` in `sw.js`), and shows at the next launch.
 - **Real iPhone Safari:** push a branch whose name starts with `ios` and GitHub runs `tools/ios/drive.py` on a Mac with an iPhone 12 simulator (see `tools/README.md`).

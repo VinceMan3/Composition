@@ -126,10 +126,9 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   // Done with a page: back in the pile, or gone.
   function putAway(el) {
     if (el.onHide) el.onHide();
-    el.classList.remove('turn-up', 'turn-down', 'is-fading-out');
+    el.classList.remove('turn-up', 'turn-down', 'is-fading-out', 'is-next');
     if (pile.get(el.dataset.page) === el) {
-      el.inert = true;
-      el.classList.add('is-parked');
+      el.classList.add('is-parked');                    // and out of reach of keyboards once it is quiet (tidyPile)
       return;
     }
     if (el.cleanUp) el.cleanUp();
@@ -147,6 +146,10 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   }
   function tidyPile() {
     if (finishFlip || touching) return tidySoon();
+    // what could wait, because each of these has the phone look over a whole page
+    const late = [...pile.values()].find(el => !el.inert && el.classList.contains('is-parked'));
+    if (late) { late.inert = true; return tidySoon(60); }
+    if (currentEl && currentEl.classList.contains('is-next')) { currentEl.classList.remove('is-next'); return tidySoon(60); }
     const name = [...TABS, ...pile.keys()].find(n => n !== current && n !== (current === 'map' && garage && under) && (!pile.has(n) || pile.get(n).stamp !== stamp(n)));
     if (!name) return;
     tuck(name);
@@ -183,6 +186,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     if (garage && current === 'map') return raised(name);
 
     const prev = currentEl;
+    if (prev) prev.classList.remove('is-next');
     const forward = current ? ROUTES[name].at > ROUTES[current].at : true;
     // Opening or closing the cover gets the full, slower turn. Between the
     // inner pages the turn is quick, so moving back and forth stays light.
@@ -300,8 +304,9 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     const mover = forward ? prev : next;
     const shade = h('div', { class: `shade is-quick ${forward ? 'is-clearing' : 'is-falling'}` });
     stack.append(shade);
-    // The turning page sits above the other, and both above the pile (z-index in
+    // The turning page sits above the other, and both above the pile (z-index in base.css and
     // motion.css); it is not moved in the page, which would lose its place.
+    if (forward) next.classList.add('is-next');
     mover.classList.add(forward ? 'turn-up' : 'turn-down');
 
     let done = false;

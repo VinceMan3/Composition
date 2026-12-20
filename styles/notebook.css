@@ -59,15 +59,16 @@
 .app > *, .slot > .pad { pointer-events: auto; }
 .app > .rest, .app > .tabs { z-index: 5; }
 /* The notebook goes down inside this (app/lower.js): whatever is below the tabs is cut off,
-   so it goes down behind them. It is bigger than the notebook on the other sides, and a plain
-   box, which is the cheapest cut there is for a phone. */
+   so it goes down behind them. The cut is a little way down behind the tabs, so that some of every
+   page always shows above it: a phone drops the painting of a page that is cut off whole. It is
+   bigger than the notebook on the other sides, and a plain box, the cheapest cut there is. */
 .slot {
   position: relative;
   z-index: 1;
   flex: 1;
   min-height: 0;
-  margin: -200px -60px -6px;
-  padding: 200px 60px 6px;
+  margin: -200px -60px -40px;
+  padding: 200px 60px 40px;
   display: flex;
   flex-direction: column;
   overflow: hidden;

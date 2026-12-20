@@ -94,6 +94,9 @@
 /* Covered up by the open page, and nothing else. Hidden, the phone would forget how they look;
    see-through, it would blend each of them again for every frame of every move. */
 .page.is-parked { z-index: 0; }
+/* The one a turning page uncovers. It stays here until things are quiet: changing its place
+   has the phone paint all of it again (app/router.js, tidyPile). */
+.page.is-next { z-index: 1; }
 /* Every page keeps a layer and a transform of its own, so a turn changes nothing that has to be
    painted again (app/lower.js says why). */
 .stack > .page { will-change: transform; transform: translate3d(0, 0, 0); }
@@ -103,10 +106,9 @@
    speed, and the page never leaves the screen, which is when a phone forgets its painting. */
 @keyframes turn-up { from { transform: translate3d(0, 0, 0) scaleY(1); } to { transform: translate3d(0, 0, 0) scaleY(.03); } }
 @keyframes turn-down { from { transform: translate3d(0, 0, 0) scaleY(.03); } to { transform: translate3d(0, 0, 0) scaleY(1); } }
-.page.turn-up, .page.turn-down {
-  z-index: 3;
-  pointer-events: none;
-}
+.page.turn-up, .page.turn-down { pointer-events: none; }
+.page.turn-down { z-index: 3; }
+.shade.is-quick.is-clearing { z-index: 1; }
 .stack > .page { transform-origin: 50% 0; }
 .page.turn-up { animation: turn-up var(--flip-quick) cubic-bezier(.45, 0, .75, .5) forwards; }
 .page.turn-down { animation: turn-down var(--flip-quick) cubic-bezier(.25, .55, .35, 1) both; }
