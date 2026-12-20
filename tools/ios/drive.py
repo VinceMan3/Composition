@@ -13,7 +13,7 @@ UDID, PART, URL = sys.argv[1], sys.argv[2], 'http://localhost:8000/'
 os.makedirs('out', exist_ok=True)
 o = Options()
 for k, v in {'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': UDID}.items(): o.set_capability(k, v)
-for attempt in range(3):
+for attempt in range(6):
     try: d = webdriver.Safari(options=o); break
     except Exception as e: print('driver', e); time.sleep(10)
 bad = []
@@ -48,6 +48,7 @@ def frames(label, run):
     g = js("counting=false;return gaps")
     print(f'     {label}: {len(g)} frames, longest gaps {sorted(g)[-6:]}', flush=True)
 
+# ===== start
 d.get(URL)
 for i in range(14):     # the cover screen, until the notebook opens
     if i in (0, 1, 3): shot(f'0-opening-{i}')

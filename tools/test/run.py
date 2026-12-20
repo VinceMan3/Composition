@@ -701,12 +701,12 @@ with sync_playwright() as p:
     full_pile = lambda n=5: page.wait_for_function("n => window.pile().length === n", arg=n, timeout=15000)
     full_pile()
     check('ready: all five tabs are drawn under the cover, out of reach', page.evaluate("window.pile().map(p => p.dataset.page).sort().join()") == 'map,more,notebook,stats,today' and page.evaluate("window.pile().every(p => p.inert && p.querySelector('.page-inner').childElementCount)"))
-    hidden = lambda n: page.evaluate("n => getComputedStyle(window.pile().find(p => p.dataset.page === n)).visibility", n)
-    check('smooth: pages in the pile are not drawn', all(hidden(n) == 'hidden' for n in ['today', 'stats', 'notebook', 'more']))
-    page.evaluate("document.querySelector('.tab[data-tab=stats]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
-    near = hidden('stats'); page.evaluate("dispatchEvent(new PointerEvent('pointerup'))"); page.wait_for_timeout(800)
-    check('smooth: a finger on a tab wakes its page, and only for a moment', near == 'visible' and hidden('stats') == 'hidden', f"{near} {hidden('stats')}")
-    tab(page, 'today')
+    tab(page, 'today'); covered = page.evaluate("window.pile().filter(p => p.dataset.page !== 'map').map(p => { const c = getComputedStyle(p); return [c.visibility, c.display, c.opacity, Number(c.zIndex) < Number(getComputedStyle(document.querySelector('.page')).zIndex)]; })")
+    check('smooth: the waiting pages are covered up, never hidden, so a phone keeps them painted', len(covered) == 4 and all(c[0] == 'visible' and c[1] != 'none' and c[2] == '1' and c[3] for c in covered), str(covered))
+    # An iPhone drops a tap if the touch itself makes something hidden appear, so a touch may change nothing there.
+    stirred = page.evaluate("""async () => { let n = 0; const w = new MutationObserver(r => { n += r.length; }); w.observe(document.getElementById('stack'), { subtree: true, childList: true, attributes: true });
+      const t = document.querySelector('.tab[data-tab=stats]'); for (const k of ['pointerdown', 'touchstart']) t.dispatchEvent(new Event(k, { bubbles: true })); await new Promise(r => setTimeout(r, 120)); dispatchEvent(new PointerEvent('pointerup')); w.disconnect(); return n; }""")
+    check('tabs: a finger landing on one changes nothing yet, or an iPhone would ignore the tap', stirred == 0, str(stirred))
     same = page.evaluate("""async () => { const before = document.querySelector('.page'), was = window.pile().find(p => p.dataset.page === 'stats'), seen = [];
       const inner = was.firstChild, watch = new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => seen.push(n.className)))); watch.observe(document.getElementById('stack'), { childList: true });
       document.querySelector('.tab[data-tab=stats]').click(); await new Promise(r => { const look = () => document.querySelectorAll('.page').length === 1 && document.querySelector('.page') !== before ? r() : setTimeout(look, 20); look(); }); watch.disconnect();
@@ -1009,7 +1009,38 @@ with sync_playwright() as p:
         broken = page.evaluate("[...document.images].filter(i => !i.complete || !i.naturalWidth).map(i => i.src)")
         check('with no signal it opens, starts a page and shows Stats with its art', page.locator('.b3-row').count() == 3 and not broken, str(broken))
         check('offline: no script errors', not errors, '; '.join(errors[:4]))
+        # a newer version goes in whole, or not at all
+        ctx.set_offline(False)
+        newer = {'on': False}
+        def word(r):
+            real = r.fetch(); body = real.text()
+            r.fulfill(response=real, body=body.replace("today: 'Today',", "today: 'Newday',", 1))
+        ctx.route('**/content/wording.js', word)
+        ctx.route('**/content/lifts.js', lambda r: r.continue_() if newer['on'] else r.fulfill(status=500, body=''))
+        ask = "navigator.serviceWorker.ready.then(r => r.active.postMessage({ save: [], renew: true }))"
+        label = lambda: page.inner_text('.tab[data-tab=today]').strip().lower()
+        page.evaluate(ask); page.wait_for_timeout(3000); page.reload(); page.wait_for_selector('.page')
+        check('updates: if one file of a new version does not come, none of it goes in', label() == 'today', label())
+        newer['on'] = True
+        page.evaluate(ask); page.wait_for_timeout(3000); page.reload(); page.wait_for_selector('.page')
+        check('updates: once it all comes, the next launch has it', label() == 'newday', label())
         ctx.close()
+
+    # ---------- the cover screen while it gets ready ----------
+    ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); page = ctx.new_page(); errors = []; wire(page, errors)
+    page.route('**/garage-up.webp', lambda r: (time.sleep(.8), r.continue_()))
+    page.goto(BASE, wait_until='commit', opened=False); page.wait_for_function("document.querySelector('.opening-note')?.textContent", timeout=15000)
+    first = page.evaluate("[document.querySelector('.opening-note').textContent, document.elementFromPoint(195, 800).closest('.opening') !== null]")
+    check('opening: a screen says it is getting ready, and covers everything', first == ['Getting the garage ready', True], str(first))
+    page.wait_for_function("document.querySelector('.opening.is-done')", timeout=15000, polling=20)
+    ready_ = page.evaluate("[document.querySelectorAll('.page').length + window.pile().length, [...document.getElementById('stack').querySelectorAll('img:not([loading=lazy])')].every(i => i.complete)]")
+    check('opening: once it lifts, all the tabs are drawn and their pictures are in', ready_[0] >= 6 and ready_[1], str(ready_))
+    page.wait_for_function("!document.querySelector('#opening')"); check('opening: and then it is gone', True)
+    check('opening: no errors', not errors, '; '.join(errors[:4])); ctx.close()
+    ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); page = ctx.new_page(); wire(page, [])
+    page.add_init_script("HTMLImageElement.prototype.decode = () => new Promise(() => {})")   # a picture that never comes
+    page.goto(BASE, opened=False); began = time.time(); page.wait_for_function("!document.querySelector('#opening')", timeout=20000)
+    check('opening: a bad connection holds nobody up for long', time.time() - began < 13, f'{time.time() - began:.1f}'); ctx.close()
 
     # ---------- muscle map art ----------
     import xml.dom.minidom as _xml
@@ -1486,7 +1517,7 @@ with sync_playwright() as p:
     check('the room: it still shows round the open notebook, which keeps its width', opened[0] >= 16 and 4 <= min(opened[1:]) and opened[1] <= 10, str(opened))
     pad = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), p = q('.pad'), t = q('.tabs'), r = q('.rings'), s = q('.stack');
       const under = parseFloat(getComputedStyle(document.querySelector('.pad'), '::before').bottom);
-      return { gap: t.top - p.bottom, under: -under, over: s.top - r.top, into: r.bottom - s.top, cut: getComputedStyle(document.querySelector('.page:not(.is-parked)')).clipPath.length }; }""")
+      return { gap: t.top - p.bottom, under: -under, over: s.top - r.top, into: r.bottom - s.top, cut: getComputedStyle(document.querySelector('.stack')).clipPath.length }; }""")
     check('the notebook: its thickness ends before the tabs start, so nothing is cast on them', 0 < pad['under'] < pad['gap'] + 1, str(pad))
     check('the notebook: the wire goes through both the page and the turned-up cover, and the corners are cut', pad['over'] > 25 and pad['into'] > 20 and pad['cut'] > 40, str(pad))
     check('the notebook: every piece of it loads, in both looks', page.evaluate("""async () => { const names = ['front', 'under', 'strip', 'rings', 'rings-open', 'name', 'mark'], ok = [];
@@ -1505,12 +1536,12 @@ with sync_playwright() as p:
 
     # ---------- the notebook comes down to the garage ----------
     gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
-    PAD = "Math.round(document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top)"
-    PEEK = "Math.round(document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top)"
+    PAD = "Math.round(document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top)"
+    PEEK = "Math.round(document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top)"
     ctx, page, errors = open_app(gl, has_touch=True)
     wire_touch = ctx.new_cdp_session(page)
     def landed():   # the slide is over, however busy this computer is
-        page.wait_for_timeout(120); page.wait_for_function("document.querySelector('.slot').getAnimations({ subtree: true }).filter(a => /pad|peek/.test(a.effect.target.className)).length === 0", timeout=25000); page.wait_for_timeout(60)
+        page.wait_for_timeout(120); page.wait_for_function("document.querySelector('.app').getAnimations({ subtree: true }).filter(a => /pad|peek/.test(a.effect.target.className)).length === 0", timeout=25000); page.wait_for_timeout(60)
     def finger(x1, y1, x2, y2, steps=12, rest=0):
         send = lambda kind, pts: wire_touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
         send('touchStart', [{'x': x1, 'y': y1}])
@@ -1552,7 +1583,7 @@ with sync_playwright() as p:
     tab(page, 'today'); page.click('.repeat'); page.wait_for_selector('.title-input')
     page.click('.rest-btn'); page.wait_for_timeout(250)
     tab(page, 'map'); landed()
-    over = page.evaluate("Math.round(document.getElementById('rest').getBoundingClientRect().top - document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top)")
+    over = page.evaluate("Math.round(document.getElementById('rest').getBoundingClientRect().top - document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top)")
     check('garage: with the rest timer running, the notebook still peeks over it', 25 < over < 90, str(over))
     page.evaluate("location.hash = 'map'"); page.reload(); page.wait_for_selector('.page'); landed()
     check('garage: opened straight to the Map, it is already down with the cover closed', page.locator('.app.is-down').count() == 1 and page.evaluate("document.getElementById('app').dataset.page") == 'cover')
@@ -1567,12 +1598,13 @@ with sync_playwright() as p:
         tab(page, 'map'); page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
         for look in ['paper', 'garage']:
             page.evaluate("l => { document.documentElement.dataset.look = l; }", look); page.wait_for_timeout(80)
-            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-turn', '.map-list-btn'].map(q), p = q('.peek:not(.is-hidden), .pad:not(.is-hidden)'), m = q('.map-modes');
-              return { room: Math.min(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight), side: Math.min(...b.map(x => Math.min(x.left, innerWidth - x.right))), gap: p.top - Math.max(...b.map(x => x.bottom)), tall: Math.min(...b.map(x => x.height)), row: Math.max(...b.map(x => x.top)) - Math.min(...b.map(x => x.top)), top: m.top }; }""")
-            check(f'garage {w}x{h}, {look}: the room fills the screen and the buttons sit in a row over the notebook', spot['room'] >= -1 and spot['side'] >= 4 and spot['gap'] >= 0 and spot['tall'] >= 40 and spot['row'] < 2 and spot['top'] >= 4, str(spot))
+            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-turn', '.map-list-btn'].map(q), p = q('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad'), m = q('.map-modes');
+              return { room: Math.min(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight), side: Math.min(...b.map(x => Math.min(x.left, innerWidth - x.right))), gap: Math.min(...b.map(x => x.top)) - m.bottom, tall: Math.min(...b.map(x => x.height)), row: Math.max(...b.map(x => x.top)) - Math.min(...b.map(x => x.top)), top: m.top }; }""")
+            check(f'garage {w}x{h}, {look}: the room fills the screen and the buttons sit in a row under the switch', spot['room'] >= -1 and spot['side'] >= 4 and spot['gap'] >= 0 and spot['tall'] >= 40 and spot['row'] < 2 and spot['top'] >= 4, str(spot))
         if '_local' not in page.url:
-            him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()]; return [Math.min(...rs.map(r => r.left)), Math.max(...rs.map(r => r.right)), Math.min(...rs.map(r => r.top)), Math.max(...rs.map(r => r.bottom))].map(Math.round).concat(Math.round(document.querySelector('.map-turn').getBoundingClientRect().top)); })()")
-            check(f'garage {w}x{h}: all of him shows, above the buttons', him[0] >= 0 and him[1] <= w and him[2] >= 40 and him[3] <= him[4] + 2, str(him))
+            him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()]; return [Math.min(...rs.map(r => r.left)), Math.max(...rs.map(r => r.right)), Math.min(...rs.map(r => r.top)), Math.max(...rs.map(r => r.bottom))].map(Math.round).concat(Math.round(document.querySelector('.map-turn').getBoundingClientRect().bottom), Math.round(document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top), innerHeight); })()")
+            check(f'garage {w}x{h}: all of him shows, between the buttons and the notebook', him[0] >= 0 and him[1] <= w and him[2] >= him[4] - 2 and him[3] <= him[5] + 2, str(him))
+            check(f'garage {w}x{h}: he stands in the middle of the screen', abs((him[2] + him[3]) / 2 - h / 2) < h * .07, str(him))
         check(f'garage {w}x{h}: no errors', not errors, '; '.join(errors[:4]))
         ctx.close()
     if '_local' not in BASE:
@@ -1619,7 +1651,7 @@ with sync_playwright() as p:
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
         check('3D: stepping back for the card, the garage still fills the screen', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
-        whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
+        whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
         check('3D: the whole card shows over the tabs, and the notebook is out of its way', min(whole) >= -2, str(whole))
         page.click('.map-flex'); page.wait_for_timeout(300)
         check('3D: Flex it starts a move', page.evaluate("document.querySelector('.map-pose-btn') !== null"))
@@ -1683,7 +1715,7 @@ with sync_playwright() as p:
             }""")
             check('3D: he steps from pose to pose; a foot on the floor never slides', slide == [], str(slide))
         page.click('.tc-close'); page.wait_for_timeout(700)
-        check('3D: with the card put away, the notebook peeks again', page.evaluate("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top") > 25)
+        check('3D: with the card put away, the notebook peeks again', page.evaluate("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top") > 25)
         page.click('.map-pose-btn'); page.wait_for_timeout(500)
         rows = page.locator('.map-pose').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))

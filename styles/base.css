@@ -93,8 +93,8 @@ button { cursor: pointer; }
 }
 /* A long page goes soft just above the cut corners, so no line is sliced through by them.
    The cover has no lines, and a page being written has its buttons there (app/router.js). */
-.stack { --soft-end: linear-gradient(0deg, var(--page-low) 24%, transparent); }
-.stack.has-foot, .app[data-page="cover"] .stack { --soft-end: linear-gradient(transparent, transparent); }
+.stack::after { --soft-end: linear-gradient(0deg, var(--page-low) 24%, transparent); }
+.stack.has-foot::after, .app[data-page="cover"] .stack::after { --soft-end: linear-gradient(transparent, transparent); }
 /* Light on the page: shade under the binding, a warm glow from the upper
    left, and darker toward the far corner and the cut edges. */
 .stack::after {

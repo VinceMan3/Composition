@@ -42,8 +42,18 @@ for _name in ['click', 'fill', 'focus', 'hover', 'locator', 'press', 'get_attrib
 _reload = Page.reload
 def _quiet_reload(self, *a, **kw):
     self._reloading = True
-    try: return _reload(self, *a, **kw)
+    try: out = _reload(self, *a, **kw)
     finally: self._reloading = False
+    _opened(self)
+    return out
+# The app gets everything ready behind a cover screen first (app/opening.js).
+def _opened(page): page.wait_for_function("!document.querySelector('#opening:not(.is-done)')", timeout=20000, polling=30)
+_goto = Page.goto
+def _goto_opened(self, *a, opened=True, **kw):
+    out = _goto(self, *a, **kw)
+    if opened: _opened(self)
+    return out
+Page.goto = _goto_opened
 Page.reload = _quiet_reload
 SKIP_PILE = """(() => {
   const D = Document.prototype, all = D.querySelectorAll, open = e => !e.closest('.is-parked, .is-under');
