@@ -5,7 +5,7 @@ Read this first in any new session about Composition, whether in Claude Code on 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
 ## Start here (Dec 19, evening)
-Round 5 (`notes/round-5-plan.md`) is built: all eight steps are in `main` (PRs 36 to 42). **Waiting on Vince:** his verdict from his own iPhone, above all the blank moment between tabs and the jump after adding a lift, which only his phone can prove.
+Round 5 (`notes/round-5-plan.md`) is built and in `main` (PRs 36 to 42). Vince tried it on his iPhone: the blank flash is gone and the page stays put after adding a lift. **Next is round 6:** read `notes/round-6-plan.md`. It is a draft; ask Vince its questions first, then plan, then stills. Nothing is built.
 
 - **The notebook** is a thick pad (`styles/notebook.css`) put together from pictures made in Blender by `tools/art/notebook/` (`make.py` renders all of them). Everything is measured in `--u`: the pad is 362 of them wide on any screen. Pages are cut to its shape with `--cut-shape`; the tabs are a card of their own.
 - **Dividers** in Notebook, Stats and More: `app/dividers.js` and `styles/tabs.css`. The old `#library` and `#stickers` addresses still open the right one.
@@ -85,7 +85,7 @@ Round 5 (`notes/round-5-plan.md`) is built: all eight steps are in `main` (PRs 3
 - When the model is rebuilt, copy figure.bin and figure.json into `model/` and change `CACHE` in sw.js.
 
 ## Open with Vince
-- His verdict on round 5 from his phone, and the questions at the end of the round 5 plan.
+- The questions in `notes/round-6-plan.md`.
 - Before launch: rights check on YORK on the plates, the boxing picture, the flag and the Levrone tribute. All of them now show in the app behind the notebook.
 
 ## Later
