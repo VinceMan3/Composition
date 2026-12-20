@@ -58,5 +58,13 @@ Vince, after trying the above: "Now you cant change between tabs for some reason
 ## Measured on the laptop, four times slower than normal
 From the tap to the page really moving: about 65 ms at best and 100 in the middle, against 140 and 180 last night. The old check only asked whether the animation had been started, not whether it moved; it now waits for real movement.
 
-## In iPhone Safari (a simulator on GitHub's Mac)
-IOSRESULT
+## Proved in iPhone Safari (an iPhone 12 simulator on GitHub's Mac)
+Both versions, side by side, with a plain link tapped first to show the test itself works.
+
+| | Last night's version | This one |
+| --- | --- | --- |
+| Taps on Today, Stats, Notebook and More that opened them | 0 of 8 | 8 of 8 |
+| Color of the paper | white | cream |
+
+- **The stuck tabs** were last night's mistake. Waking a page the moment a finger landed made something hidden appear, and an iPhone then takes the touch for a look and never sends the tap. Map was the one tab that woke nothing, so it alone worked.
+- **The cream flash** had a second cause: an iPhone leaves out `background-blend-mode`, so each page was cream until the near-white paper picture landed on it. The grain is see-through now (`art/paper-grain.webp`) and nothing is blended; a check refuses it.

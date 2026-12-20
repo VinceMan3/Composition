@@ -94,14 +94,15 @@
 /* Covered up by the open page, and nothing else. Hidden, the phone would forget how they look;
    see-through, it would blend each of them again for every frame of every move. */
 .page.is-parked { z-index: 0; }
-/* Every page keeps a layer of its own, so a turn changes nothing that has to be painted again. */
-.stack > .page { will-change: transform; }
+/* Every page keeps a layer and a transform of its own, so a turn changes nothing that has to be
+   painted again (app/lower.js says why). */
+.stack > .page { will-change: transform; transform: translate3d(0, 0, 0); }
 
 /* ---------- the quick turn between inner pages (app/router.js) ---------- */
 /* Folded flat against the rings rather than turned through the air: it looks the same at this
    speed, and the page never leaves the screen, which is when a phone forgets its painting. */
-@keyframes turn-up { to { transform: scaleY(.03); } }
-@keyframes turn-down { from { transform: scaleY(.03); } }
+@keyframes turn-up { from { transform: translate3d(0, 0, 0) scaleY(1); } to { transform: translate3d(0, 0, 0) scaleY(.03); } }
+@keyframes turn-down { from { transform: translate3d(0, 0, 0) scaleY(.03); } to { transform: translate3d(0, 0, 0) scaleY(1); } }
 .page.turn-up, .page.turn-down {
   z-index: 3;
   pointer-events: none;

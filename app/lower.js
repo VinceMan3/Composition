@@ -8,10 +8,12 @@
 //
 // Two things keep it smooth on a phone, which hates painting while it moves:
 //
-// - The notebook never really leaves its place. It only looks like it moved. Once it
-//   is down, a light copy of its top edge (the peek) lies there instead, and the real
-//   one waits up where it belongs, behind the garage picture. A phone throws away the
-//   painting of things that are hidden or off the screen; covered up, they stay painted.
+// - Once it is down, a light copy of its top edge (the peek) lies there instead, and the
+//   real one waits as a dot behind the tabs, whole and painted. A phone throws away the
+//   painting of things that are hidden or off the screen.
+// - It always has a transform, even when it is home. On an iPhone, going from none to
+//   some, or changing what lies over what, paints the whole notebook again (about a third
+//   of a second on a slow one); going from one transform to the next costs nothing.
 // - Everything that has to change (the page, the buttons) changes first, and the move
 //   starts once that has been painted.
 
@@ -63,7 +65,9 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
   const down = () => tabsTop() - padTop() - peek();
   const spot = name => (name === 'up' ? 0 : name === 'down' ? down() : down() + peek() + 3);   // away: just behind the tabs, and never cut off whole, or the browser may not bother to move it back
 
-  const look = at => (Math.abs(at) < 0.05 ? 'none' : `translate3d(0, ${at.toFixed(2)}px, 0)`);
+  const look = at => `translate3d(0, ${at.toFixed(2)}px, 0)`;   // never 'none': see the note above
+  // A dot about three pixels high, just under the top of the tabs.
+  const dot = () => `translate3d(0, ${(tabsTop() + 3 - padTop() - pad.offsetHeight / 2).toFixed(2)}px, 0) scale(.005)`;
   const put = at => { y = at; pad.style.transform = look(at); };
   function show(which) {
     if (shown === which) return;
@@ -77,7 +81,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     copy();
     peekEl.style.transform = look(goal);
     show('peek');
-    pad.style.transform = 'none';
+    pad.style.transform = dot();
     y = goal;
   }
 
@@ -120,7 +124,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
       places.push(goal);
       // its own place stays the top, and only the move says otherwise (see the note above)
       const anim = pad.animate(places.map(p => ({ transform: look(p) })), { duration: (places.length - 1) * 1000 / 60, easing: 'linear', fill: 'both' });
-      pad.style.transform = 'none';
+      pad.style.transform = look(0);
       y = goal;
       show('pad');
       const this_ = run = { places, anim };
@@ -146,12 +150,14 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
   // With Reduce Motion on, one fades into the other and nothing slides.
   function fade(goal) {
     hold();
-    const up = where === 'up';
     put(0);
-    land(goal);
-    const soft = { duration: 180, easing: 'ease-out' };
-    pad.animate([{ opacity: up ? 0 : 1 }, { opacity: up ? 1 : 0 }], soft);
-    peekEl.animate([{ opacity: up ? 1 : 0 }, { opacity: up ? 0 : 1 }], soft);
+    const soft = { duration: 180, easing: 'ease-out' }, mine = turn;
+    if (where === 'up') { land(0); pad.animate([{ opacity: 0 }, { opacity: 1 }], soft); return; }
+    const going = pad.animate([{ opacity: 1 }, { opacity: 0 }], { ...soft, fill: 'forwards' });
+    going.onfinish = () => {
+      if (turn === mine) { land(goal); peekEl.animate([{ opacity: 0 }, { opacity: 1 }], soft); }
+      going.cancel();
+    };
   }
 
   // While the cover is closed the open pages wait under it at the size they will have,

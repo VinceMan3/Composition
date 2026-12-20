@@ -75,10 +75,10 @@
 }
 .app > .slot, .app > .ledge { pointer-events: none; }
 /* Everything that moves keeps a layer of its own from the start, so nothing is painted again
-   when it sets off. Out of sight means behind the garage picture, still whole: a phone forgets
-   the painting of what is hidden, and blends what is only see-through all over again, every frame. */
+   when it sets off. Why there is always a transform: see app/lower.js. */
 .pad, .peek { will-change: transform; }
-.app > .is-behind { z-index: -1; }
+.pad { transform: translate3d(0, 0, 0); }
+.app > .ledge.is-behind { z-index: -1; }
 /* The copy of its top edge that lies there while it is down, and what cuts it off at the tabs. */
 .ledge {
   position: absolute;
