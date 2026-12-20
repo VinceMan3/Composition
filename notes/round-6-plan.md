@@ -1,6 +1,6 @@
 # Round 6: the notebook comes down
 
-Plan written Dec 19, 2026, from Vince's answers. Vince said to start with the card (Dec 19). Step 1 is done; step 2 is next.
+Plan written Dec 19, 2026, from Vince's answers. Vince said to start with the card (Dec 19). Every step is built (Dec 20). His picks and the choices made for him are at the end.
 
 ## The idea
 Tapping Map pulls the notebook down and shows the whole garage, with him standing in it. One real place: the notebook in front, the garage and him behind it.
@@ -82,3 +82,20 @@ Pictures in both looks, all checks, Vince's phone, the merge, and `notes/handoff
 
 ## Not in this round
 The crowded cover, his hairline, looking around the gym sideways, and everything else on the roadmap. Next after this, if Vince agrees: the welcome for new people and helpful empty pages.
+
+## What was picked and built (Dec 20)
+Vince answered "Use your picks" to the rough version:
+- **The move:** tips back a little on the way. **The buttons:** a row at the bottom. **The card:** flips up from its back. **The gym:** the rack behind him. **The sound:** on, following the app's own sound setting.
+
+Choices made for him, easy to change:
+- "Composition" over the rings is cream on a maroon edge in the blue look. Maroon on white and navy were tried too (`tools/preview/round-6/4-composition-versions.png`, laptop only); cream was the only one that read at that size. The big one on the cover is still maroon and gold.
+- With a card up he steps back, so his shins and feet are behind the card.
+- The hint under the switch shows for a few seconds, once each time the app is opened.
+- He stands behind the closed cover too: his hands and the top of his head peek out around it.
+
+Weak spots, plainly:
+- Smoothness is measured on the laptop and in a slowed-down browser only. The iPhone has the last word.
+- The slide sound has only been judged by its shape, never by an ear.
+- Getting him ready is heavy work for the phone, once each time the app is opened. It waits for a quiet moment, or until the notebook has landed, but a tap right in the middle of it can still answer late. On a laptop slowed four times the freeze went from 1.2 to 1.9 seconds down to 0.2 to 0.7.
+
+Measured (a phone slowed four times): the cover shows in 1.50 seconds against 1.47 before, and nothing 3D loads before it.

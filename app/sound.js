@@ -108,6 +108,20 @@ function tone(at, length, from, to, volume, type = 'sine') {
 }
 
 const SOUNDS = {
+  // The notebook going down to the bench: card sliding over wood, a soft stop,
+  // then the wire rings settling, very faint. And coming back up.
+  slidedown(t) {
+    hissBurst(t, 0.34, { type: 'lowpass', from: 1500, to: 420, q: 0.5, soft: true }, [[0.05, 0.15], [0.2, 0.1]]);
+    hissBurst(t + 0.27, 0.09, { type: 'lowpass', from: 480, to: 220, q: 0.5, soft: true }, [[0.012, 0.22]]);
+    tone(t + 0.27, 0.08, 130, 84, 0.07);
+    for (const [d, f, v] of [[0.28, 3150, 0.016], [0.31, 4020, 0.012], [0.35, 3560, 0.01], [0.4, 4480, 0.006]]) tone(t + d, 0.16, f, f * 0.995, v);
+  },
+  slideup(t) {
+    hissBurst(t, 0.28, { type: 'lowpass', from: 600, to: 1500, q: 0.5, soft: true }, [[0.06, 0.12], [0.18, 0.08]]);
+    for (const [d, f, v] of [[0.02, 3400, 0.009], [0.06, 4200, 0.007]]) tone(t + d, 0.12, f, f, v);
+    hissBurst(t + 0.24, 0.07, { type: 'lowpass', from: 560, to: 300, q: 0.5, soft: true }, [[0.01, 0.12]]);
+  },
+
   tap(t) {
     hissBurst(t, 0.018, { type: 'highpass', from: 2200 }, [[0.002, 0.22]]);
     tone(t, 0.04, 820, 480, 0.1, 'triangle');

@@ -1,6 +1,6 @@
 import sys,os,time; from lib import *
-style,pose,out=sys.argv[1:4]; MAP=len(sys.argv)>6 and sys.argv[6]=='map'; EMPTY=len(sys.argv)>6 and sys.argv[6] in ('room','hall','map'); q=float(sys.argv[4]) if len(sys.argv)>4 else .5
-CAM=sys.argv[6] if len(sys.argv)>6 else 'wide'; Q=dict(wide=(1080,1440),torso=(1200,1200),arm=(1200,1000),plates=(1000,1300),walls=(1300,1000),face=(1000,1000),beams=(1400,900),feet=(1300,800),hands=(1300,700),room=(780,1688),hall=(1600,1000),map=(1480,1940)); random.seed(4); RES=tuple(int(v*q)//2*2 for v in Q[CAM]); sc=start(int(sys.argv[5]) if len(sys.argv)>5 else 40,RES); t0=time.time()
+style,pose,out=sys.argv[1:4]; MAP=len(sys.argv)>6 and sys.argv[6] in ('map','mapwide'); EMPTY=MAP or len(sys.argv)>6 and sys.argv[6] in ('room','hall'); q=float(sys.argv[4]) if len(sys.argv)>4 else .5
+CAM=sys.argv[6] if len(sys.argv)>6 else 'wide'; Q=dict(wide=(1080,1440),torso=(1200,1200),arm=(1200,1000),plates=(1000,1300),walls=(1300,1000),face=(1000,1000),beams=(1400,900),feet=(1300,800),hands=(1300,700),room=(780,1688),hall=(1600,1000),map=(1480,2510),mapwide=(3450,2510)); random.seed(4); RES=tuple(int(v*q)//2*2 for v in Q[CAM]); sc=start(int(sys.argv[5]) if len(sys.argv)>5 else 40,RES); t0=time.time()
 S=dict(
  bulb=dict(skin=((.50,.25,.15),(.12,.022,.014),(.14,.06,.035)),cloth=(.15,.01,.02),key=(1,.74,.50),fill=(.75,.35,.3),rim=(1,.42,.16)),
  comic=dict(skin=((.62,.31,.18),(.13,.006,.012),(.12,.045,.03)),cloth=(.22,.01,.025),key=(1,.80,.58),fill=(.9,.25,.12),rim=(1,.35,.15)),
@@ -33,8 +33,10 @@ for x,w in seams:
         for dz in (-.035,.035): cyl((x+w/2+R_.uniform(-.02,.02),WY-.037,z+dz),(x+w/2,WY-.034,z+dz),.0045,nail,10)
 # trusses: every post and strut lands on timber
 BT=2.34; TIES=(-.9,.1,1.6,2.85)
+FRONT=[]
 for y in TIES:
-    beam((-3.1,y,BT+.09),(3.1,y,BT+.09),.075,.18,beamw)
+    tie=beam((-3.1,y,BT+.09),(3.1,y,BT+.09),.075,.18,beamw)
+    if y<0: FRONT.append(tie)
     beam((0,y,BT+.18),(0,y,3.62),.07,.12,beamw)
     for s in (-1,1):
         beam((s*3.15,y,BT+.17),(0,y,3.72),.07,.15,beamw); beam((s*.06,y+.0,BT+.20),(s*1.25,y,3.11),.06,.10,beamw)
@@ -64,9 +66,9 @@ def cable(y,xs):
     o=bpy.data.objects.new('cable',cu); bpy.context.collection.objects.link(o); cu.materials.append(cord)
     for p in xs: cyl((p,y-.041,BT+.03),(p,y-.030,BT-.012),.0042,cord,8)
 B={'bulb':1,'comic':1.15,'dim':.45,'stand':.75}[style]
-for x,y,z,c,e in ((-1.02,1.6,2.10,(1,.42,.12),46),(.86,1.6,2.13,(1,.62,.32),34),(-.22,2.85,2.19,(1,.5,.2),28)):
-    bulb(x,y,z,c,e*B); light('POINT',(x,y,z-.02),(0,0,0),62*B*(1 if x>-.5 else 1.25),c,.05)
-cable(1.6,[-1.02,.86]); cable(2.85,[-.22])
+for x,y,z,c,e in ((-1.02,1.6,2.10,(1,.42,.12),46),(.86,1.6,2.13,(1,.62,.32),34),(-.22,2.85,2.19,(1,.5,.2),28))+(((-2.35,1.6,2.12,(1,.46,.15),34),(2.40,1.6,2.12,(1,.55,.24),34)) if MAP else ()):
+    bulb(x,y,z,c,e*B); light('POINT',(x,y,z-.02),(0,0,0),62*B*(.5 if abs(x)>2 else 1 if x>-.5 else 1.25),c,.05)
+cable(1.6,[-2.35,-1.02,.86,2.40] if MAP else [-1.02,.86]); cable(2.85,[-.22])
 # a barbell the way they are made: thin shaft, shoulder, thick sleeve; plates slide up against the shoulder
 def bar(y,z,cx,half,lbs,sleeve=.26):
     cyl((cx-half,y,z),(cx+half,y,z),.0145,chrome,28)
@@ -75,23 +77,23 @@ def bar(y,z,cx,half,lbs,sleeve=.26):
         for j,lb in enumerate(lbs): disc((X+s*(t+TH[lb]/2+.0005),y,z),(s,0,0),lb,iron_,raised,spin=.6*j+.3*s); t+=TH[lb]+.001
         cyl((X+s*t,y,z),(X+s*(t+.022),y,z),.034,nail,32,.003)      # collar
 # ---- where things stand on the floor (across, back). CHECK=1 makes sure no two of them touch, and draws the room from above
-SPOT=dict(rack=(1.16,1.75),bench=(.78,.80),tree=(-1.0,1.0),floorbar=1.70,bells=((-.62,.42,.35),(-.57,.14,.08)),kettles=((-.44,1.02,.085),(.36,1.12,.075)),bag=(-1.02,2.40)) if MAP else \
-     dict(rack=(1.20,1.55),bench=(.90,.38),tree=(-.93,.50),floorbar=1.15,bells=((-.60,-.36,.35),(-.50,-.66,.10)),kettles=((.44,-.42,.085),),bag=(-1.62,1.9))
+SPOT=dict(rack=(1.20,1.55),bench=(.90,.38),tree=(-.93,.50),floorbar=1.15,bells=((-.60,-.36,.35),(-.50,-.66,.10)),kettles=((.44,-.42,.085),),bag=(-1.62,1.9))
 THINGS={}; _seen=set()
 def thing(name):      # everything made since the last call belongs to this one
     new=[o for o in bpy.data.objects if o.name not in _seen and o.type in ('MESH','CURVE')]; _seen.update(o.name for o in bpy.data.objects)
     if name: THINGS[name]=new
 thing(None)
 # power rack, back right, with the bar sitting in its hooks
-RX,RB=SPOT['rack']
-for x in (RX,RX+1.1):
-    for y in (RB,RB+1): box((x,y,1.1),(.07,.07,2.2),paint)
-    box((x,RB+.5,2.165),(.07,.93,.07),paint); box((x,RB+.5,.035),(.07,1.3,.07),paint)
-for y in (RB,RB+1): box((RX+.55,y,2.165),(1.03,.07,.07),paint)
-for x in (RX,RX+1.1):
-    for i in range(17): cyl((x,RB-.0345,.35+.1*i),(x,RB-.037,.35+.1*i),.013,nail,16)
-    box((x,RB-.065,1.245),(.05,.075,.035),nail); box((x,RB-.098,1.277),(.05,.012,.06),nail); box((x,RB-.040,1.28),(.06,.010,.16),nail)
-bar(RB-.0725,1.277,RX+.55,.655,(45,45),.20); thing('rack')
+if not MAP:
+    RX,RB=SPOT['rack']
+    for x in (RX,RX+1.1):
+        for y in (RB,RB+1): box((x,y,1.1),(.07,.07,2.2),paint)
+        box((x,RB+.5,2.165),(.07,.93,.07),paint); box((x,RB+.5,.035),(.07,1.3,.07),paint)
+    for y in (RB,RB+1): box((RX+.55,y,2.165),(1.03,.07,.07),paint)
+    for x in (RX,RX+1.1):
+        for i in range(17): cyl((x,RB-.0345,.35+.1*i),(x,RB-.037,.35+.1*i),.013,nail,16)
+        box((x,RB-.065,1.245),(.05,.075,.035),nail); box((x,RB-.098,1.277),(.05,.012,.06),nail); box((x,RB-.040,1.28),(.06,.010,.16),nail)
+    bar(RB-.0725,1.277,RX+.55,.655,(45,45),.20); thing('rack')
 # maroon bench, turned to us, right
 def bench(x,y,rot,inc=.9):
     e=bpy.data.objects.new('e',None); bpy.context.collection.objects.link(e); P=[]
@@ -99,18 +101,18 @@ def bench(x,y,rot,inc=.9):
     P+= [box((0,.06,.22),(.06,1.15,.06),paint),box((0,-.48,.04),(.46,.06,.06),paint),box((0,.62,.04),(.56,.06,.06),paint),beam((0,-.42,.06),(0,-.25,.40),.06,.05,paint),beam((0,.58,.06),(0,.16,.42),.06,.05,paint),beam((0,.45,.22),(0,.27,.72),.05,.04,paint)]
     for o in P: o.parent=e
     e.location=(x,y,0); e.rotation_euler=(0,0,rot)
-bench(*SPOT['bench'],math.radians(-38)); thing('bench')
+if not MAP: bench(*SPOT['bench'],math.radians(-38)); thing('bench')
 # plate tree, left: pegs point at us and every plate sits on one
 def tree(x,y):
     box((x,y,.68),(.07,.07,1.36),paint); box((x,y-.02,.025),(.46,.62,.05),paint)
     for z,lb,k in ((.37,45,4),(.82,35,4),(1.20,25,3)):
         cyl((x,y,z),(x,y-.30,z),.0240,chrome,32,.003); cyl((x,y-.030,z),(x,y-.052,z),.040,nail,32,.003); t=.053
         for j in range(k): disc((x,y-t-TH[lb]/2,z),(0,-1,0),lb,iron_,raised,spin=(.5*j if j<k-1 else {45:-.12,35:.1,25:-.06}[lb])); t+=TH[lb]+.001
-tree(*SPOT['tree']); thing('plate tree')
+if not MAP: tree(*SPOT['tree']); thing('plate tree')
 # two plates leaning on the back wall, side by side with air between them
 def lean(x,lb,spin=0):
     th=math.atan(.24); r=RAD[lb]; h=TH[lb]/2; disc((x,WY-.037-(r*math.sin(th)+h*math.cos(th)),r*math.cos(th)+h*math.sin(th)),(0,-math.cos(th),math.sin(th)),lb,iron_,raised,spin)
-lean(-.56,45,.15); thing('wall plate 1'); lean(-.02,35,-.1); thing('wall plate 2'); lean(.50,45,-.2); thing('wall plate 3')
+if not MAP: lean(-.56,45,.15); thing('wall plate 1'); lean(-.02,35,-.1); thing('wall plate 2'); lean(.50,45,-.2); thing('wall plate 3')
 # one jump rope over a hook
 def rope(x,z):
     lea=mat('rope',(.20,.11,.05),.55,bump=.3,scale=300); hnd=woodmat('handle',((.12,.05,.02),(.25,.12,.05)),2,.4,.2)
@@ -125,7 +127,7 @@ def rope(x,z):
     y=WY-.066; run([(x-.034,y,z-.56),(x-.034,y,z-.4),(x-.026,y,z-.15),(x-.014,y,top-.004),(x,y,top),(x,y,top),(x+.014,y,top-.004),(x+.026,y,z-.15),(x+.036,y,z-.36),(x+.036,y,z-.50)])
     o=bpy.data.objects.new('rope',cu); bpy.context.collection.objects.link(o); cu.materials.append(lea)
     for s,l in ((-.034,.55),(.036,.49)): cyl((x+s,y,z-l),(x+s,y,z-l-.135),.0135,hnd,24,.004); cyl((x+s,y,z-l+.004),(x+s,y,z-l-.012),.0145,brass,24,.002)
-rope(-.70,1.36); thing('rope')
+if not MAP: rope(-.70,1.36); thing('rope')
 # pictures
 def pic(k,x,z,w,h):
     f=os.path.abspath(f'pic-{k}.png')
@@ -149,7 +151,7 @@ def flag(k,x,z,w,h):
     me.shade_smooth(); o=bpy.data.objects.new('flag',me); bpy.context.collection.objects.link(o); m=mat('f'+k,(1,1,1),.8,bump=.15,scale=900,spec=.15); n=NT(m); im=n.add('TexImage'); im.image=bpy.data.images.load(f); n.link(im.outputs[0],n.n['Principled BSDF'].inputs['Base Color']); me.materials.append(m)
     for p in (-1,1):
         for q_ in (-1,1): cyl((x+p*(w/2-.014),WY,z+q_*(h/2-.014)),(x+p*(w/2-.014),WY-.016,z+q_*(h/2-.014)),.0075,brass,20,.001)
-if MAP: pic('boxing',-.80,1.98,.50,.383); flag('flag',.78,2.00,.48,.31); pic('levrone',.70,1.42,.30,.403)
+if MAP: pass
 else: pic('boxing',-1.10,1.76,.60,.46); flag('flag',1.035,1.88,.48,.31); pic('levrone',.78,1.27,.32,.43)
 # ---- more of the gym (Dec 19): a heavy bag on a chain, a shop clock, a shelf with Papa's radio, a kettlebell, a towel
 leather=mat('leather',(.085,.014,.014),.42,bump=.35,scale=60,var=.4,spec=.5); tape=mat('tape',(.30,.27,.22),.8,bump=.2,scale=200); bak=mat('bak',(.05,.018,.008),.35,bump=.12,scale=90,var=.35); cloth_=mat('towel',(.42,.38,.31),.95,bump=.9,scale=260,var=.12)
@@ -180,9 +182,9 @@ def kettle(x,y,r=.095):
     for p,q in zip(sp.points,P_): p.co=(*q,1)
     o=bpy.data.objects.new('kh',cu); bpy.context.collection.objects.link(o); cu.materials.append(iron_)
 thing('pictures')
-if MAP: bag(*SPOT['bag'],1.62,.92,.15); thing('bag'); clock(0,1.98,.12); thing('clock'); shelf(-.30,1.50,.52); thing('shelf')
+if MAP: pass
 else: bag(*SPOT['bag']); thing('bag'); clock(-.50,2.02,.12); thing('clock')
-for i_,k_ in enumerate(SPOT['kettles']): kettle(*k_); thing(f'kettlebell {i_+1}')
+for i_,k_ in enumerate([] if MAP else SPOT['kettles']): kettle(*k_); thing(f'kettlebell {i_+1}')
 # two silver dumbbells by his feet
 def bell(x,y,rot,r=.068):
     c_,s_=math.cos(rot),math.sin(rot); P=lambda t:(x+c_*t,y+s_*t,r)
@@ -191,9 +193,97 @@ def bell(x,y,rot,r=.068):
         cyl(P(k*.060),P(k*.068),.026,silver,32,.002)
         for j,q_ in enumerate((.86,1,1,.86)): cyl(P(k*(.068+.0235*j)),P(k*(.0910+.0235*j)),r*q_,silver,56,.004)
         cyl(P(k*.160),P(k*.168),.020,nail,6,.002)
-for i_,k_ in enumerate(SPOT['bells']): bell(*k_); thing(f'dumbbell {i_+1}')
+for i_,k_ in enumerate([] if MAP else SPOT['bells']): bell(*k_); thing(f'dumbbell {i_+1}')
 # a loaded bar on the floor behind him
-bar(SPOT['floorbar'],.225,0,.60,(45,45),.16); thing('floor bar')
+if not MAP: bar(SPOT['floorbar'],.225,0,.60,(45,45),.16); thing('floor bar')
+# ==== the gym behind him on the Map (round 6): a rack framing him, and the rest of it out to the sides,
+# where a wide screen can see it. One thing per line, so moving something is changing two numbers.
+wood2=woodmat('pale',((.10,.05,.022),(.24,.13,.06)),0,.6,1.0)
+def rack(cx,cy,w,d=1.0,h=2.18,bz=1.42,lbs=(45,45,35),barred=True):
+    a,b=cx-w/2,cx+w/2
+    for x in (a,b):
+        for y in (cy,cy+d): box((x,y,h/2),(.075,.075,h),paint)
+        box((x,cy+d/2,h-.035),(.075,d-.07,.075),paint); box((x,cy+d/2,.035),(.075,d+.34,.07),paint)
+        for i in range(17): cyl((x,cy-.037,.35+.1*i),(x,cy-.040,.35+.1*i),.013,nail,16)
+        box((x,cy+d/2,.78),(.05,d-.07,.05),paint)
+    for y in (cy,cy+d): box((cx,y,h-.035),(w-.07,.075,.075),paint)
+    box((cx,cy+d,.06),(w-.07,.075,.10),paint)
+    if barred:
+        for x in (a,b): box((x,cy-.065,bz-.032),(.05,.075,.035),nail); box((x,cy-.098,bz),(.05,.012,.06),nail)
+        bar(cy-.0725,bz,cx,w/2+.045,lbs,.24)
+def dbrack(cx,cy,w,tiers=(.30,.62),n=4):      # angled shelves of silver dumbbells, ends toward us
+    for s in (-1,1):
+        box((cx+s*w/2,cy,.40),(.05,.06,.80),paint); box((cx+s*w/2,cy,.025),(.06,.46,.05),paint)
+    for z in tiers:
+        for dy in (-.09,.09): box((cx,cy+dy,z+dy*.45),(w,.035,.035),paint)
+        for i in range(n):
+            x=cx-w/2+.05+(w-.10)*(i+.5)/n; r=.052+.011*i/n; z0=z+r+.012
+            p=lambda t:(x,cy+t,z0+t*.45)
+            cyl(p(-.07),p(.07),.014,silver,20)
+            for k in (-1,1):
+                for j,q in enumerate((.86,1,1,.86)): cyl(p(k*(.062+.022*j)),p(k*(.083+.022*j)),r*q,silver,40,.003)
+                cyl(p(k*.150),p(k*.158),.017,nail,6,.002)
+def legpress(cx,cy,w=.74,h=1.95):      # the old kind: on your back, pushing straight up
+    for x in (cx-w/2,cx+w/2):
+        for y in (cy-.28,cy+.28): cyl((x,y,0),(x,y,h),.024,steel,28)
+        box((x,cy,h),(.07,.68,.07),paint); box((x,cy,.035),(.07,.95,.07),paint)
+    box((cx,cy-.28,h),(w,.07,.07),paint); box((cx,cy+.28,h),(w,.07,.07),paint)
+    z=1.08; box((cx,cy,z),(w+.10,.66,.05),paint,bev=.01); box((cx,cy-.02,z-.035),(w-.16,.50,.025),rust)
+    for x in (cx-w/2,cx+w/2):
+        for y in (cy-.28,cy+.28): cyl((x,y,z-.07),(x,y,z+.10),.042,paint,24,.003)
+    for s in (-1,1):
+        X=cx+s*(w/2+.05); cyl((X,cy,z+.07),(X+s*.30,cy,z+.07),.024,chrome,24); box((X-s*.02,cy,z+.05),(.06,.10,.14),paint); t=.02
+        for lb in (45,45,45): disc((X+s*(t+TH[lb]/2),cy,z+.07),(s,0,0),lb,iron_,raised,spin=.4*s); t+=TH[lb]+.001
+    b=box((cx,cy-.10,.15),(.42,.72,.09),vinyl,bev=.025); b.rotation_euler=(.10,0,0); h_=box((cx,cy-.56,.22),(.34,.22,.08),vinyl,bev=.025); h_.rotation_euler=(-.45,0,0); box((cx,cy-.1,.07),(.10,1.0,.07),paint)
+def cable_(cx,cy,w=.42,h=2.16):
+    for x in (cx-w/2,cx+w/2): box((x,cy,h/2),(.06,.08,h),paint); cyl((x+(.07 if x<cx else -.07),cy,.08),(x+(.07 if x<cx else -.07),cy,h-.05),.010,chrome,16)
+    box((cx,cy,h),(w+.06,.10,.08),paint); box((cx,cy,.04),(w+.10,.55,.08),paint)
+    for i in range(15): box((cx,cy,.14+.052*i),(w-.10,.12,.046),iron_,bev=.005)
+    cyl((cx,cy,.9),(cx,cy,h-.08),.004,chrome,8); cyl((cx-.015,cy-.30,h-.02),(cx+.015,cy-.30,h-.02),.062,paint,32,.004); beam((cx,cy,h),(cx,cy-.34,h),.05,.07,paint)
+    cyl((cx,cy-.362,h-.03),(cx,cy-.362,1.62),.004,chrome,8); beam((cx-.26,cy-.362,1.60),(cx+.26,cy-.362,1.60),.026,.026,chrome)
+    for s in (-1,1): beam((cx+s*.25,cy-.362,1.60),(cx+s*.40,cy-.362,1.52),.028,.028,cord)
+def preacher(x,y,rot):
+    e=bpy.data.objects.new('e',None); bpy.context.collection.objects.link(e); L=[]
+    p=box((0,-.12,.80),(.56,.36,.07),vinyl,bev=.02); p.rotation_euler=(.82,0,0); L.append(p); L.append(box((0,.42,.46),(.34,.30,.07),vinyl,bev=.02))
+    L+=[beam((0,0,.06),(0,0,.74),.07,.07,paint),beam((0,.42,.06),(0,.42,.43),.07,.07,paint),box((0,.2,.04),(.07,1.0,.07),paint),box((0,-.28,.04),(.56,.07,.07),paint),box((0,.66,.04),(.46,.07,.07),paint)]
+    for s in (-1,1): L.append(beam((s*.24,-.26,.62),(s*.24,-.34,.78),.03,.03,paint))
+    for o in L: o.parent=e
+    e.location=(x,y,0); e.rotation_euler=(0,0,rot)
+    c_,s_=math.cos(rot),math.sin(rot); q=lambda a,b,z:(x+c_*a-s_*b,y+s_*a+c_*b,z); cyl(q(-.55,-.35,.80),q(.55,-.35,.80),.013,chrome,20)
+    for s in (-1,1): disc(q(s*.47,-.35,.80),(s*c_,s*s_,0),25,iron_,raised,spin=.3)
+def calf(cx,cy,w=.62,h=1.72):
+    for x in (cx-w/2,cx+w/2): box((x,cy+.2,h/2),(.06,.06,h),paint); box((x,cy,.035),(.06,.8,.07),paint)
+    box((cx,cy+.2,h),(w+.06,.06,.06),paint); box((cx,cy-.12,.10),(w-.06,.16,.14),wood2,bev=.01)
+    for s in (-1,1): b=box((cx+s*.15,cy-.04,1.42),(.13,.30,.10),vinyl,bev=.03); beam((cx+s*.15,cy+.22,1.50),(cx+s*.15,cy-.18,1.49),.04,.05,paint)
+    beam((cx,cy+.2,1.50),(cx,cy+.62,1.50),.05,.06,paint); disc((cx+.05,cy+.55,1.44),(1,0,0),45,iron_,raised); disc((cx-.05,cy+.55,1.44),(-1,0,0),45,iron_,raised)
+def towel(x,y,z,w=.16,l=.34):      # thrown over the bar: down the front, down the back
+    V=[];F=[];n=14;m=40
+    for j in range(m+1):
+        t=j/m*2-1
+        for i in range(n+1):
+            a=i/n-.5; fold=.006*math.sin(a*19+t*2)+.004*math.sin(a*41)
+            s=abs(t)*l; y_=(.019+fold*min(1,s*9))*(-1 if t<0 else 1) if s>.03 else .019*math.sin(t*l/.03*math.pi/2)
+            V.append((x+a*w*(1-.10*min(1,s*3)),y+y_,z+(.019*math.cos(min(1,s/.03)*math.pi/2))-max(0,s-.03)*(1 if t<0 else .8)))
+    F=[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(m) for i in range(n)]
+    me=bpy.data.meshes.new('towel'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('towel',me); bpy.context.collection.objects.link(o); me.materials.append(cloth_); k=o.modifiers.new('s','SOLIDIFY'); k.thickness=.006
+if MAP:
+    thing(None)
+    rack(0,1.55,1.16,bz=1.46,lbs=(45,35)); towel(.40,1.4775,1.46); thing('rack')
+    dbrack(-.42,2.92,.86); thing('dumbbell rack')
+    lean(.36,45,.2); thing('wall plate 1'); lean(.82,35,-.1); thing('wall plate 2')
+    tree(-1.02,.95); thing('plate tree')
+    bench(.66,-.95,math.radians(-158)); thing('bench')
+    bell(-.46,-.55,.5); thing('dumbbell'); kettle(-.80,.12,.085); thing('kettlebell')
+    legpress(1.98,1.75); thing('leg press'); cable_(-1.72,2.55); thing('cables'); calf(-2.45,1.5); thing('calf raise')
+    preacher(-1.95,.10,math.radians(25)); thing('preacher curl'); bag(1.28,2.55,1.62,.92,.15); thing('bag')
+    lean(2.55,45,.3); thing('wall plate 3'); kettle(1.42,.55,.095); thing('kettlebell 2'); bell(1.55,.05,1.0); thing('dumbbell 2')
+    # the wall: old photographs hung wherever there was room (across, up, width; None keeps the picture's shape)
+    for k,x,z,w in (('boxing',-1.06,1.93,.44),('ph-side-chest',-.40,1.955,.20),('ph-victory',0,1.985,.175),('ph-back',.40,1.955,.20),('levrone',.92,1.90,.26),
+                    ('ph-archer',-1.10,1.45,.20),('ph-lat-spread',-.46,1.43,.185),('ph-triceps',-.16,1.43,.17),('ph-kneel',.14,1.43,.17),('ph-biceps',.45,1.43,.20),
+                    ('ph-vacuum',-1.46,1.93,.19),('ph-atlas',-1.42,1.46,.18),('ph-thighs',1.72,1.95,.20),('ph-mantis',2.62,1.50,.20)):
+        im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
+    thing('photographs'); flag('flag',2.28,1.93,.56,.36); thing('flag'); clock(1.24,2.06,.09); thing('clock'); rope(1.02,1.46); thing('rope')
+    shelf(-2.35,1.62,.56); thing('shelf')
 if os.environ.get('CHECK'):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); box((0,0,.9),(.62,.40,1.8),red); thing('him')
@@ -210,7 +300,7 @@ if os.environ.get('CHECK'):
             else: gap=min(T[b][0].find_nearest(v)[3] for v in T[a][1][::7]); near.append((gap,a,b))
     print('touching pairs:',bad,'| closest:',', '.join(f'{a} to {b} {g*100:.0f} cm' for g,a,b in sorted(near)[:6]))
     if os.environ['CHECK']!='top': sys.exit(bad>0)
-    cd=bpy.data.cameras.new('top'); cd.type='ORTHO'; cd.ortho_scale=5.2; c_=bpy.data.objects.new('top',cd); c_.location=(0,1.1,2.28); bpy.context.collection.objects.link(c_); sc.camera=c_; light('AREA',(0,-1,2.25),(0,1.2,0),160,(1,.9,.8),2)
+    cd=bpy.data.cameras.new('top'); cd.type='ORTHO'; cd.ortho_scale=6.8; c_=bpy.data.objects.new('top',cd); c_.location=(0,1.1,2.28); bpy.context.collection.objects.link(c_); sc.camera=c_; light('AREA',(0,-1,2.25),(0,1.2,0),160,(1,.9,.8),2)
     sc.render.resolution_x,sc.render.resolution_y=1000,900; sc.cycles.samples=24; sc.view_settings.exposure=1.5; sc.render.filepath=os.path.abspath(out+'-top.png'); bpy.ops.render.render(write_still=True); sys.exit(bad>0)
 # him
 D=S; skin=clay('clay',D['skin'][0],D['skin'][1],D['skin'][2],sss=.06,amount={'bulb':.85,'comic':1,'dim':1,'stand':.75}[style],grain=.16,rough=.47)
@@ -221,13 +311,18 @@ if style=='stand':
 # the light: one hard key up and to the left like a bare bulb, a low warm bounce, a rim from behind
 k={'bulb':1,'comic':.95,'dim':.5,'stand':.95}[style]
 light('AREA',(-2.0,-1.75,2.28) if style=='dim' else (-2.35,-.95,2.25),(.05,0,1.05),(125 if style=='dim' else 112)*k,D['key'],.2)
+if MAP:      # his own lamp hangs right beside the front beam: keep it off that one, or its end glares
+    k_=bpy.context.object if bpy.context.object and bpy.context.object.type=='LIGHT' else [o for o in bpy.data.objects if o.type=='LIGHT'][-1]; cl=bpy.data.collections.new('not the front beam')
+    for o in FRONT: cl.objects.link(o)
+    k_.light_linking.receiver_collection=cl
+    for o in cl.collection_objects: o.light_linking.link_state='EXCLUDE'
 light('AREA',(1.5,-2.3,1.0),(0,0,.9),{'bulb':3,'comic':4,'dim':4,'stand':5}[style],D['fill'],1.2)
 light('AREA',(1.35,1.0,2.1),(0,0,1.1),{'bulb':80,'comic':95,'dim':70,'stand':60}[style],D['rim'],.4)
 light('AREA',(-1.3,1.2,1.7),(0,0,1.0),{'bulb':28,'comic':45,'dim':26,'stand':25}[style],D['rim'],.4)
 light('AREA',(0,-1.5,2.4),(0,2.6,1.0),{'bulb':22,'comic':34,'dim':9,'stand':16}[style],(1,.62,.36),1)
 sc.world.node_tree.nodes['Background'].inputs[0].default_value={'dim':(.010,.007,.018,1)}.get(style,(.016,.012,.012,1))
-cam=camera(*dict(wide=((0,-5.2,1.02),(0,0,1.035),76),torso=((0,-5.2,1.25),(0,0,1.335),225),arm=((.1,-5.2,1.4),(.36,0,1.50),330),face=((0,-5.2,1.6),(0,0,1.6),560),plates=((-.55,-3.2,.95),(-.86,.5,.72),88),walls=((0,-1.2,1.4),(-.78,3.1,1.62),95),beams=((0,-2.0,1.5),(0,2.0,2.35),52),feet=((.9,-5.1,.55),(0,0,.17),330),hands=((0,-5.2,1.55),(0,0,1.66),560),room=((0,-5.2,1.12),(0,0,.36),54),hall=((0,-5.2,1.3),(0,0,1.22),46),map=((0,-6.6,.95),(0,0,.95),69.9))[CAM])
-if MAP: cam.data.shift_y=.40/3.40*1940/1940
+cam=camera(*dict(wide=((0,-5.2,1.02),(0,0,1.035),76),torso=((0,-5.2,1.25),(0,0,1.335),225),arm=((.1,-5.2,1.4),(.36,0,1.50),330),face=((0,-5.2,1.6),(0,0,1.6),560),plates=((-.55,-3.2,.95),(-.86,.5,.72),88),walls=((0,-1.2,1.4),(-.78,3.1,1.62),95),beams=((0,-2.0,1.5),(0,2.0,2.35),52),feet=((.9,-5.1,.55),(0,0,.17),330),hands=((0,-5.2,1.55),(0,0,1.66),560),room=((0,-5.2,1.12),(0,0,.36),54),hall=((0,-5.2,1.3),(0,0,1.22),46),map=((0,-6.6,.95),(0,0,.95),54.013),mapwide=((0,-6.6,.95),(0,0,.95),54.013))[CAM])
+if MAP: cam.data.shift_y=-.10/4.40      # the picture runs from 1.35 m below his feet's line to 3.05 m above it
 
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.7 if CAM=='plates' else 0
 sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='16'

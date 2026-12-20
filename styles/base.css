@@ -74,26 +74,7 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-/* Papa's garage, always behind the notebook. It fills the whole screen, under
-   the phone's clock and home bar too, and stays still while pages turn. The
-   pictures are named in content/colors.css, one for each look. */
-body::before {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  background: var(--room) 50% 0 / cover no-repeat;
-}
-/* Opening the notebook, you lean in over it: the room slides up a little, so the
-   bulbs hang right above the cover. */
-@media (max-width: 619px) {
-  body::before { inset: 0 0 -60px; transition: transform .5s cubic-bezier(.2, .7, .3, 1); }
-  body:has(.app:not([data-page="cover"]))::before { transform: translateY(-42px); }
-}
-@media (prefers-reduced-motion: reduce) { body::before { transition: none; } }
-@media (min-width: 620px) {
-  body::before { background-image: var(--room-wide); background-position: 50% 40%; }
-}
+html, body { overflow: hidden; }   /* the pages scroll, never the room they are in */
 
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }

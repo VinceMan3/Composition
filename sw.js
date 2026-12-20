@@ -7,7 +7,7 @@
 // The page tells this worker which files it loaded on the very first visit
 // (app/offline.js), so everything is saved after one launch.
 
-const CACHE = 'composition-v14';
+const CACHE = 'composition-v15';
 
 // Big files that never change under the same name (the 3D model and three.js):
 // once saved they are served from the phone with no fresh copy fetched in the
@@ -99,14 +99,16 @@ const ART = [
   './art/card-wrist-flexors.webp',
   './art/coffee-ring.png',
   './art/cover-wear.webp',
-  './art/garage-down-wide.webp',
   './art/garage-down.webp',
-  './art/garage-map-down-soft.webp',
-  './art/garage-map-down.webp',
-  './art/garage-map-up-soft.webp',
-  './art/garage-map-up.webp',
-  './art/garage-up-wide.webp',
+  './art/garage-down-soft.webp',
+  './art/garage-down-wide.webp',
+  './art/garage-down-wide-soft.webp',
   './art/garage-up.webp',
+  './art/garage-up-soft.webp',
+  './art/garage-up-wide.webp',
+  './art/garage-up-wide-soft.webp',
+  './art/him-down.webp',
+  './art/him-up.webp',
   './art/ink-stamp.webp',
   './art/muscle-back-ink.webp',
   './art/muscle-back-light.webp',

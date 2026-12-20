@@ -329,6 +329,7 @@ void main() {
 export async function createFigure(canvas, { modelUrl, info, colors = {} } = {}) {
   const geo = await readModel(modelUrl);
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
+  renderer.debug.checkShaderErrors = false;                 // asking makes everything wait for the answer
   renderer.setClearColor(0x000000, 0);
   renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // the clay pass already speaks the screen's own curve
   renderer.autoClear = false;
@@ -662,6 +663,17 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     dispose() { if (target) { target.dispose(); tapTarget.dispose(); } sunTarget.dispose(); geo.dispose(); heatTex.dispose(); renderer.dispose(); },
     onFrame: null,
   };
+  // The phone gets his clay, shadow and outline ready in the background, before the first
+  // drawing asks for them; otherwise everything would stand still until they are.
+  resize();
+  const ready = [];
+  for (const [what, cam, onto, dress] of [[alone, sunCam, sunTarget, shadowMat], [alone, camera, tapTarget, pickMat], [scene, camera, target], [post, postCam, null]]) {
+    if (dress) ghost.material = dress;
+    renderer.setRenderTarget(onto);
+    ready.push(renderer.compileAsync(what, cam));
+  }
+  renderer.setRenderTarget(null);
+  await Promise.all(ready);
   setColors(colors);
   return api;
 }

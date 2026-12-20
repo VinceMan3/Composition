@@ -46,7 +46,8 @@ no build step. Put the folder on any web host and it runs.
 - `app/muscles.js` is the muscle map's lookups: which parts a lift trains
   and which lifts train a part. `app/musclepick.js` is the "Muscles it works"
   chooser for lifts you write in yourself.
-- `app/pages/map.js` is the Map tab: the figure, turning around, the list.
+- `app/garage.js` is Papa's garage: one picture behind everything, with him standing in it. It never moves. `app/lower.js` is what moves: the notebook, down when Map is tapped and up for any other tab, or by a finger on the rings. How quick, how bouncy and how far it leans back are named at the top of that file. Its look is at the top of `styles/map.css` and in `styles/notebook.css`.
+- `app/pages/map.js` is the Map tab: the figure, his card, the buttons, turning around. `app/pages/list.js` is the list of every muscle.
   `app/mapart.js` builds each view once from fast layers (made from a 3D
   model by `tools/art/3d/`): the tap shapes, the light side (garage only),
   the shading and pencil lines as pictures colored by the look, and the sheen; it colors a
@@ -61,7 +62,7 @@ no build step. Put the folder on any web host and it runs.
 - `app/units.js` turns pounds into kilograms and back; everything is worked
   out in pounds.
 - `app/store.js` saves to the device and makes backups.
-- `app/figure/`: the live 3D figure on the Map tab (`map3d.js` runs it; `poses.js` holds the 15 poses and the Flex it moves as joint angles; three.js is kept here too). He is made of clay and stands in Papa's garage (`art/garage-map-*.webp`, kept in step with him by `map3d.js`). The model is `model/figure.bin` (3 MB) and `model/figure.json`, made by `tools/art/clay/`. Phones without WebGL2 get the flat drawing on paper instead. The offline copy keeps the model once saved (see `KEEP` in `sw.js`); a new model needs a new `CACHE` name.
+- `app/figure/`: the live 3D figure on the Map tab (`map3d.js` runs it; `poses.js` holds the 15 poses and the Flex it moves as joint angles; three.js is kept here too). He is made of clay. He loads once the app is open and nobody has touched it for a moment; until then a still picture (`art/him-*.webp`) stands on the same spot. The model is `model/figure.bin` (3 MB) and `model/figure.json`, made by `tools/art/clay/`. Phones without WebGL2 get the flat drawing on paper instead. The offline copy keeps the model once saved (see `KEEP` in `sw.js`); a new model needs a new `CACHE` name.
 - `app/feel.js` and `styles/feel.css`: how things move under the thumb (springs, sliding switch highlights, the tab highlighter, buttons that fill and check, stickers that lean, find boxes that open). The spring is `--spring` in `styles/motion.css`; `--spring-time` makes everything softer or snappier.
 - `app/sound.js` builds every sound from scratch; there are no sound files.
 - `app/ui.js` has small helpers the pages share.
