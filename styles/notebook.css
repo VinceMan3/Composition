@@ -100,7 +100,7 @@
   cursor: grab;
 }
 .peek > * { pointer-events: none; }
-.peek-front { position: absolute; z-index: 1; top: var(--strip-h); left: 0; right: 0; bottom: 0; background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm); background-blend-mode: multiply; }
+.peek-front { position: absolute; z-index: 1; top: var(--strip-h); left: 0; right: 0; bottom: 0; background: url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper-warm); }
 .peek-front.is-cover { background: none; border-style: solid; border-width: 0; border-image: var(--pad-front) 110 110 110 110 fill / calc(50 * var(--u)) / 0; }
 /* Where a finger can take hold of it: the top edge and the rings. */
 .strip { touch-action: none; }
@@ -246,8 +246,7 @@
   margin-top: -2px;
   padding: 4px 14px 2px;
   border-radius: 20px;
-  background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper);
-  background-blend-mode: multiply;
+  background: url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper);
   box-shadow: var(--pop);
   font-family: var(--f-type);
   font-size: var(--t-small);

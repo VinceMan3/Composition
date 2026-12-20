@@ -40,8 +40,7 @@
 /* The other side of the sheet, seen as it curls over. */
 .sheet-back {
   transform: rotateX(180deg);
-  background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm);
-  background-blend-mode: multiply;
+  background: url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper-warm);
 }
 .page.sheet-copy {
   inset: auto;

@@ -69,6 +69,7 @@ for sheet in ['content/colors.css'] + sorted('styles/' + f for f in os.listdir(o
     for ch in text:
         depth += (ch == '{') - (ch == '}'); low = min(low, depth)
     check(f'{sheet}: every brace is closed, none extra', depth == 0 and low == 0, f'{depth} {low}')
+    check(f'{sheet}: no blended backgrounds, which an iPhone leaves out (cream paper turned white)', 'background-blend-mode' not in text)
 
 # One set of materials: only printed headings keep a hard offset shadow, and
 # words come in the sizes named at the top of base.css (the trading cards are
@@ -764,12 +765,13 @@ with sync_playwright() as p:
     page.wait_for_function("window.pile().length === 5", timeout=15000)
     tab(page, 'stats')
     slow = ctx.new_cdp_session(page); slow.send('Emulation.setCPUThrottlingRate', {'rate': 4})
-    starts = [page.evaluate("""async n => { const t = performance.now(); let at = 0; const on = e => { if (/^turn-/.test(e.animationName)) at = at || performance.now(); };
-      document.addEventListener('animationstart', on, true); document.querySelector(`.tab[data-tab=${n}]`).click();
-      await new Promise(r => setTimeout(r, 420)); document.removeEventListener('animationstart', on, true); return Math.round(at - t); }""", n) for n in ['notebook', 'more', 'map', 'today', 'stats'] * 3]
+    # the first moment the page is really moving: an animation can count as started while it is still held back
+    starts = [page.evaluate("""async n => { const t = performance.now(); let at = 0; document.querySelector(`.tab[data-tab=${n}]`).click();
+      while (performance.now() - t < 420) { await new Promise(requestAnimationFrame); const a = !at && document.querySelector('.turn-up, .turn-down')?.getAnimations()[0]; if (a && a.playState === 'running' && a.currentTime > 0) at = performance.now(); }
+      return Math.round(at - t); }""", n) for n in ['notebook', 'more', 'map', 'today', 'stats'] * 3]
     slow.send('Emulation.setCPUThrottlingRate', {'rate': 1})
     # the best of the fifteen, as the laptop has work of its own; a turn that was not seen to start counts as slow
-    check('speed: on a phone four times slower, a turn can start within 50 ms', min([n for n in starts if n > 0] or [999]) <= 50, str(starts))
+    check('speed: on a phone four times slower, a page is really moving within 100 ms of the tap', min([n for n in starts if n > 0] or [999]) <= 100, str(starts))
     ctx.close()
 
     # ---------- quick and steady: the sound of a page ----------

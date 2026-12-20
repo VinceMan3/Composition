@@ -27,7 +27,7 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
           (npm i -g --no-audit --no-fund appium@latest && appium driver install xcuitest) > setup.log 2>&1 || (tail -30 setup.log; exit 1)
-          python3 -m venv ve && ve/bin/pip -q install Appium-Python-Client
+          python3 -m venv ve && ve/bin/pip -q install Appium-Python-Client pillow
           xcrun simctl bootstatus "$UDID" -b | tail -1
       - name: Use the app
         run: |

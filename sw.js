@@ -119,7 +119,7 @@ const ART = [
   './art/muscle-front-light.webp',
   './art/muscle-front-map.svg',
   './art/muscle-front-shade.webp',
-  './art/paper.webp',
+  './art/paper-grain.webp',
   './art/ribbon-record.png',
   './art/poses.webp',
   './art/sketch-back-double-biceps.webp',

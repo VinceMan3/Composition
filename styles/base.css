@@ -124,9 +124,8 @@ button { cursor: pointer; }
   background:
     radial-gradient(90% 60% at 16% 10%, var(--bulb-page), transparent 70%),
     linear-gradient(90deg, transparent var(--margin-x), var(--margin-line) var(--margin-x), var(--margin-line) calc(var(--margin-x) + 2px), transparent calc(var(--margin-x) + 2px)),
-    url(../art/paper.webp) 0 0 / 420px 420px,
+    url(../art/paper-grain.webp) 0 0 / 420px 420px,
     radial-gradient(130% 80% at 40% 35%, var(--paper) 0%, var(--paper-warm) 60%, var(--paper-edge) 100%);
-  background-blend-mode: normal, multiply, multiply, normal;
 }
 .page-inner {
   position: relative;
@@ -240,8 +239,7 @@ button { cursor: pointer; }
   padding: 16px;
   border: 1px solid var(--edge);
   border-radius: 4px;
-  background: url(../art/paper.webp) 120px 60px / 420px 420px, var(--card);
-  background-blend-mode: multiply;
+  background: url(../art/paper-grain.webp) 120px 60px / 420px 420px, var(--card);
   box-shadow: var(--lift);
   display: flex;
   flex-direction: column;
@@ -344,9 +342,8 @@ button { cursor: pointer; }
   grid-template-columns: repeat(5, minmax(0, 1fr));
   background:
     linear-gradient(180deg, rgba(255, 252, 240, .5), transparent 40%, rgba(90, 60, 20, .1)),
-    url(../art/paper.webp) 40px 200px / 420px 420px,
+    url(../art/paper-grain.webp) 40px 200px / 420px 420px,
     var(--paper-warm);
-  background-blend-mode: normal, multiply, normal;
   border-top: 1px solid rgba(var(--shade), .55);
   box-shadow: inset 0 1px 0 var(--shine), 0 -5px 14px rgba(var(--shade), .28);
 }
@@ -414,8 +411,7 @@ button { cursor: pointer; }
 }
 :root[data-look="garage"] .strip-note { color: var(--on-maroon-label); }
 :root[data-look="garage"] .tabs {
-  background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 40%, rgba(0, 0, 0, .25)), url(../art/paper.webp) 40px 200px / 420px 420px, var(--paper-warm);
-  background-blend-mode: normal, multiply, normal;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .06), transparent 40%, rgba(0, 0, 0, .25)), url(../art/paper-grain.webp) 40px 200px / 420px 420px, var(--paper-warm);
   border-top-color: rgba(0, 0, 0, .7);
 }
 

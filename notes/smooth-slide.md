@@ -41,3 +41,22 @@ In Safari's engine on the laptop, one frame of the slide takes about 205 ms inst
 ## Still weak
 - The cover is crowded once four or more stickers are earned.
 - New people see "0 lb", "0 days in" and empty pages with little help. That is the next phase, with his OK.
+
+# The second try (Dec 20, afternoon)
+
+Vince, after trying the above: "Now you cant change between tabs for some reason, you are stuck on the home screen. The notebook feels laggy to drag up and down, it still flashes to the cream color sometimes. It feels like things aren't fully loaded in."
+
+## What changed
+- "Waiting pages are out of sight" and "that one page wakes when a finger lands" are gone. Pages are only ever covered, so they are always painted, and a touch changes nothing until it is a tap.
+- An opening screen gets everything ready first: pictures, letters, all five pages, the figure.
+- A turning page folds flat instead of turning in 3D, and the turn starts at once.
+- The open page is cut to the notebook's shape once for the whole pile, not once per page, and the filters on the strip are gone.
+- Between two open pages nothing is measured any more.
+- The Map: Pose, Turn and List sit at the top under the switch, less of the closed notebook shows, and he stands in the middle.
+- On a short screen, such as Safari with its bars showing, the cover's card fits, and stickers he has not moved stay off its words.
+
+## Measured on the laptop, four times slower than normal
+From the tap to the page really moving: about 65 ms at best and 100 in the middle, against 140 and 180 last night. The old check only asked whether the animation had been started, not whether it moved; it now waits for real movement.
+
+## In iPhone Safari (a simulator on GitHub's Mac)
+IOSRESULT

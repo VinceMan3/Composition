@@ -61,7 +61,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
   const tabsTop = () => (rest.hidden ? tabs : rest).offsetTop;
   const padTop = () => slot.offsetTop + pad.offsetTop;
   const down = () => tabsTop() - padTop() - peek();
-  const spot = name => (name === 'up' ? 0 : name === 'down' ? down() : down() + peek() + 14);
+  const spot = name => (name === 'up' ? 0 : name === 'down' ? down() : down() + peek() + 3);   // away: just behind the tabs, and never cut off whole, or the browser may not bother to move it back
 
   const look = at => (Math.abs(at) < 0.05 ? 'none' : `translate3d(0, ${at.toFixed(2)}px, 0)`);
   const put = at => { y = at; pad.style.transform = look(at); };

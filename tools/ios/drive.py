@@ -60,12 +60,16 @@ for i in range(30):
     if js("return !document.querySelector('#opening') && !!document.querySelector('.page')"): break
     time.sleep(.5)
 print('     open after', js('return Math.round(performance.now())'), 'ms or less')
-time.sleep(3); js(LOG); shot('1-cover')
+time.sleep(3); finger([(195, 12)]); time.sleep(1.5)   # Safari shows a tip of its own over the tabs; a tap beside it closes it
+js(LOG); shot('1-cover')
 with Film('tabs'):
     for name in ['today', 'stats', 'notebook', 'more', 'today', 'stats']:
         tap(f'.tab[data-tab="{name}"]'); time.sleep(.8); at = where()
         expect(f'one tap on {name} opens it', at == f'{name} #{name}', at); steady(name)
 shot('2-stats')
+from PIL import Image
+px = Image.open('out/2-stats.png').convert('RGB').resize((390, 844)).crop((60, 300, 380, 560)).resize((1, 1)).getpixel((0, 0))
+expect('the paper is cream, not white', px[0] - px[2] > 18, px)
 with Film('map'):
     for i in range(2):
         tap('.tab[data-tab="map"]'); time.sleep(1.2); at = where()

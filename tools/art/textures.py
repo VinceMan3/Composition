@@ -29,7 +29,9 @@ def wrapped_strokes(n, count, length, width, value, curl=0.25):
                 d.line([(px + dx, py + dy) for px, py in pts], fill=v, width=width)
     return np.asarray(big.crop((n, n, 2 * n, 2 * n)), dtype=float) / 255
 
-# ---- paper: near white, to be multiplied over the page color ----
+# ---- paper: see-through shadows laid over the page color ----
+# (Not a near-white picture blended with `background-blend-mode: multiply`: Safari on an
+# iPhone leaves that out, and every cream page turned white once the picture arrived.)
 n = 420
 grain = band_noise(n, 30, 150) * 0.045          # fine tooth
 cloud = band_noise(n, 1.5, 6) * 0.05            # slow mottling
@@ -40,7 +42,9 @@ specks = (rng.random((n, n)) > 0.9993).astype(float)
 specks = np.asarray(Image.fromarray((specks * 255).astype('uint8')).filter(ImageFilter.GaussianBlur(0.7)), dtype=float) / 255
 paper = 0.968 + grain * 0.8 + cloud * 0.55 + pulp * 0.8 - fibers_dark * 0.085 + fibers_light * 0.05 - specks * 0.4
 warm = np.stack([paper, paper * 0.992, paper * 0.972], -1)   # shadows lean brown
-Image.fromarray((np.clip(warm, 0, 1) * 255).astype('uint8')).save(OUT + 'paper.webp', quality=96, method=6)
+shade = np.zeros(paper.shape + (4,), 'uint8')
+shade[..., 3] = np.round((1 - np.clip(warm, 0, 1).mean(-1)) * 255)
+Image.fromarray(shade).save(OUT + 'paper-grain.webp', quality=60, alpha_quality=70, method=6)
 
 # ---- cover wear: see-through scuffs and speckle for the cardstock ----
 n = 400
@@ -54,4 +58,4 @@ is_light = light >= dark
 rgb = np.where(is_light[..., None], np.array([250, 252, 255.]), np.array([24, 44, 62.]))
 Image.fromarray(np.dstack([rgb, alpha * 255]).astype('uint8'), 'RGBA').save(OUT + 'cover-wear.webp', quality=70, alpha_quality=45, method=6)
 import os
-for f in ('paper.webp', 'cover-wear.webp'): print(f, os.path.getsize(OUT + f) // 1024, 'KB')
+for f in ('paper-grain.webp', 'cover-wear.webp'): print(f, os.path.getsize(OUT + f) // 1024, 'KB')

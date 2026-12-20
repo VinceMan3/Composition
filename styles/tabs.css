@@ -15,8 +15,7 @@
   align-items: flex-end;
   gap: 3px;
   /* the page behind, a little in shade, and the edge the open page covers */
-  background: linear-gradient(180deg, rgba(var(--shade), .36), rgba(var(--shade), .18)), url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm);
-  background-blend-mode: normal, multiply, normal;
+  background: linear-gradient(180deg, rgba(var(--shade), .36), rgba(var(--shade), .18)), url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper-warm);
   box-shadow: inset 0 -1px 0 rgba(var(--shade), .45), 0 3px 6px -3px rgba(var(--shade), .35);
 }
 .divider {
@@ -28,9 +27,8 @@
   border-radius: 8px 8px 0 0;
   background:
     linear-gradient(180deg, rgba(255, 255, 255, .24), transparent 45%, rgba(0, 0, 0, .16)),
-    url(../art/paper.webp) 0 0 / 420px 420px,
+    url(../art/paper-grain.webp) 0 0 / 420px 420px,
     var(--divider);
-  background-blend-mode: normal, multiply, normal;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .38), 1px -1px 3px rgba(var(--shade), .4);
   color: var(--on-color);
   font-size: var(--t-small);
@@ -48,8 +46,7 @@
 .divider[aria-selected="true"] {
   z-index: 1;
   height: 38px;
-  background: linear-gradient(var(--divider), var(--divider)) 50% 0 / calc(100% - 20px) 4px no-repeat, url(../art/paper.webp) 0 0 / 420px 420px, var(--paper);
-  background-blend-mode: normal, multiply, normal;
+  background: linear-gradient(var(--divider), var(--divider)) 50% 0 / calc(100% - 20px) 4px no-repeat, url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper);
   box-shadow: inset 0 1px 0 var(--shine), 2px -2px 5px rgba(var(--shade), .34), -2px -1px 4px rgba(var(--shade), .26);
   color: var(--ink);
 }
@@ -96,8 +93,7 @@
 .page-today .lift, .page-today .lift:last-child {
   border: 1px solid var(--edge);
   border-radius: 6px;
-  background: url(../art/paper.webp) 60px 30px / 420px 420px, var(--card);
-  background-blend-mode: multiply;
+  background: url(../art/paper-grain.webp) 60px 30px / 420px 420px, var(--card);
   box-shadow: var(--pop);
 }
 /* folded: a tick, the name, and what was done or what is waiting */
@@ -202,11 +198,10 @@
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 50%), url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-edge);
-  background-blend-mode: normal, multiply, normal;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 50%), url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper-edge);
   box-shadow: inset 0 1px 0 var(--shine), 0 -5px 14px rgba(var(--shade), .3);
 }
-:root[data-look="garage"] .page-foot { background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 50%), url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-edge); background-blend-mode: normal, multiply, normal; }
+:root[data-look="garage"] .page-foot { background: linear-gradient(180deg, rgba(255, 255, 255, .05), transparent 50%), url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper-edge); }
 .page-foot .btn { min-height: 48px; padding: 0 6px; font-size: var(--t-note); letter-spacing: .05em; white-space: nowrap; }
 .page-foot .chips { grid-column: 1 / -1; }
 
@@ -243,7 +238,7 @@
 .cal-count { margin: 0 0 8px; text-align: left; font-size: var(--t-lead); }
 .cal-grid { gap: 4px; }
 .cal-day { min-height: 50px; border-radius: 4px; border-color: transparent; }
-.cal-day.has-page { background: url(../art/paper.webp) 40px 90px / 420px 420px, var(--card); background-blend-mode: multiply; border-color: var(--edge); box-shadow: var(--lift); }
+.cal-day.has-page { background: url(../art/paper-grain.webp) 40px 90px / 420px 420px, var(--card); border-color: var(--edge); box-shadow: var(--lift); }
 .cal-day.is-today { outline: 2px solid var(--margin-line); outline-offset: -1px; }
 .cal-n { font-family: var(--f-head); font-weight: 400; font-size: var(--t-note); }
 .cal-day.has-page .cal-n { color: var(--ink); }
@@ -292,8 +287,7 @@ button.filed-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) aut
   padding: 11px 14px;
   border: 1px solid var(--edge);
   border-radius: 5px;
-  background: url(../art/paper.webp) 30px 140px / 420px 420px, var(--card);
-  background-blend-mode: multiply;
+  background: url(../art/paper-grain.webp) 30px 140px / 420px 420px, var(--card);
   box-shadow: var(--lift);
 }
 .book-about .btn { flex: none; max-width: 120px; line-height: 1.1; }
