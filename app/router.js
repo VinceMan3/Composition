@@ -4,7 +4,9 @@
 //
 // The five tabs are never thrown away. They lie in a pile under the open page,
 // already drawn, so a turn can start at once and each one is still where you
-// left it. When something is written that a page shows, that page is written out
+// left it. They are never hidden, only covered up by the page on top: a phone forgets
+// the drawing of anything hidden, and then shows blank paper while it draws it again.
+// (An iPhone also drops a tap that makes something hidden appear.) When something is written that a page shows, that page is written out
 // afresh in a quiet moment, out of sight (tidyPile below).
 
 import { h } from './ui.js';
@@ -69,6 +71,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   //   onShow, onHide   it was opened, or put back in the pile
   //   subject      what it is about; a new subject starts at the top
   //   keepsUp      () => true while the page itself shows every change made on it
+  //   prepare      () => a promise: anything slow it wants done before the notebook opens
   function write(el) {
     const name = el.dataset.page;
     const inner = h('div', { class: 'page-inner' });
@@ -77,7 +80,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     const made = render(name, inner);
     const did = typeof made === 'function' ? { cleanUp: made } : made || {};
     const moved = el.subject !== undefined && el.subject !== did.subject;
-    for (const key of ['cleanUp', 'onAttached', 'onShow', 'onHide', 'keepsUp']) el[key] = did[key] || null;
+    for (const key of ['cleanUp', 'onAttached', 'onShow', 'onHide', 'keepsUp', 'prepare']) el[key] = did[key] || null;
     el.subject = did.subject;
     el.stamp = mark;
     if (el.firstChild) el.firstChild.replaceWith(inner);
@@ -111,17 +114,9 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     } else if (el.stamp !== stamp(name)) {
       write(el);
     }
-    el.classList.remove('is-parked', 'is-near');
+    el.classList.remove('is-parked');
     if (el.onShow) el.onShow();
     return el;
-  }
-
-  // A finger has landed on a tab: get its page painted before the finger lifts.
-  function near(name) {
-    const el = pile.get(name);
-    if (!el || !el.classList.contains('is-parked') || el.stamp !== stamp(name)) return;
-    el.classList.add('is-near');
-    setTimeout(() => el.classList.remove('is-near'), 700);
   }
 
   // Letting fingers and keyboards back in makes the phone look over every line on the
@@ -131,7 +126,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   // Done with a page: back in the pile, or gone.
   function putAway(el) {
     if (el.onHide) el.onHide();
-    el.classList.remove('turn-up', 'turn-down', 'is-held', 'is-fading-out');
+    el.classList.remove('turn-up', 'turn-down', 'is-fading-out');
     if (pile.get(el.dataset.page) === el) {
       el.inert = true;
       el.classList.add('is-parked');
@@ -154,15 +149,28 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     if (finishFlip || touching) return tidySoon();
     const name = [...TABS, ...pile.keys()].find(n => n !== current && n !== (current === 'map' && garage && under) && (!pile.has(n) || pile.get(n).stamp !== stamp(n)));
     if (!name) return;
+    tuck(name);
+    tidySoon(120);
+  }
+  function tuck(name) {
     const el = pile.get(name) || make(name);
     write(el);
-    if (!el.isConnected) {
-      el.inert = true;
-      el.classList.add('is-parked');
-      homeOf(name).append(el);
-      if (el.onAttached) el.onAttached();
+    if (el.isConnected) return;
+    el.inert = true;
+    el.classList.add('is-parked');
+    homeOf(name).append(el);
+    if (el.onAttached) el.onAttached();
+  }
+  // All of them at once, behind the cover screen (app/opening.js). step(share) after each.
+  async function fill(step = () => {}) {
+    clearTimeout(tidyTimer);
+    for (const [i, name] of TABS.entries()) {
+      if (!pile.has(name)) tuck(name);
+      step((i + 1) / TABS.length);
+      await new Promise(next => setTimeout(next));      // a breath, so the screen can move
     }
-    tidySoon(120);
+    tidySoon();
+    await Promise.all([...pile.values()].map(el => el.prepare && el.prepare()));
   }
   addEventListener('pointerdown', () => { touching = true; }, { passive: true, capture: true });
   for (const end of ['pointerup', 'pointercancel']) addEventListener(end, () => { touching = false; }, { passive: true, capture: true });
@@ -290,13 +298,11 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   // copied, so the phone's graphics chip can do all of the moving.
   function turnQuick(prev, next, forward) {
     const mover = forward ? prev : next;
-    const shade = h('div', { class: `shade is-quick is-held ${forward ? 'is-clearing' : 'is-falling'}` });
+    const shade = h('div', { class: `shade is-quick ${forward ? 'is-clearing' : 'is-falling'}` });
     stack.append(shade);
     // The turning page sits above the other, and both above the pile (z-index in
     // motion.css); it is not moved in the page, which would lose its place.
-    mover.classList.add(forward ? 'turn-up' : 'turn-down', 'is-held');
-    // Set off once the page under it has been painted, or the phone paints through the turn.
-    requestAnimationFrame(() => requestAnimationFrame(() => { for (const el of [mover, shade]) el.classList.remove('is-held'); }));
+    mover.classList.add(forward ? 'turn-up' : 'turn-down');
 
     let done = false;
     const finish = () => {
@@ -304,7 +310,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
       done = true;
       clearTimeout(timer);
       shade.remove();
-      next.classList.remove('turn-down', 'is-held');
+      next.classList.remove('turn-down');
       putAway(prev);
       wake(next);
       if (finishFlip === finish) finishFlip = null;
@@ -331,5 +337,5 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   window.addEventListener('hashchange', show);
   show();
 
-  return { refresh, changed, toPaper, near, current: () => current, page: () => currentEl, under: () => under || current, lowered: () => !!garage && current === 'map' };
+  return { refresh, changed, toPaper, fill, current: () => current, page: () => currentEl, under: () => under || current, lowered: () => !!garage && current === 'map' };
 }

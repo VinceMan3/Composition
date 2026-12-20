@@ -9,7 +9,7 @@ from selenium.webdriver.safari.options import Options
 from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.actions.pointer_input import PointerInput
 
-UDID, URL = sys.argv[1], 'http://localhost:8000/'
+UDID, PART, URL = sys.argv[1], sys.argv[2], 'http://localhost:8000/'
 os.makedirs('out', exist_ok=True)
 o = Options()
 for k, v in {'platformName': 'iOS', 'safari:useSimulator': True, 'safari:deviceUDID': UDID}.items(): o.set_capability(k, v)
@@ -37,7 +37,10 @@ class Film:
     def __init__(s, name): s.name = name
     def __enter__(s):
         s.p = subprocess.Popen(['xcrun', 'simctl', 'io', UDID, 'recordVideo', '--codec=h264', '--force', f'out/{s.name}.mov'], stderr=subprocess.DEVNULL); time.sleep(2.5)
-    def __exit__(s, *a): time.sleep(.6); s.p.send_signal(signal.SIGINT); s.p.wait(30)
+    def __exit__(s, *a): 
+        time.sleep(.6); s.p.send_signal(signal.SIGINT)
+        try: s.p.wait(20)
+        except subprocess.TimeoutExpired: s.p.kill(); print('     no film this time')
 # how steady the page ran while something moved: every gap between frames, in ms
 COUNT = "window.gaps=[];let l=performance.now();window.counting=true;(function f(t){const n=performance.now();gaps.push(Math.round(n-l));l=n;if(counting)requestAnimationFrame(f)})()"
 def frames(label, run):
@@ -46,16 +49,21 @@ def frames(label, run):
     print(f'     {label}: {len(g)} frames, longest gaps {sorted(g)[-6:]}', flush=True)
 
 d.get(URL)
-time.sleep(8)
+for i in range(14):     # the cover screen, until the notebook opens
+    if i in (0, 1, 3): shot(f'0-opening-{i}')
+    if js("return !document.querySelector('#opening')"): break
+    time.sleep(.7)
+print('     open after', js("return Math.round(performance.now())"), 'ms or less')
+time.sleep(1)
 print(js('return navigator.userAgent'), js('return [innerWidth, innerHeight, devicePixelRatio]'))
 js("window.errs=[]; addEventListener('error', e => errs.push(e.message))")
 shot('0-cover')
-with Film('tabs'):
+def tabs():
     for name in ['today', 'stats', 'notebook', 'more', 'today', 'more', 'stats']:
         frames(name, lambda: tap(f'.tab[data-tab="{name}"]'))
         expect(f'one tap on {name} opens it: {where()}', where() == f'{name} #{name}')
     shot('1-stats')
-with Film('map'):
+def map_():
     for i in range(2):
         frames('down', lambda: tap('.tab[data-tab="map"]'))
         expect(f'one tap on map goes down: {where()}', '#map' in where())
@@ -64,17 +72,18 @@ with Film('map'):
         frames('up', lambda: tap('.tab[data-tab="notebook"]'))
         expect(f'one tap on notebook comes up: {where()}', where() == 'notebook #notebook')
         time.sleep(.5)
-with Film('drag'):
+def drag():
     x, y = mid('.rings')
     H = js('return innerHeight')
     frames('drag down', lambda: finger([(x, y + (H * .72 - y) * i / 24) for i in range(25)], 30))
     expect(f'dragged down: {where()}', '#map' in where())
     time.sleep(1)
     shot('3-dragged')
-    top = js("const r=(document.querySelector('.peek')||document.querySelector('.pad')).getBoundingClientRect(); return r.top + 30")
+    top = js("return document.querySelector('.peek').getBoundingClientRect().top + 14")
     frames('drag up', lambda: finger([(x, top + (y - top) * i / 24) for i in range(25)], 30))
     time.sleep(1)
     expect(f'dragged up: {where()}', '#map' not in where())
+with Film(PART): {'tabs': tabs, 'map': map_, 'drag': drag}[PART]()
 print('page errors', js('return errs'))
 shot('4-end')
 d.quit()

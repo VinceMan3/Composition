@@ -10,8 +10,8 @@
 //
 // - The notebook never really leaves its place. It only looks like it moved. Once it
 //   is down, a light copy of its top edge (the peek) lies there instead, and the real
-//   one waits up where it belongs, see-through. A phone throws away the painting of
-//   things off the screen; this way every page is still painted when it comes back.
+//   one waits up where it belongs, behind the garage picture. A phone throws away the
+//   painting of things that are hidden or off the screen; covered up, they stay painted.
 // - Everything that has to change (the page, the buttons) changes first, and the move
 //   starts once that has been painted.
 
@@ -25,7 +25,7 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const STIFF = 19, SOFT = 0.86;
 const FLICK = 350;                     // pixels a second: faster than this and the flick decides
 const PULLED = 0.28;                   // otherwise, this share of the way is enough
-const PEEK_TALL = 150;                 // how much of the top edge the copy has, in pixels
+const PEEK = 34, PEEK_CLOSED = 38;     // how much of it still shows when it is down: open, and with the cover closed
 
 export function startLower({ sound, isCover, isOn, raise, lower }) {
   const app = $('#app'), pad = $('.pad'), slot = $('.slot'), strip = $('.strip'), rest = $('#rest'), tabs = $('.tabs');
@@ -35,9 +35,12 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
 
   // ----- the copy of its top edge -----
   const peekEl = document.createElement('div');
-  peekEl.className = 'peek is-hidden';
+  peekEl.className = 'peek';
   peekEl.setAttribute('aria-hidden', 'true');
-  pad.after(peekEl);
+  const ledge = document.createElement('div');         // what cuts it off at the tabs, like .slot does for the notebook
+  ledge.className = 'ledge is-behind';
+  ledge.append(peekEl);
+  slot.after(ledge);
   let copied = '';
   function copy() {
     const now = `${isCover()} ${strip.textContent}`;
@@ -53,7 +56,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     peekEl.replaceChildren(front, ...parts);
   }
 
-  const peek = () => (isCover() ? 30 * app.offsetWidth / 362 + 20 : 50);
+  const peek = () => (isCover() ? PEEK_CLOSED : PEEK);
   const tabsTop = () => (rest.hidden ? tabs : rest).offsetTop;
   const padTop = () => slot.offsetTop + pad.offsetTop;
   const down = () => tabsTop() - padTop() - peek();
@@ -64,8 +67,8 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
   function show(which) {
     if (shown === which) return;
     shown = which;
-    pad.classList.toggle('is-hidden', which !== 'pad');
-    peekEl.classList.toggle('is-hidden', which !== 'peek');
+    slot.classList.toggle('is-behind', which !== 'pad');
+    ledge.classList.toggle('is-behind', which !== 'peek');
   }
   // Landed: at the top it is the notebook itself, at the bottom its copy.
   function land(goal) {
@@ -162,6 +165,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
 
   function measure() {
     const { top } = app.getBoundingClientRect();
+    ledge.style.height = `${tabsTop() + 206}px`;
     setTaken(Math.round(innerHeight - top - tabsTop()), Math.round(peek()));
   }
 
@@ -236,19 +240,6 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     .observe(rest, { attributes: true, attributeFilter: ['hidden'] });
   openSize();
   measure();
-  // The pieces of the open notebook are fetched while the cover is still closed.
-  const early = window.requestIdleCallback || (f => setTimeout(f, 300));
-  early(() => {
-    const probe = document.createElement('i');
-    document.body.append(probe);
-    for (const name of ['--pad-strip', '--pad-mark', '--pad-rings-open']) {
-      probe.style.backgroundImage = `var(${name})`;
-      const url = /url\("(.+)"\)/.exec(getComputedStyle(probe).backgroundImage);
-      if (url) new Image().src = url[1];
-    }
-    probe.remove();
-  });
-
   return {
     to, measure,
     // a muscle card came up, or was put away

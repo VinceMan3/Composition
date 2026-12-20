@@ -697,7 +697,7 @@
   overflow: clip;
   background: var(--desk);
   --floor: 90px;
-  --peek: 50px;
+  --peek: 34px;
   --clock: env(safe-area-inset-top, 0px);      /* the phone's own clock sits up there */
 }
 .garage-view { position: absolute; inset: 0; overflow: clip; }
@@ -736,11 +736,11 @@
 .garage .map-head { position: absolute; inset: 0; z-index: 3; display: block; padding: 0; }
 .garage .map-kicker { display: none; }
 .garage .map-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* read out, not shown */
-.garage .map-modes-row { position: absolute; top: calc(var(--clock) + 12px); left: 0; right: 0; margin: 0; display: flex; justify-content: center; transition: opacity .16s, transform .26s var(--spring); }
+.garage .map-modes-row { position: absolute; top: calc(var(--clock) + 8px); left: 0; right: 0; margin: 0; display: flex; justify-content: center; transition: opacity .16s, transform .26s var(--spring); }
 .garage .map-modes { box-shadow: var(--sunk), 0 2px 10px rgba(0, 0, 0, .5); }
-.garage .map-mode { min-height: 40px; }
+.garage .map-mode { min-height: 38px; }
 .garage .map-zoomout { top: calc(var(--clock) + 14px); }
-.garage .map-hint, .garage .map-legend { top: calc(var(--clock) + 62px); bottom: auto; }
+.garage .map-hint, .garage .map-legend, .garage .map-pose-name { bottom: calc(var(--floor) + var(--peek) + 6px); }   /* on the floor at his feet, off his head */
 .garage .map-hint {
   left: 50%;
   right: auto;
@@ -758,24 +758,23 @@
 .garage .map-legend-title { display: none; }
 .garage .map-legend-steps { background: var(--card); box-shadow: var(--lift); }
 
-/* the buttons, in a row above the notebook's edge, where a thumb is */
+/* the buttons, in a row under the switch, so the bottom of the screen is his */
 .garage .map-buttons {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: calc(var(--floor) + var(--peek) + 10px);
+  top: calc(var(--clock) + 62px);
   justify-content: center;
   transition: opacity .16s, transform .26s var(--spring);
 }
-.garage .map-buttons .btn-small { min-width: 92px; min-height: 44px; box-shadow: var(--key), 0 4px 12px rgba(0, 0, 0, .45); }
-.garage .map-poses { bottom: calc(var(--floor) + var(--peek) + 64px); }
-.garage .map-pose-name { top: calc(var(--clock) + 68px); bottom: auto; }
+.garage .map-buttons .btn-small { min-width: 88px; min-height: 40px; box-shadow: var(--key), 0 4px 12px rgba(0, 0, 0, .45); }
+.garage .map-poses { bottom: calc(var(--floor) + var(--peek) + 10px); }
 
 /* a muscle card has the room to itself */
 .garage .map-dock { bottom: calc(var(--floor) - 2px); padding-bottom: 8px; transform: translateY(calc(100% + var(--floor) + 40px)); transition: transform 240ms cubic-bezier(.5, 0, .8, .5); }
 .garage .map-dock.is-open { transform: none; transition: none; pointer-events: none; }
 .garage .map-dock.map-warm { transform: none; }
-.garage .page:has(.map-dock.is-open) .map-buttons { opacity: 0; transform: translateY(30px); }
+.garage .page:has(.map-dock.is-open) .map-buttons { opacity: 0; transform: translateY(-20px); }
 .garage .page:has(.map-dock.is-open) .map-modes-row { opacity: 0; transform: translateY(-20px); }
 .garage .page:has(.map-dock.is-open) .map-head button { pointer-events: none; }
 @media (prefers-reduced-motion: reduce) {

@@ -535,8 +535,9 @@ export function render(el, ctx) {
   }
 
   // ----- the 3D figure -----
-  // He is big, so he is fetched once the app is open and nobody has touched anything for a
-  // moment, or as soon as the notebook has landed when the Map is opened. Until then a still picture of him stands there.
+  // He is fetched while the app opens, behind the cover screen. If that takes too long, a still
+  // picture of him stands there until he comes, once nobody has touched anything for a moment or
+  // as soon as the notebook has landed.
   let isOpen = false, drawn = false, asked = false;
   async function start3d() {
     if (!room || !drawn || asked) return;
@@ -570,7 +571,7 @@ export function render(el, ctx) {
   }
 
 
-  Promise.all([loadFigure('front'), loadFigure('back')]).then(([front, back]) => {
+  const flat = Promise.all([loadFigure('front'), loadFigure('back')]).then(([front, back]) => {
     if (gone) return;
     figures.front = front;
     figures.back = back;
@@ -634,6 +635,8 @@ export function render(el, ctx) {
       resize.disconnect();
       if (f3) f3.stop();
     },
+    // he is stood in the garage before the notebook opens (app/opening.js)
+    prepare: () => flat.then(start3d),
     onAttached() { drawHeader(); size(); if (f3) space3d(); if (card) requestAnimationFrame(() => { card.layout(); pan(); }); },
   };
 }

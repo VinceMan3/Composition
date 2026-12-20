@@ -51,6 +51,9 @@
 
   /* Around the notebook */
   --desk: #1C120A;          /* the garage, before its picture has loaded */
+  --opening-light: rgba(255, 190, 110, .2);      /* the screen while the app gets ready: the bulb, the line, the words */
+  --opening-track: rgba(246, 237, 205, .18);
+  --opening-ink: #E9D9AE;
   --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: lights up */
   --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
   --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
@@ -168,6 +171,9 @@
   --divider-3: #34614A;
   --divider-4: #5B4A86;
   --desk: #0D0805;
+  --opening-light: rgba(150, 110, 200, .16);
+  --opening-track: rgba(236, 232, 225, .16);
+  --opening-ink: #CFC8D8;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-soft: url(../art/garage-down-soft.webp);
   --him: url(../art/him-down.webp);

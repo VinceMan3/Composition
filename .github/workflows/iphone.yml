@@ -13,6 +13,9 @@ concurrency:
 jobs:
   iphone:
     runs-on: macos-15
+    strategy:
+      fail-fast: false
+      matrix: { part: [tabs, map, drag] }      # three iPhones at once
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -31,7 +34,7 @@ jobs:
       - name: Use the app
         run: |
           python3 -m http.server 8000 >/dev/null 2>&1 &
-          ve/bin/python tools/ios/drive.py "$UDID"
+          ve/bin/python tools/ios/drive.py "$UDID" ${{ matrix.part }}
       - name: Pictures from the film
         if: always()
         run: |
@@ -39,4 +42,4 @@ jobs:
           cd out && for f in *.mov; do ffmpeg -v error -i "$f" -vf "fps=60,scale=300:-1" -c:v libx264 -crf 24 "${f%.mov}.mp4" || true; done; rm -f *.mov; ls -la
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: iphone, path: out }
+        with: { name: "iphone-${{ matrix.part }}", path: out }

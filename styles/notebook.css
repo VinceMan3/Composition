@@ -24,7 +24,6 @@
   --cut-shape: polygon(-60px -400px, calc(100% + 60px) -400px, calc(100% + 60px) -1px, 100% -1px,
     100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 -1px, -60px -1px);
   position: relative;
-  z-index: 1;                                /* in front of the garage */
   pointer-events: none;                      /* beside and above it, a finger reaches the room */
   top: var(--room-top);
   left: calc((var(--room-left) - var(--room-right)) / 2);
@@ -58,6 +57,7 @@
   flex-direction: column;
 }
 .app > *, .slot > .pad { pointer-events: auto; }
+.app > .rest, .app > .tabs { z-index: 5; }
 /* The notebook goes down inside this (app/lower.js): whatever is below the tabs is cut off,
    so it goes down behind them. It is bigger than the notebook on the other sides, and a plain
    box, which is the cheapest cut there is for a phone. */
@@ -73,17 +73,24 @@
   overflow: hidden;
   overflow: clip;
 }
-.app > .slot { pointer-events: none; }
+.app > .slot, .app > .ledge { pointer-events: none; }
 /* Everything that moves keeps a layer of its own from the start, so nothing is painted again
-   when it sets off. See-through, not gone: a phone forgets the painting of what is gone. */
-.pad, .peek { will-change: transform, opacity; }
-.slot > .pad.is-hidden, .slot > .peek.is-hidden { opacity: .002; pointer-events: none; }
-.pad.is-hidden * { pointer-events: none; }
-.app.is-down .stack { pointer-events: none; }
-/* The copy of its top edge that lies there while it is down. */
+   when it sets off. Out of sight means behind the garage picture, still whole: a phone forgets
+   the painting of what is hidden, and blends what is only see-through all over again, every frame. */
+.pad, .peek { will-change: transform; }
+.app > .is-behind { z-index: -1; }
+/* The copy of its top edge that lies there while it is down, and what cuts it off at the tabs. */
+.ledge {
+  position: absolute;
+  z-index: 1;
+  top: -200px;
+  left: -60px;
+  right: -60px;
+  overflow: hidden;
+  overflow: clip;
+}
 .peek {
   position: absolute;
-  z-index: 0;
   left: 60px;
   right: 60px;
   top: 200px;
@@ -146,7 +153,6 @@
   z-index: -1;
   inset: 0 0 calc(14 * var(--u));
   background: var(--pad-strip) 0 0 / 100% 100%;
-  filter: drop-shadow(0 -1px 2px rgba(0, 0, 0, .4));
 }
 /* The name in raised letters. The picture sits where the words are; the words stay for screen readers. */
 .wordmark {
@@ -173,7 +179,6 @@
   align-self: flex-start;
   line-height: calc(27 * var(--u));
 }
-:root[data-look="garage"] .strip::before { filter: brightness(.8) drop-shadow(0 -1px 2px rgba(0, 0, 0, .4)); }
 .app[data-page="cover"] .strip { pointer-events: none; }
 .app[data-page="cover"] .strip::before,
 .app[data-page="cover"] .wordmark,
@@ -197,8 +202,8 @@
   background-image: var(--pad-rings);
 }
 
-/* Every page is cut to the pad's shape. */
-.page, .stack::after { clip-path: var(--cut-shape); }
+/* The pages are cut to the pad's shape, all in one go: cutting each one costs the phone every time it moves. */
+.stack { clip-path: var(--cut-shape); }
 
 /* While the cover is closed, the open pages wait under it at the size they will have
    (openSize in app/lower.js), so nothing is set again when it opens. */
