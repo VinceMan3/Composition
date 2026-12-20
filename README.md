@@ -24,6 +24,10 @@ no build step. Put the folder on any web host and it runs.
   The five tabs are kept, already drawn, in a pile under the open page, so a
   turn starts at once and each tab is where you left it; they are written out
   again in a quiet moment once something they show has changed.
+- `app/dividers.js` is the row of paper dividers inside Notebook, Stats and More; it
+  remembers which one was open. The look is in `styles/tabs.css`.
+- `styles/notebook.css` puts the notebook itself together: the pad, the steel wire,
+  the raised letters and the tab card, from pictures named `pad-*.webp`.
 - `app/flip.js` builds the bending sheet for the page flip; the timing is in
   `styles/motion.css`.
 - `app/pages/` has one file per page. Each exports `render(el, ctx)` and
@@ -74,6 +78,7 @@ One object, kept in the browser on the device (see `app/store.js`):
 - `pages`: every filed page, oldest first
 - `customLifts`: lifts the person added themselves, with the muscles they work
 - `earned`: which stickers have been earned, and when
+- `stickersSince`: lifts from this day on count for the lifting stickers
 - `stickers`: where each sticker sits on the cover
 - `weighins`: bodyweight in pounds by day
 - `maxes`: one-rep maxes logged straight in, with their unit and day

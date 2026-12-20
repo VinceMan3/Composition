@@ -4,15 +4,18 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
-## Start here (Dec 19, afternoon)
-Round 5 (`notes/round-5-plan.md`) is under way. Steps 1 (quick and steady, PR 36) and 4 (the garage, PR 37) are in `main`. **Waiting on Vince:** his picks from the stills in `tools/preview/style-sheet/round-5/` (laptop only, numbered 1 to 10), and his OK on the figure.
+## Start here (Dec 19, evening)
+Round 5 (`notes/round-5-plan.md`) is built: all eight steps are in `main` (PRs 36 to 42). **Waiting on Vince:** his verdict from his own iPhone, above all the blank moment between tabs and the jump after adding a lift, which only his phone can prove.
 
-- **The figure (step 3) is built but not in the app.** It is on the branch `round-5-figure` (pushed, no pull request yet; he asked to see stills first): sheets 9 and 10. All its 3D checks pass. **On his OK:** merge `main` into it, raise `CACHE`, run `cards.py` and `sketch.py` again, draw the new back pose for Stats (his friend's sketch and its credit go), run all checks, then the pull request.
-- **Steps 5 to 8 wait for his picks.** The stills are throwaway; their scripts are in `recipes/` beside them, with the sculpt's working files in `recipes/figure/`.
+- **The notebook** is a thick pad (`styles/notebook.css`) put together from pictures made in Blender by `tools/art/notebook/` (`make.py` renders all of them). Everything is measured in `--u`: the pad is 362 of them wide on any screen. Pages are cut to its shape with `--cut-shape`; the tabs are a card of their own.
+- **Dividers** in Notebook, Stats and More: `app/dividers.js` and `styles/tabs.css`. The old `#library` and `#stickers` addresses still open the right one.
+- **Today** keeps one lift open and folds the rest; `log.nextUp()` picks what it suggests.
+- **The muscle card** leans with a finger (`leaning()` in `app/musclecard.js`); look in `styles/map.css`.
+- **Stickers:** 16 to earn plus four that come with the notebook, in `app/awards.js`. The four are real things made by `tools/art/stickers3d.py`. A notebook with stickers from the old list starts fresh once (`stickersSince` in `app/store.js`).
 - **Choices made for him and the weak spots** are at the end of the round 5 plan.
 
 - **The figure** is one clay skin, 3.3 MB, standing in the garage on the Map tab. Made by `tools/art/clay/` (its README has the order). Poses are a strip under his feet.
-- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py` and `sketch.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v10`).
+- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py` and `sketch.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v14`).
 - **Materials** are at the top of `styles/base.css`: edges, keys, sunk boxes, shadows, ten sizes of type. Use those names; a check refuses printed shadows and stray sizes.
 - **Stickers** are drawn flat by `tools/art/badges.py` and made enamel, cloth, card or steel by `materials.py`.
 - **Pictures of any page:** `tools/shots.py` (see `tools/README.md`).
@@ -60,7 +63,7 @@ Round 5 (`notes/round-5-plan.md`) is under way. Steps 1 (quick and steady, PR 36
 ## Working in Claude Code on Vince's computer
 1. Clone once: `git clone https://github.com/VinceMan3/Composition.git`, then `cd Composition` and run `claude`. It reads `CLAUDE.md` on its own.
 2. Branch from `main`, open a pull request with `gh pr create`, merge it yourself with `gh pr merge --merge` (Vince's standing rule, Dec 18).
-3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 578 and 569 passes. **On Vince's Windows laptop this is set up already (Dec 18):** see "On Windows" in `tools/README.md`; `tools/check-all.py` runs everything in under three minutes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
+3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 618 and 607 passes. **On Vince's Windows laptop this is set up already (Dec 18):** see "On Windows" in `tools/README.md`; `tools/check-all.py` runs everything in under three minutes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
 4. **Phone preview from the laptop:** the claude.ai preview page can't be updated from Claude Code. Instead, serve the app on the Wi-Fi with `tools/phone.py`; it prints the address to open on the iPhone (same Wi-Fi). Only the app's own files are shared. Windows blocks it until Vince allows it through the firewall once. Offline caching won't run there (it needs https), everything else does. For friends, use GitHub Pages.
 5. Reference images: Vince can drag pictures into the terminal or put them in a folder and name the path.
 6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and `art/paper.webp` to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). This is the old pencil figure's pipeline; the clay one is `tools/art/clay/`, which starts from its model.
@@ -72,18 +75,17 @@ Round 5 (`notes/round-5-plan.md`) is under way. Steps 1 (quick and steady, PR 36
 4. Phone preview: publish `tools/preview/composition-preview.html` as `index.html` plus any new or changed `art/` files (patch mode keeps the rest); publish `model/figure-0.txt`, `figure-1.txt` and `figure.json` only when the model changes.
 
 ## What is built (all in `main`)
-- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v10`), home-screen icon. 97 lifts plus custom lifts.
+- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v14`), home-screen icon. 97 lifts plus custom lifts.
 - Notebook: filed pages under a heading per month; a find box with more than five pages.
 - Map tab: the live 3D figure (`app/figure/`, model in `model/`) with spin, zoom, taps from any angle, 15 poses, Flex it per muscle group, This week shading; the flat graphite figure as fallback. Baseball card per muscle, part tabs, list.
 - Stats: Big Three, levels, Wilks and DOTS, charts, weigh-ins, Tape measure, Progress photos (on the phone only), calendar, records, score calculator, Meet day with countdown.
 - Today: plates per side, warm-ups for barbell lifts, a corner sketch per muscle group.
 - More: backup copy and paste, backup file and restore, Spreadsheet (CSV).
-- Stickers: 24, hard to earn.
+- Stickers: 16 to earn, hard, plus four that come with the notebook.
 - When the model is rebuilt, copy figure.bin and figure.json into `model/` and change `CACHE` in sw.js.
 
 ## Open with Vince
-- The friend's back double biceps sketch and its credit are to be scrapped (Vince, Dec 19); it goes with step 3.
-- His picks from the round 5 stills, and his OK on the figure.
+- His verdict on round 5 from his phone, and the questions at the end of the round 5 plan.
 - Before launch: rights check on YORK on the plates, the boxing picture, the flag and the Levrone tribute. All of them now show in the app behind the notebook.
 
 ## Later

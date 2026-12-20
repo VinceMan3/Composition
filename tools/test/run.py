@@ -279,13 +279,9 @@ with sync_playwright() as p:
     check('totals: 1 lift, 2 sets, 1850 lb', totals[:3] == ['1', '2', '1850'], str(totals))
     check('stamp lands', page.evaluate("getComputedStyle(document.querySelector('.stamp-big')).visibility") == 'visible')
     check('first page has no records', page.locator('.record:not(.is-sticker)').count() == 0 and page.text_content('.compare-change') == 'first time')
-    check('first page earns the First Page sticker', page.locator('.record.is-sticker').count() == 1 and 'First Page' in page.inner_text('.record.is-sticker') and list(saved(page)['earned']) == ['first-page'], str(saved(page)['earned']))
+    check('one page earns no sticker: they are hard to earn', page.locator('.record.is-sticker').count() == 0 and saved(page)['earned'] == {}, str(saved(page)['earned']))
     tab(page, 'notebook'); check('notebook lists the page', 'Push day' in page.inner_text('.filed-list') and '1 lift · 2 sets' in page.inner_text('.filed-list'))
     go(page, 'cover'); check('cover says filed today', 'Filed today'.upper() in page.inner_text('.cover-card').upper())
-    vis = page.evaluate("(s => [document.querySelectorAll('.sticker-layer .sticker').length, getComputedStyle(s).visibility === 'hidden' || s.classList.contains('is-slapped')])(document.querySelector('.sticker[aria-label=\"First Page sticker\"]'))")
-    check('new sticker is slapped on the cover', vis == [5, True], str(vis))
-    page.wait_for_timeout(700)
-    check('sticker is on the cover', page.evaluate("getComputedStyle(document.querySelector('.sticker[aria-label=\"First Page sticker\"]')).visibility") == 'visible')
     check('first page: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -449,10 +445,10 @@ with sync_playwright() as p:
     ctx, page, errors = open_app(browser)
     page.evaluate(EARN); page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(900)
     earned = sorted(saved(page)['earned'])
-    want = sorted(['first-page', 'week-3', 'bench-225', 'squat-315', 'dead-405', 'club-1000', 'bag-5', 'road-10'])
+    want = sorted(['bench-225', 'squat-315', 'dead-405', 'club-1000'])
     check('past training earns the right stickers', earned == want, str(earned))
-    check('not the ones still out of reach', 'pages-10' not in earned and 'record' not in earned)
-    check('earned stickers are on the cover', page.locator('.sticker-layer .sticker').count() == 12)
+    check('not the ones still out of reach', not {'pages-100', 'bag-50', 'road-100', 'bench-315', 'squat-495', 'dead-585'} & set(earned))
+    check('earned stickers are on the cover', page.locator('.sticker-layer .sticker').count() == 8)
     page.screenshot(path=f'{OUT}/cover-full.png')
     check('earning: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
@@ -555,16 +551,16 @@ with sync_playwright() as p:
     e = saved(page)['earned']
     check('clubs count real lifts: 1180 earns the 1000 club only', 'club-1000' in e and 'club-1250' not in e, str(sorted(e)))
     check('an estimated max does not earn a club', 'club-1500' not in e)
-    check('no bodyweight stickers until bodyweight is set', not any(k.startswith('bw-') for k in e))
     tab(page, 'stats'); part(page, 'body'); page.fill('.weigh-in', '180'); page.click('.weigh-row .btn'); page.wait_for_timeout(250)
     e = saved(page)['earned']
-    check('weighing in earns the ones already lifted', 'bw-bench' in e and 'bw-squat' in e and 'bw-dead' in e and saved(page)['weighins'][-1]['w'] == 180, str(sorted(e)))
-    check('and says so', 'New sticker' in toast(page))
+    check('weighing in is saved', saved(page)['weighins'][-1]['w'] == 180)
     check('no Elite stickers until the standards are picked', not any(k.startswith('elite-') for k in saved(page)['earned']))
     part(page, 'lifts'); page.click('.standards-row .chip:text-is("Men")'); page.wait_for_timeout(300); part(page, 'body')
     page.fill('.weigh-in', '180'); page.click('.weigh-row .btn'); page.wait_for_timeout(250)
     e = saved(page)['earned']
+    said = toast(page)
     check('Elite stickers go by the standards: a 500 deadlift at 180 lb is Elite, a 405 squat and 275 bench are not yet', 'elite-dead' in e and 'elite-squat' not in e and 'elite-bench' not in e, str(sorted(e)))
+    check('earning one says so, even from the Stats page', 'New sticker' in said, said)
     page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1'));
       d.pages[0].lifts[1].sets.push({ w: '225', r: '12', rpe: '', done: true });
       localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
@@ -576,6 +572,18 @@ with sync_playwright() as p:
       localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
     page.reload(); page.wait_for_selector('.page')
     check('a million pounds moved earns its sticker', 'million' in saved(page)['earned'])
+    # the fresh start: stickers from the old list come off, and the lifting ones have to be lifted for again
+    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); delete d.stickersSince;
+      d.earned = { 'first-page': '2026-10-01', 'bench-225': '2026-10-01' }; d.stickers = { 'bench-225': { x: .1, y: .1, z: 3 }, gloves: { x: .2, y: .5, z: 2 } };
+      d.pages = d.pages.slice(0, 120); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300); d = saved(page)
+    check('fresh start: old stickers come off, pages stay, and the long hauls still count', list(d['earned']) == ['pages-100'] and len(d['pages']) == 120 and d['stickersSince'] == TODAY[:10] and 'gloves' in d['stickers'] and 'bench-225' not in d['stickers'], str([d['earned'], d['stickersSince'], d['stickers']]))
+    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1'));
+      d.pages.push({ id: 'new', date: '2026-11-13', title: 'New', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [{ liftId: 'bench-press', sets: [{ w: '230', r: '1', rpe: '', done: true }] }], cardio: [] }); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(900)
+    check('fresh start: lifting it again earns it, and the wipe happens only once', sorted(saved(page)['earned']) == ['bench-225', 'pages-100'], str(saved(page)['earned']))
+    go(page, 'cover'); page.wait_for_timeout(700)
+    check('a new sticker is slapped on the cover', page.evaluate("(s => s.classList.contains('is-slapped') && getComputedStyle(s).visibility === 'visible')(document.querySelector('.sticker[aria-label=\"Two Plate Bench sticker\"]'))"))
     check('stickers: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 

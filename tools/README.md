@@ -13,6 +13,8 @@ app itself still needs no build step.
 | `serve.sh` | Starts the two local servers the checks use |
 | `art/ink.py` | Lifts pen ink off a photo of ruled paper (used for the hand sketches) |
 | `art/badges.py` | Draws the earned stickers and makes them enamel, cloth, card or steel (`art/materials.py`) |
+| `art/stickers3d.py` | Makes the four stickers that come with the notebook as real things, in Blender |
+| `art/notebook/` | Makes the pieces of the notebook: cover, pages, steel wire, raised letters (`make.py`) |
 | `art/coffee.py` | The ring a coffee mug left on the Notebook page |
 | `art/textures.py` | Makes the paper and cover textures |
 | `art/icon.py` | Draws the home-screen icon |

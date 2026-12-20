@@ -7,7 +7,7 @@
 // The page tells this worker which files it loaded on the very first visit
 // (app/offline.js), so everything is saved after one launch.
 
-const CACHE = 'composition-v13';
+const CACHE = 'composition-v14';
 
 // Big files that never change under the same name (the 3D model and three.js):
 // once saved they are served from the phone with no fresh copy fetched in the
@@ -17,6 +17,26 @@ const KEEP = /\/(model\/|app\/figure\/three\.)/;
 // Every drawing, saved up front so pages not opened yet still have their
 // art offline. A check in the tests fails if a file in art/ is missing here.
 const ART = [
+  './art/badge-bag-50.webp',
+  './art/badge-bench-225.webp',
+  './art/badge-bench-315.webp',
+  './art/badge-club-1000.webp',
+  './art/badge-club-1250.webp',
+  './art/badge-club-1500.webp',
+  './art/badge-dead-405.webp',
+  './art/badge-dead-585.webp',
+  './art/badge-elite-bench.webp',
+  './art/badge-elite-dead.webp',
+  './art/badge-elite-squat.webp',
+  './art/badge-million.webp',
+  './art/badge-pages-100.webp',
+  './art/badge-road-100.webp',
+  './art/badge-squat-315.webp',
+  './art/badge-squat-495.webp',
+  './art/sticker-barbell.webp',
+  './art/sticker-gloves.webp',
+  './art/sticker-pose.webp',
+  './art/sticker-ribbons.webp',
   './art/pad-front-down.webp',
   './art/pad-front.webp',
   './art/pad-mark-down.webp',
@@ -31,26 +51,6 @@ const ART = [
   './art/pad-strip.webp',
   './art/pad-under-down.webp',
   './art/pad-under.webp',
-  './art/badge-bag-5.webp',
-  './art/badge-bench-225.webp',
-  './art/badge-bw-bench.webp',
-  './art/badge-bw-dead.webp',
-  './art/badge-elite-bench.webp',
-  './art/badge-elite-dead.webp',
-  './art/badge-elite-squat.webp',
-  './art/badge-bw-squat.webp',
-  './art/badge-club-1000.webp',
-  './art/badge-club-1250.webp',
-  './art/badge-club-1500.webp',
-  './art/badge-dead-405.webp',
-  './art/badge-first-page.webp',
-  './art/badge-million.webp',
-  './art/badge-pages-10.webp',
-  './art/badge-pages-50.webp',
-  './art/badge-record.webp',
-  './art/badge-road-10.webp',
-  './art/badge-squat-315.webp',
-  './art/badge-week-3.webp',
   './art/card-abs.webp',
   './art/card-adductor-longus.webp',
   './art/card-adductor-magnus.webp',
@@ -127,10 +127,6 @@ const ART = [
   './art/sketch-abs-and-thighs.webp',
   './art/sketch-vacuum.webp',
   './art/sketch-three-quarter-back.webp',
-  './art/sticker-barbell.webp',
-  './art/sticker-gloves.png',
-  './art/sticker-pose.webp',
-  './art/sticker-ribbons.png',
   './art/icon/icon-180.png',
   './art/icon/icon-192.png',
   './art/icon/icon-512.png',

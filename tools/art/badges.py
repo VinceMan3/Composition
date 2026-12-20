@@ -1,6 +1,6 @@
 """Draws the earned stickers, then makes each one out of something real (materials.py):
-enamel pins, stitched patches, pressed card and a steel sign. Also remakes two of
-the stickers the notebook comes with, from the flat drawings in drawings/stickers/.
+enamel pins, a stitched patch, pressed card and a steel sign. The four stickers the
+notebook comes with are made by stickers3d.py.
 Run: python tools/art/badges.py   (ONLY=badge-a,badge-b writes just those)"""
 import base64, io, math, os, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -72,33 +72,7 @@ def plate(uid, color, number, top, bottom):
     {star(66, 230, 12, PAPER)}{star(394, 230, 12, PAPER)}
     {big(number, 262, 92, MUSTARD, '#000')}""")
 
-def ticket(uid, color, small, word, word2, accent=MUSTARD):
-    notch = lambda x, y: f'<circle cx="{x}" cy="{y}" r="22" fill="#fff"/>'
-    shape = '<path d="M40 110 H420 V208 A22 22 0 0 0 420 252 V350 H40 V252 A22 22 0 0 0 40 208 Z" {a}/>'
-    return wrap(uid, f"""
-    <g transform="rotate(-5 230 230)">
-    {shape.format(a=f'fill="{EDGE}" stroke="{EDGE}" stroke-width="26" stroke-linejoin="round"')}
-    {shape.format(a=f'fill="{color}"')}
-    {shape.format(a=f'fill="url(#dots{uid})"')}
-    <path d="M62 132 H398 V328 H62 Z" fill="none" stroke="{accent}" stroke-width="4" stroke-dasharray="2 9" stroke-linecap="round"/>
-    <text x="230" y="170" font-family="Archivo Narrow" font-weight="700" font-size="27" letter-spacing="5" fill="{PAPER}" text-anchor="middle">{small}</text>
-    {big(word, 250, 78, accent, INK)}
-    {big(word2, 312, 50, PAPER, INK)}
-    </g>""")
-
-def shield(uid, color, top, word, word2):
-    shape = 'M230 34 L402 84 V236 C402 330 330 398 230 430 C130 398 58 330 58 236 V84 Z'
-    return wrap(uid, f"""
-    <path d="{shape}" fill="{EDGE}" stroke="{EDGE}" stroke-width="24" stroke-linejoin="round"/>
-    <path d="{shape}" fill="{color}"/>
-    <path d="{shape}" fill="url(#dots{uid})"/>
-    <path d="{shape}" fill="none" stroke="{MUSTARD}" stroke-width="5" transform="translate(23 23) scale(.9)"/>
-    {star(230, 122, 44, MUSTARD)}
-    <text x="230" y="206" font-family="Archivo Narrow" font-weight="700" font-size="26" letter-spacing="5" fill="{PAPER}" text-anchor="middle">{top}</text>
-    {big(word, 266, 54, MUSTARD, INK)}
-    {big(word2, 318, 44, PAPER, INK)}""")
-
-def burst(uid, color, number, top, bottom):
+def burst(uid, color, number, top, bottom, size=170):
     rays = ''.join(f'<path d="M230 230 L{230 + 190 * math.cos(a):.1f} {230 + 190 * math.sin(a):.1f} L{230 + 190 * math.cos(a + .131):.1f} {230 + 190 * math.sin(a + .131):.1f} Z" fill="#fff" opacity=".2"/>' for a in [i * .2618 for i in range(24)])
     return wrap(uid, f"""
     <polygon points="{scallop(208, 16, 18)}" fill="{EDGE}" stroke="#CFC6A8" stroke-width="2" stroke-linejoin="round"/>
@@ -106,7 +80,7 @@ def burst(uid, color, number, top, bottom):
     <clipPath id="c{uid}"><circle cx="230" cy="230" r="186"/></clipPath><g clip-path="url(#c{uid})">{rays}</g>
     <circle cx="230" cy="230" r="186" fill="url(#dots{uid})"/>
     <text x="230" y="130" font-family="Archivo Narrow" font-weight="700" font-size="30" letter-spacing="6" fill="{INK}" text-anchor="middle">{top}</text>
-    {big(number, 290, 170, MAROON, PAPER)}
+    {big(number, 230 + size * .36, size, MAROON, PAPER)}
     <text x="230" y="352" font-family="Archivo Narrow" font-weight="700" font-size="30" letter-spacing="6" fill="{INK}" text-anchor="middle">{bottom}</text>""")
 
 def sign(uid, word, word2, small):
@@ -140,23 +114,19 @@ def glove(uid, small, word, word2):
     <text x="230" y="382" font-family="Archivo Narrow" font-weight="700" font-size="27" letter-spacing="5" fill="{PAPER}" text-anchor="middle">{small}</text>""")
 
 BADGES = {
-    'badge-first-page': ticket(1, MAROON, 'ADMIT ONE LIFTER', 'FIRST', 'PAGE'),
-    'badge-pages-10': burst(2, MUSTARD, '10', 'PAGES', 'FILED'),
-    'badge-pages-50': burst(3, BLUE, '50', 'PAGES', 'FILED'),
-    'badge-record': shield(4, NAVY, 'PERSONAL', 'RECORD', 'BREAKER'),
+    'badge-pages-100': burst(3, BLUE, '100', 'PAGES', 'FILED', 128),
+    'badge-bag-50': glove(10, '50 SESSIONS', 'BAG WORK', ''),
+    'badge-road-100': sign(11, 'ROAD', 'WORK', '100 MILES'),
+    'badge-bench-315': plate(21, PURPLE, '315', 'THREE PLATE', 'BENCH'),
+    'badge-squat-495': plate(22, MAROON, '495', 'FIVE PLATE', 'SQUAT'),
+    'badge-dead-585': plate(23, '#8A5A14', '585', 'SIX PLATE', 'DEADLIFT'),
     'badge-bench-225': plate(5, RED, '225', 'TWO PLATE', 'BENCH'),
     'badge-squat-315': plate(6, '#2F6EA5', '315', 'THREE PLATE', 'SQUAT'),
     'badge-dead-405': plate(7, GREEN, '405', 'FOUR PLATE', 'DEADLIFT'),
     'badge-club-1000': seal(8, MAROON, NAVY, 'SQUAT · BENCH · DEADLIFT', '1000', 'POUND CLUB', size=82),
-    'badge-week-3': ticket(9, GREEN, 'ONE WEEK', 'THREE', 'DAYS IN'),
-    'badge-bag-5': glove(10, 'FIVE SESSIONS', 'BAG WORK', ''),
-    'badge-road-10': sign(11, 'ROAD', 'WORK', '10 MILES'),
     'badge-club-1250': seal(12, NAVY, MAROON, 'SQUAT · BENCH · DEADLIFT', '1250', 'POUND CLUB', size=82),
     'badge-club-1500': seal(13, GREEN, NAVY, 'SQUAT · BENCH · DEADLIFT', '1500', 'POUND CLUB', size=82),
     'badge-million': seal(14, MAROON, NAVY, 'LIFETIME TOTAL', '1,000,000', 'POUNDS MOVED', size=39),
-    'badge-bw-bench': shield(15, MAROON, 'BODYWEIGHT', '1.5X', 'BENCH'),
-    'badge-bw-squat': shield(16, '#2F6EA5', 'BODYWEIGHT', '2X', 'SQUAT'),
-    'badge-bw-dead': shield(17, GREEN, 'BODYWEIGHT', '2.5X', 'DEADLIFT'),
     'badge-elite-squat': seal(18, '#2F6EA5', INK, 'STRENGTH CLASS', 'ELITE', 'SQUAT', size=68),
     'badge-elite-bench': seal(19, RED, INK, 'STRENGTH CLASS', 'ELITE', 'BENCH PRESS', size=68),
     'badge-elite-dead': seal(20, GREEN, INK, 'STRENGTH CLASS', 'ELITE', 'DEADLIFT', size=68),
@@ -176,14 +146,10 @@ def made_of(name, im):
     rgba = np.asarray(im).astype(np.float32); a = rgba[..., 3] / 255
     rgb = rgba[..., :3] * a[..., None] + M.hexes(EDGE)[0] * (1 - a[..., None])
     if name.startswith(('badge-club', 'badge-elite', 'badge-million', 'badge-bench', 'badge-squat', 'badge-dead')):
-        out = M.enamel(rgb, a, M.hexes(MUSTARD, PAPER, EDGE), M.hexes(GOLD, SILVER, GOLD), M.hexes(MAROON, NAVY, GREEN, RED, BLUES, INK, '#1A1512'))
-    elif name.startswith(('badge-bw', 'badge-record')):
-        out = M.cloth(rgb, a, M.hexes(MUSTARD, PAPER, {'badge-bw-bench': MAROON, 'badge-bw-squat': BLUES, 'badge-bw-dead': GREEN}.get(name, NAVY), EDGE), 2)
-    elif name == 'badge-bag-5': out = M.cloth(rgb, a, M.hexes(MUSTARD, PAPER, RED, INK, PURPLE, EDGE), 2)
-    elif name == 'badge-road-10': out = M.sign(rgb, a, [M.hexes(INK, MUSTARD, EDGE)], [(im.width * .13, im.height / 2), (im.width * .87, im.height / 2)])
-    elif name == 'sticker-barbell': out = M.cloth(rgb, a, M.hexes('#7A2233', '#1D3B52', '#A9B4BC', '#2B2420', MUSTARD, EDGE), 1)
-    elif name == 'sticker-pose': out = M.cloth(rgb, a, M.hexes(MUSTARD, '#7A2233', '#2A1B1E', '#D9542F', '#F0C040', '#2F5D3A', EDGE), 2)
-    else: out = M.card(rgb, a, [M.hexes(MUSTARD, PAPER, MAROON, GREEN, BLUE, INK), [0, 1] if name in ('badge-first-page', 'badge-week-3') else [2, 5]])
+        out = M.enamel(rgb, a, M.hexes(MUSTARD, PAPER, EDGE), M.hexes(GOLD, SILVER, GOLD), M.hexes(MAROON, NAVY, GREEN, RED, BLUES, INK, '#1A1512', PURPLE, '#8A5A14'))
+    elif name == 'badge-bag-50': out = M.cloth(rgb, a, M.hexes(MUSTARD, PAPER, RED, INK, PURPLE, EDGE), 2)
+    elif name == 'badge-road-100': out = M.sign(rgb, a, [M.hexes(INK, MUSTARD, EDGE)], [(im.width * .13, im.height / 2), (im.width * .87, im.height / 2)])
+    else: out = M.card(rgb, a, [M.hexes(MUSTARD, PAPER, MAROON, GREEN, BLUE, INK), [2, 5]])
     return Image.fromarray(np.dstack([out, rgba[..., 3]]).astype(np.uint8), 'RGBA')
 
 html = f'<!doctype html><style>{CSS} body{{margin:0;background:transparent}} svg{{display:block}}</style>' + ''.join(BADGES.values())
@@ -194,12 +160,9 @@ with sync_playwright() as p:
     page.set_content(html); page.evaluate('document.fonts.ready'); page.wait_for_timeout(300)
     for i, name in enumerate(BADGES, 1):
         if ONLY and name not in ONLY: continue
-        im = Image.open(io.BytesIO(page.locator(f'#b{i}').screenshot(omit_background=True))).convert('RGBA')
+        im = Image.open(io.BytesIO(page.locator('svg').nth(i - 1).screenshot(omit_background=True))).convert('RGBA')
         x0, y0, x1, y1 = im.getbbox(); flat[name] = im.crop((x0, y0, x1 - (x1 - x0) % 2, y1 - (y1 - y0) % 2))
     b.close()
-for name in ('sticker-barbell', 'sticker-pose'):
-    if ONLY and name not in ONLY: continue
-    im = Image.open(os.path.join(HERE, 'drawings/stickers', name + '.png')).convert('RGBA'); flat[name] = im.resize((im.width * 2, im.height * 2), Image.LANCZOS)
 
 def finish(name):
     im = made_of(name, flat[name]); im = im.resize((im.width // 2, im.height // 2), Image.LANCZOS)
