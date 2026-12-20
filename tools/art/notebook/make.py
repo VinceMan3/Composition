@@ -11,5 +11,8 @@ for part in sys.argv[1:] or PARTS:
     for look, end in (('paper', ''), ('garage', '-down')):
         raw = os.path.join(tempfile.gettempdir(), f'pad-{part}-{look}.png'); scale, quality = PARTS[part]
         subprocess.run([sys.executable, os.path.join(HERE, 'pad.py'), part, look, raw, '160', str(scale)], check=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        to = os.path.join(ART, f'pad-{part}{end}.webp'); Image.open(raw).save(to, quality=quality, method=6, alpha_quality=92)
+        to = os.path.join(ART, f'pad-{part}{end}.webp'); im = Image.open(raw).convert('RGBA')
+        if part == 'strip' and look == 'garage':   # further from the lamp than the page is
+            *rgb, a = im.split(); im = Image.merge('RGBA', [c.point(lambda v: round(v * .8)) for c in rgb] + [a])
+        im.save(to, quality=quality, method=6, alpha_quality=92)
         print(os.path.basename(to), os.path.getsize(to) // 1024, 'KB')

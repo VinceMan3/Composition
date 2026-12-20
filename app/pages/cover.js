@@ -106,6 +106,7 @@ export function render(el, ctx) {
         pos = { x: saved.x * W, y: saved.y * H };
       } else {
         pos = SPOTS[spot % SPOTS.length](W, gap, size, labelBox);
+        pos.y = Math.min(pos.y, gap.bottom + 4 - size.h);   // until he moves it, it stays off the card's words
         spot += 1;
       }
       pos.x = Math.min(Math.max(pos.x, -size.w * 0.3), W - size.w * 0.7);

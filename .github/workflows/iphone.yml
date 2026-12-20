@@ -1,0 +1,41 @@
+# Tries the app in real iPhone Safari, on a Mac that GitHub lends us.
+# Runs when a branch whose name starts with ios is pushed, or by hand from the Actions tab.
+name: iPhone Safari
+on:
+  workflow_dispatch:
+  push:
+    branches: ['ios*']
+permissions:
+  contents: read
+concurrency:
+  group: iphone-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  iphone:
+    runs-on: macos-15
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix: { build: [now, before] }       # before: the version of Dec 20 in the morning, to compare
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - name: Start an iPhone and its fingers
+        run: |
+          RUNTIME=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; r=[x for x in json.load(sys.stdin)['runtimes'] if x['platform']=='iOS' and x['isAvailable']]; print(r[-1]['identifier'])")
+          UDID=$(xcrun simctl create phone com.apple.CoreSimulator.SimDeviceType.iPhone-12 "$RUNTIME")
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID"
+          (npm i -g --no-audit --no-fund appium@latest && appium driver install xcuitest) > setup.log 2>&1 || (tail -30 setup.log; exit 1)
+          python3 -m venv ve && ve/bin/pip -q install Appium-Python-Client pillow
+          xcrun simctl bootstatus "$UDID" -b | tail -1
+      - name: Use the app
+        run: |
+          mkdir -p site && if [ ${{ matrix.build }} = before ]; then git archive 46ca380 | tar -x -C site; else git archive HEAD | tar -x -C site; fi
+          echo '<meta name=viewport content="width=device-width"><a href="#went" style="display:block;margin:200px 20px;padding:40px;background:#ccc">go</a>' > site/plain.html
+          python3 -m http.server 8000 -d site >/dev/null 2>&1 &
+          appium --log appium.log --log-level error:info >/dev/null 2>&1 &
+          sleep 6; ve/bin/python tools/ios/drive.py "$UDID" || (E=$?; tail -40 appium.log | cut -c1-300; exit $E)
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "iphone-${{ matrix.build }}", path: out }

@@ -4,9 +4,15 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
-## Start here (Dec 20)
-**Round 6 is built, and its feel was redone overnight** after Vince tried it on his iPhone 12 in Safari (blank notebook, then filled in; a flash of cream paper at every tab). `notes/smooth-slide.md` has what was wrong, what was measured, the fixes on every screen and the choices made for him. **Next:** his verdict on the phone, because an iPhone's own drawing can't be proved on the laptop. Then, with his OK, the welcome for new people and helpful empty pages.
+## Start here (Dec 20, afternoon)
+**The second try at the feel of round 6.** After the overnight round Vince could not change tabs on his iPhone 12, the drag lagged, cream still flashed, and the Map had too little room for him. `notes/smooth-slide.md` has the cause as far as it is known, what changed and what was and was not proved. **Next:** his verdict, from https://vinceman3.github.io/Composition/ (it works away from home). Then, with his OK, the welcome for new people and helpful empty pages.
 
+- **Nothing is ever hidden and shown again, only covered.** The waiting pages lie painted under the open one. While the notebook is down, the real one waits as a dot behind the tabs and a light copy of its top edge (`.peek`) shows. Keep it this way: an iPhone throws away a tap whose touch makes something appear.
+- **The notebook and its pages always have a transform,** even at home. On an iPhone, going from `none` to some, or changing `z-index`, paints all of it again. The numbers are in `notes/smooth-slide.md`.
+- **No `background-blend-mode`.** An iPhone leaves it out.
+- **The opening screen** (`app/opening.js`) loads the pictures, letters, pages and the figure before the notebook shows. It gives up waiting after nine seconds.
+- **A new version goes into the offline copy whole or not at all** (`renew` in `sw.js`), and shows at the next launch.
+- **Real iPhone Safari:** push a branch whose name starts with `ios` and GitHub runs `tools/ios/drive.py` on a Mac with an iPhone 12 simulator (see `tools/README.md`).
 - **One garage** (`app/garage.js`) stays still behind everything; only the notebook moves (`app/lower.js`, speed and bounce named at the top; no lean any more). Map is not a page any more: the notebook stays open to its page, marked `is-under`, while it is down. Phones that can't draw him keep the Map as a page on paper.
 - **The room's picture** comes from `tools/art/clay/scene.py`, camera `mapwide`, through `rooms.py`. **The still picture of him** comes from `still.py`; run it again after any change to the model, his stance or his colors.
 - **The notebook** is a thick pad (`styles/notebook.css`) put together from pictures made in Blender by `tools/art/notebook/` (`make.py` renders all of them). Everything is measured in `--u`: the pad is 362 of them wide on any screen. Pages are cut to its shape with `--cut-shape`; the tabs are a card of their own.
@@ -17,7 +23,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 - **Choices made for him and the weak spots** are at the end of the round 5 plan.
 
 - **The figure** is one clay skin, 3.3 MB, standing in the garage. Made by `tools/art/clay/` (its README has the order). Poses are a strip beside him.
-- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py`, `sketch.py` and `still.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v16`).
+- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py`, `sketch.py` and `still.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v17`).
 - **Materials** are at the top of `styles/base.css`: edges, keys, sunk boxes, shadows, ten sizes of type. Use those names; a check refuses printed shadows and stray sizes.
 - **Stickers** are drawn flat by `tools/art/badges.py` and made enamel, cloth, card or steel by `materials.py`.
 - **Pictures of any page:** `tools/shots.py` (see `tools/README.md`).
@@ -58,7 +64,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 
 ## Links
 - Repository: https://github.com/VinceMan3/Composition (default branch `main`)
-- Live app (GitHub Pages, serves `main` once Vince turns it on in Settings): https://vinceman3.github.io/Composition/
+- Live app (GitHub Pages, serves `main`; it is on): https://vinceman3.github.io/Composition/
 - Phone preview (claude.ai only, update the same link each round): https://claude.ai/artifact/Acwn2fpfJW7BZpKdkmNTDV (slug `4de7097a-2679-4a0a-b72f-d87bf6929364`). It declares the `downloads` capability so the backup and spreadsheet buttons work there.
 - 3D figure test page (claude.ai): https://claude.ai/artifact/9PaRhauUXoC8JZeRTUNmXS (slug `43f01256-c4ea-41eb-a68d-f0679a6c89cd`). The model is split into two base64 text files there (`figure-0.txt`, `figure-1.txt`) because that host serves no .bin files.
 
@@ -68,7 +74,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 3. Checks: `pip install playwright pillow` and `npx playwright install chromium` the first time; `cd tools && npm install && cd ..`. Then `python3 tools/build-preview.py`, `sh tools/serve.sh`, `python3 tools/test/run.py`, and `python3 tools/test/run.py http://127.0.0.1:8771/_local.html /tmp/p`. Expect 666 and 648 passes. **On Vince's Windows laptop this is set up already (Dec 18):** see "On Windows" in `tools/README.md`; `tools/check-all.py` runs everything in under three minutes. On a Mac with a real graphics card the 3D checks run much faster than in the cloud.
 4. **Phone preview from the laptop:** the claude.ai preview page can't be updated from Claude Code. Instead, serve the app on the Wi-Fi with `tools/phone.py`; it prints the address to open on the iPhone (same Wi-Fi). Only the app's own files are shared. Windows blocks it until Vince allows it through the firewall once. Offline caching won't run there (it needs https), everything else does. For friends, use GitHub Pages.
 5. Reference images: Vince can drag pictures into the terminal or put them in a folder and name the path.
-6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and `art/paper.webp` to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). This is the old pencil figure's pipeline; the clay one is `tools/art/clay/`, which starts from its model.
+6. 3D pipeline: `pip install bpy` (Blender as a Python module, run scripts with `python3 -I`) and the two Z-Anatomy FBX files (sparse clone, see `tools/art/3d/README.md`). Copy `tools/art/3d/*.py` to a scripts folder and `tools/art/3d/live/*` plus three.js and a paper picture to a live folder; `OUT=/path/ SAVE_PRE=1 python3 -I export.py` makes figure.bin and figure.json. After a rebuild, count the pixels `fig.pick` finds for each of the 46 parts at every angle: a part can vanish under the trunk surface. Skin flex lives in `skin.py`, the squeeze and caps in `live/poser.js` (`UNDER`), poses in `live/poses.js` (keep it in step with `app/figure/poses.js`). This is the old pencil figure's pipeline; the clay one is `tools/art/clay/`, which starts from its model.
 
 ## Working in a claude.ai chat (the cloud)
 1. Attach `VinceMan3/Composition` with push access; it clones to `/home/claude/composition`. Branch from `main`.
@@ -77,7 +83,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 4. Phone preview: publish `tools/preview/composition-preview.html` as `index.html` plus any new or changed `art/` files (patch mode keeps the rest); publish `model/figure-0.txt`, `figure-1.txt` and `figure.json` only when the model changes.
 
 ## What is built (all in `main`)
-- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v16`), home-screen icon. 97 lifts plus custom lifts.
+- Notebook frame: cover with daily verse and stickers; tabs Map, Today, Notebook, Stats, More. Logging, looking back, stats, lb and kg, the dim garage look, offline (cache `composition-v17`), home-screen icon. 97 lifts plus custom lifts.
 - Notebook: filed pages under a heading per month; a find box with more than five pages.
 - Map tab: the live 3D figure (`app/figure/`, model in `model/`) with spin, zoom, taps from any angle, 15 poses, Flex it per muscle group, This week shading; the flat graphite figure as fallback. Baseball card per muscle, part tabs, list.
 - Stats: Big Three, levels, Wilks and DOTS, charts, weigh-ins, Tape measure, Progress photos (on the phone only), calendar, records, score calculator, Meet day with countdown.

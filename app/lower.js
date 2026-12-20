@@ -8,10 +8,12 @@
 //
 // Two things keep it smooth on a phone, which hates painting while it moves:
 //
-// - The notebook never really leaves its place. It only looks like it moved. Once it
-//   is down, a light copy of its top edge (the peek) lies there instead, and the real
-//   one waits up where it belongs, see-through. A phone throws away the painting of
-//   things off the screen; this way every page is still painted when it comes back.
+// - Once it is down, a light copy of its top edge (the peek) lies there instead, and the
+//   real one waits as a dot behind the tabs, whole and painted. A phone throws away the
+//   painting of things that are hidden or off the screen.
+// - It always has a transform, even when it is home. On an iPhone, going from none to
+//   some, or changing what lies over what, paints the whole notebook again (about a third
+//   of a second on a slow one); going from one transform to the next costs nothing.
 // - Everything that has to change (the page, the buttons) changes first, and the move
 //   starts once that has been painted.
 
@@ -25,19 +27,23 @@ const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const STIFF = 19, SOFT = 0.86;
 const FLICK = 350;                     // pixels a second: faster than this and the flick decides
 const PULLED = 0.28;                   // otherwise, this share of the way is enough
-const PEEK_TALL = 150;                 // how much of the top edge the copy has, in pixels
+const PEEK = 34, PEEK_CLOSED = 44;     // how much of it still shows when it is down: open, and with the cover closed
 
 export function startLower({ sound, isCover, isOn, raise, lower }) {
   const app = $('#app'), pad = $('.pad'), slot = $('.slot'), strip = $('.strip'), rest = $('#rest'), tabs = $('.tabs');
   let where = 'up', y = 0, run = null, card = false;   // run: the move in the air, as a list of places
   let shown = 'pad';                                   // which of the two you can see
+  let wasClosed = null;                                // was the cover closed, last time it was measured
   let turn = 0;                                        // counts the moves, so a late one knows it is late
 
   // ----- the copy of its top edge -----
   const peekEl = document.createElement('div');
-  peekEl.className = 'peek is-hidden';
+  peekEl.className = 'peek';
   peekEl.setAttribute('aria-hidden', 'true');
-  pad.after(peekEl);
+  const ledge = document.createElement('div');         // what cuts it off at the tabs, like .slot does for the notebook
+  ledge.className = 'ledge is-behind';
+  ledge.append(peekEl);
+  slot.after(ledge);
   let copied = '';
   function copy() {
     const now = `${isCover()} ${strip.textContent}`;
@@ -53,19 +59,21 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     peekEl.replaceChildren(front, ...parts);
   }
 
-  const peek = () => (isCover() ? 30 * app.offsetWidth / 362 + 20 : 50);
+  const peek = () => (isCover() ? PEEK_CLOSED : PEEK);
   const tabsTop = () => (rest.hidden ? tabs : rest).offsetTop;
   const padTop = () => slot.offsetTop + pad.offsetTop;
   const down = () => tabsTop() - padTop() - peek();
-  const spot = name => (name === 'up' ? 0 : name === 'down' ? down() : down() + peek() + 14);
+  const spot = name => (name === 'up' ? 0 : name === 'down' ? down() : down() + peek() + 3);   // away: just behind the tabs, and never cut off whole, or the browser may not bother to move it back
 
-  const look = at => (Math.abs(at) < 0.05 ? 'none' : `translate3d(0, ${at.toFixed(2)}px, 0)`);
+  const look = at => `translate3d(0, ${at.toFixed(2)}px, 0)`;   // never 'none': see the note above
+  // A dot about three pixels high, just under the top of the tabs.
+  const dot = () => `translate3d(0, ${(tabsTop() + 3 - padTop() - pad.offsetHeight / 2).toFixed(2)}px, 0) scale(.005)`;
   const put = at => { y = at; pad.style.transform = look(at); };
   function show(which) {
     if (shown === which) return;
     shown = which;
-    pad.classList.toggle('is-hidden', which !== 'pad');
-    peekEl.classList.toggle('is-hidden', which !== 'peek');
+    slot.classList.toggle('is-behind', which !== 'pad');
+    ledge.classList.toggle('is-behind', which !== 'peek');
   }
   // Landed: at the top it is the notebook itself, at the bottom its copy.
   function land(goal) {
@@ -73,7 +81,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     copy();
     peekEl.style.transform = look(goal);
     show('peek');
-    pad.style.transform = 'none';
+    pad.style.transform = dot();
     y = goal;
   }
 
@@ -116,7 +124,7 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
       places.push(goal);
       // its own place stays the top, and only the move says otherwise (see the note above)
       const anim = pad.animate(places.map(p => ({ transform: look(p) })), { duration: (places.length - 1) * 1000 / 60, easing: 'linear', fill: 'both' });
-      pad.style.transform = 'none';
+      pad.style.transform = look(0);
       y = goal;
       show('pad');
       const this_ = run = { places, anim };
@@ -135,17 +143,21 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     copy();
     y = goal;
     peekEl.style.transform = look(goal);
-    if (!calm.matches && Math.abs(from - goal) > 0.5) peekEl.animate([{ transform: look(from) }, { transform: look(goal) }], { duration: 200, easing: 'cubic-bezier(.3, .7, .3, 1)' });
+    if (calm.matches || Math.abs(from - goal) < 0.5) return;
+    const anim = peekEl.animate([{ transform: look(from) }, { transform: look(goal) }], { duration: 200, easing: 'cubic-bezier(.3, .7, .3, 1)' });
+    setTimeout(() => anim.cancel(), 260);   // covered up, it may never be given a turn to move: this way it always arrives
   }
   // With Reduce Motion on, one fades into the other and nothing slides.
   function fade(goal) {
     hold();
-    const up = where === 'up';
     put(0);
-    land(goal);
-    const soft = { duration: 180, easing: 'ease-out' };
-    pad.animate([{ opacity: up ? 0 : 1 }, { opacity: up ? 1 : 0 }], soft);
-    peekEl.animate([{ opacity: up ? 1 : 0 }, { opacity: up ? 0 : 1 }], soft);
+    const soft = { duration: 180, easing: 'ease-out' }, mine = turn;
+    if (where === 'up') { land(0); pad.animate([{ opacity: 0 }, { opacity: 1 }], soft); return; }
+    const going = pad.animate([{ opacity: 1 }, { opacity: 0 }], { ...soft, fill: 'forwards' });
+    going.onfinish = () => {
+      if (turn === mine) { land(goal); peekEl.animate([{ opacity: 0 }, { opacity: 1 }], soft); }
+      going.cancel();
+    };
   }
 
   // While the cover is closed the open pages wait under it at the size they will have,
@@ -162,12 +174,16 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
 
   function measure() {
     const { top } = app.getBoundingClientRect();
+    ledge.style.height = `${tabsTop() + 240}px`;
     setTaken(Math.round(innerHeight - top - tabsTop()), Math.round(peek()));
   }
 
   function to(name, { v = 0, quiet = false } = {}) {
     if (name === 'down' && card) name = 'away';
-    const was = where;
+    const was = where, closed = isCover();
+    // From one open page to another nothing here changes, and measuring would hold up the turn.
+    if (!quiet && name === 'up' && was === 'up' && !run && closed === wasClosed) return;
+    wasClosed = closed;
     where = name;
     app.classList.toggle('is-down', name !== 'up');
     measure();
@@ -197,9 +213,10 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
       held.far = dragged = true;
       held.from = e.clientY;
       held.el.setPointerCapture(e.pointerId);
+      held.low = down();               // measured once, not at every step of the finger
       hold();
     }
-    const dt = Math.max(1, e.timeStamp - held.t), D = down();
+    const dt = Math.max(1, e.timeStamp - held.t), D = held.low;
     held.v = held.v * 0.5 + (e.clientY - held.last) / dt * 1000 * 0.5;
     held.t = e.timeStamp; held.last = e.clientY;
     let at = held.at + e.clientY - held.from;
@@ -236,19 +253,6 @@ export function startLower({ sound, isCover, isOn, raise, lower }) {
     .observe(rest, { attributes: true, attributeFilter: ['hidden'] });
   openSize();
   measure();
-  // The pieces of the open notebook are fetched while the cover is still closed.
-  const early = window.requestIdleCallback || (f => setTimeout(f, 300));
-  early(() => {
-    const probe = document.createElement('i');
-    document.body.append(probe);
-    for (const name of ['--pad-strip', '--pad-mark', '--pad-rings-open']) {
-      probe.style.backgroundImage = `var(${name})`;
-      const url = /url\("(.+)"\)/.exec(getComputedStyle(probe).backgroundImage);
-      if (url) new Image().src = url[1];
-    }
-    probe.remove();
-  });
-
   return {
     to, measure,
     // a muscle card came up, or was put away

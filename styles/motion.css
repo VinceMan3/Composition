@@ -40,8 +40,7 @@
 /* The other side of the sheet, seen as it curls over. */
 .sheet-back {
   transform: rotateX(180deg);
-  background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm);
-  background-blend-mode: multiply;
+  background: url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--paper-warm);
 }
 .page.sheet-copy {
   inset: auto;
@@ -92,31 +91,25 @@
 .sheet-down .sheet-face::after { animation: face-light var(--flip) ease-out both; }
 
 /* ---------- the pile: the other tabs, drawn and waiting under the open page ---------- */
-/* Out of sight altogether: pages that are only see-through still have to be drawn, every frame,
-   and made everything that moves three times as heavy. The one you are about to turn to is
-   painted as your finger lands on its tab (near, in app/router.js). */
+/* Covered up by the open page, and nothing else. Hidden, the phone would forget how they look;
+   see-through, it would blend each of them again for every frame of every move. */
 .page.is-parked { z-index: 0; }
-.stack > .page.is-parked { visibility: hidden; }
-.stack > .page.is-parked.is-near { visibility: visible; opacity: .002; }
-/* Every page keeps a layer of its own, so a turn changes nothing that has to be painted again. */
-.stack > .page { will-change: transform, opacity; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+/* The one a turning page uncovers. It stays here until things are quiet: changing its place
+   has the phone paint all of it again (app/router.js, tidyPile). */
+.page.is-next { z-index: 1; }
+/* Every page keeps a layer and a transform of its own, so a turn changes nothing that has to be
+   painted again (app/lower.js says why). */
+.stack > .page { will-change: transform; transform: translate3d(0, 0, 0); }
 
 /* ---------- the quick turn between inner pages (app/router.js) ---------- */
-/* It stops just short of edge-on and is gone by then: past that, a phone counts the page as
-   out of sight and forgets its painting, and it comes back as blank paper. */
-@keyframes turn-up { 78% { opacity: 1; } to { transform: rotateX(86deg); opacity: 0; } }
-@keyframes turn-down {
-  from { transform: rotateX(86deg); opacity: 0; }
-  22% { opacity: 1; }
-  to { transform: rotateX(0deg); }
-}
-.page.turn-up, .page.turn-down {
-  z-index: 3;
-  pointer-events: none;
-}
+/* Folded flat against the rings rather than turned through the air: it looks the same at this
+   speed, and the page never leaves the screen, which is when a phone forgets its painting. */
+@keyframes turn-up { from { transform: translate3d(0, 0, 0) scaleY(1); } to { transform: translate3d(0, 0, 0) scaleY(.03); } }
+@keyframes turn-down { from { transform: translate3d(0, 0, 0) scaleY(.03); } to { transform: translate3d(0, 0, 0) scaleY(1); } }
+.page.turn-up, .page.turn-down { pointer-events: none; }
+.page.turn-down { z-index: 3; }
+.shade.is-quick.is-clearing { z-index: 1; }
 .stack > .page { transform-origin: 50% 0; }
-/* ready to go, waiting for the page under it to be painted */
-.page.is-held, .shade.is-held { animation-play-state: paused !important; }
 .page.turn-up { animation: turn-up var(--flip-quick) cubic-bezier(.45, 0, .75, .5) forwards; }
 .page.turn-down { animation: turn-down var(--flip-quick) cubic-bezier(.25, .55, .35, 1) both; }
 
@@ -215,3 +208,25 @@
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .is-first-open::after { display: none; } }
+
+/* ---------- the cover screen, while everything is made ready (app/opening.js) ---------- */
+.opening {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding-bottom: 12vh;
+  background: radial-gradient(90% 55% at 50% 34%, var(--opening-light), transparent 75%), var(--desk);
+  transition: opacity .28s ease-out;
+  animation: gives-up 0s 20s forwards;     /* if the app can't start at all, don't stand in the way */
+}
+@keyframes gives-up { to { visibility: hidden; } }
+.opening.is-done { opacity: 0; pointer-events: none; }
+.opening-name { width: min(78vw, 330px); aspect-ratio: 172 / 40; background: var(--pad-mark) 0 0 / 100% 100% no-repeat; }
+.opening-line { position: relative; width: min(62vw, 250px); height: 4px; border-radius: 2px; background: var(--opening-track); overflow: hidden; }
+.opening-line::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--opening-ink); transform-origin: 0 50%; transform: scaleX(var(--far, 0)); transition: transform .25s ease-out; }
+.opening-note { min-height: 1.4em; font-family: var(--f-type); font-size: var(--t-small); font-weight: 400; letter-spacing: .06em; color: var(--opening-ink); }

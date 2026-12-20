@@ -20,7 +20,7 @@ const HIM = { tall: 1.7479, wide: 1.1695, footX: 0, footY: 0.8734, left: 0.6095,
 
 // How many pixels are taken at the bottom of the screen: floor is the tabs (and
 // the rest timer), peek the edge of the notebook that shows above them.
-export const taken = { floor: 90, peek: 50 };
+export const taken = { floor: 90, peek: 34 };
 const watchers = new Set();
 export function onTaken(fn) { watchers.add(fn); return () => watchers.delete(fn); }
 export function setTaken(floor, peek) {
@@ -34,9 +34,9 @@ export function setTaken(floor, peek) {
   for (const fn of watchers) fn();
 }
 
-// The room he has: under the switch at the top, above the buttons at the bottom.
+// The room he has: under the switch and the buttons at the top, above the notebook's edge at the bottom.
 const safeTop = () => parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0;
-export const space = { top: () => safeTop() + 66, bottom: () => taken.floor + taken.peek + 62, card: () => safeTop() + 22 };
+export const space = { top: () => safeTop() + 110, bottom: () => taken.floor + taken.peek + 36, card: () => safeTop() + 22 };
 
 // Keeps the room in step with him. The 3D figure calls this after every
 // drawing; before that, stand() works the same numbers out on its own.

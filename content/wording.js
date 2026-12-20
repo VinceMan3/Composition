@@ -8,6 +8,11 @@ export const WORDS = {
   appName: 'Composition',
   tagline: 'Training log',
 
+  // The screen that shows for a moment while the app gets ready
+  opening: {
+    note: 'Getting the garage ready',
+  },
+
   // Counting words: one, then more than one
   count: {
     lift: ['lift', 'lifts'],

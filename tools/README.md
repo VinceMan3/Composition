@@ -6,6 +6,7 @@ app itself still needs no build step.
 | File | What it does |
 | --- | --- |
 | `check-all.py` | Runs every check on the app and the preview, many at a time (under three minutes) |
+| `ios/drive.py` | Taps and drags through the app in an iPhone simulator's own Safari, on a Mac that GitHub lends us |
 | `phone.py` | Shows the app on your phone over the home Wi-Fi |
 | `test/run.py` | The full set of checks (577 at last count), run in a real browser |
 | `test/common.py` | Shared setup for the checks: fonts, error capture, screenshots |
@@ -60,6 +61,14 @@ From the repository root:
 Every line prints PASS or FAIL. Screenshots land in `tools/test/shots/`
 (not kept in git). Browser contexts block the offline worker except in the
 offline check, which is skipped for the preview.
+
+### In real iPhone Safari
+
+Push a branch whose name starts with `ios` (or press Run on the Actions tab of
+the repository). `.github/workflows/iphone.yml` starts an iPhone 12 simulator,
+`tools/ios/drive.py` taps and drags with Apple's own touches, and the pictures and
+films can be downloaded from the run. It is a simulator: right for what a tap
+does and how things look, but a Mac's speed is not a phone's speed.
 
 ## Muscle map art
 

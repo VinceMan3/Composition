@@ -6,13 +6,13 @@ export function startOffline() {
   const hosted = document.querySelector('link[rel="manifest"]');
   if (!hosted || !('serviceWorker' in navigator)) return;
   navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(reg => {
-    const save = () => {
+    const save = (renew = false) => {
       const urls = [location.href.split('#')[0], ...performance.getEntriesByType('resource').map(e => e.name)];
-      if (reg.active) reg.active.postMessage({ save: urls });
+      if (reg.active) reg.active.postMessage({ save: urls, renew });
     };
-    // Once now, and again after a moment for art that loads later.
+    // Once now, and again after a moment for art that loads later, and for a newer version.
     save();
-    setTimeout(save, 4000);
+    setTimeout(() => save(true), 4000);
   }).catch(() => {
     // No offline copy here; the app works the same online.
   });

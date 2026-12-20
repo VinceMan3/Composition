@@ -16,6 +16,7 @@ import { openAt } from './dividers.js';
 import { startGarage } from './garage.js';
 import { startLower } from './lower.js';
 import { canDraw } from './figure/can.js';
+import { opening } from './opening.js';
 import * as cover from './pages/cover.js';
 import * as map from './pages/map.js';
 import * as today from './pages/today.js';
@@ -78,14 +79,12 @@ const ctx = {
 // The very first time the notebook is opened, the garage light flickers on over
 // it (styles/motion.css). Once only, and never on a notebook with writing in it.
 const LIT = 'composition.lit';
+let firstOpen = false;
 try {
   const data = store.get();
   if (!localStorage.getItem(LIT)) {
     localStorage.setItem(LIT, '1');
-    if (!data.pages.length && !data.draft && !location.hash.slice(1)) {
-      document.body.classList.add('is-first-open');
-      setTimeout(() => document.body.classList.remove('is-first-open'), 1700);
-    }
+    firstOpen = !data.pages.length && !data.draft && !location.hash.slice(1);
   }
 } catch { /* no saving on this phone: the light is simply on already */ }
 
@@ -150,11 +149,6 @@ store.onWrite(router.changed);
 // the finger lifts.
 for (const name of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(name, sound.unlock, { passive: true, capture: true });
 
-document.querySelector('.tabs').addEventListener('pointerdown', event => {
-  const tab = event.target.closest('.tab');
-  if (tab) router.near(tab.dataset.tab);
-}, { passive: true });
-
 // Tapping the tab you are already on goes back to the top of its page.
 document.querySelector('.tabs').addEventListener('click', event => {
   const tab = event.target.closest('.tab');
@@ -173,5 +167,12 @@ document.addEventListener('click', event => {
   sound.play('tap');
 });
 
-// Keep a copy on the phone so it works with no signal.
-startOffline();
+// Everything is drawn behind the cover screen first. Then the notebook is yours, and
+// a copy is kept on the phone so it works with no signal.
+opening(router).then(() => {
+  if (firstOpen) {
+    document.body.classList.add('is-first-open');
+    setTimeout(() => document.body.classList.remove('is-first-open'), 1700);
+  }
+  startOffline();
+});

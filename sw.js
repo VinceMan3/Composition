@@ -1,13 +1,14 @@
 // Keeps a copy of the app on the phone so it opens and works with no signal.
 //
 // Every file is answered from the saved copy straight away (fast, and fine
-// offline), and fetched fresh in the background whenever there is a
-// connection, so the next launch has the latest version.
+// offline). Once the app is open, the whole app is checked for a newer version in the
+// background, and it goes in all together or not at all, for the next launch. (File by
+// file, a launch in between would get half of the old app and half of the new one.)
 //
 // The page tells this worker which files it loaded on the very first visit
 // (app/offline.js), so everything is saved after one launch.
 
-const CACHE = 'composition-v16';
+const CACHE = 'composition-v17';
 
 // Big files that never change under the same name (the 3D model and three.js):
 // once saved they are served from the phone with no fresh copy fetched in the
@@ -118,7 +119,7 @@ const ART = [
   './art/muscle-front-light.webp',
   './art/muscle-front-map.svg',
   './art/muscle-front-shade.webp',
-  './art/paper.webp',
+  './art/paper-grain.webp',
   './art/ribbon-record.png',
   './art/poses.webp',
   './art/sketch-back-double-biceps.webp',
@@ -134,12 +135,15 @@ const ART = [
   './art/icon/icon-512.png',
 ];
 
+// Asks whether there is a newer one, instead of trusting what the phone happens to have.
+const fresh = url => new Request(url, { cache: 'no-cache' });
+
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE);
-    await cache.addAll(['./', './index.html', './manifest.webmanifest']);
+    await cache.addAll(['./', './index.html', './manifest.webmanifest'].map(fresh));
     // One missing drawing should not stop the rest from saving.
-    await Promise.all(ART.map(url => cache.add(url).catch(() => {})));
+    await Promise.all(ART.map(url => cache.add(fresh(url)).catch(() => {})));
   })());
   self.skipWaiting();
 });
@@ -158,15 +162,34 @@ async function keep(request, response) {
   await cache.put(request, response);
 }
 
+// The newest version of everything already saved, fetched first and only then put away.
+async function renew(urls) {
+  const cache = await caches.open(CACHE);
+  const ours = url => new URL(url).origin === self.location.origin && !KEEP.test(new URL(url).pathname);
+  const all = new Set([...(await cache.keys()).map(r => r.url), ...urls].filter(ours));
+  const list = [...all], got = [];
+  async function next() {                              // a few at a time, so it never crowds the connection
+    for (let url; (url = list.pop());) {
+      const response = await fetch(fresh(url));
+      if (response.status === 404) continue;           // gone from the new version
+      if (!response.ok) throw new Error(`${url}: ${response.status}`);
+      got.push([url, response]);
+    }
+  }
+  await Promise.all([1, 2, 3, 4, 5, 6].map(next));
+  for (const one of got) await cache.put(...one);
+}
+
 // The page's list of files it has already loaded.
 self.addEventListener('message', event => {
   const urls = (event.data && event.data.save) || [];
+  if (event.data && event.data.renew) event.waitUntil(renew(urls).catch(() => {}));   // no signal: next time
   event.waitUntil((async () => {
     for (const url of urls) {
       try {
         if (await caches.match(url)) continue;
         const sameSite = new URL(url).origin === self.location.origin;
-        const response = await fetch(url, sameSite ? {} : { mode: 'no-cors' });
+        const response = await fetch(sameSite ? fresh(url) : url, sameSite ? {} : { mode: 'no-cors' });
         await keep(url, response);
       } catch {
         // Skip anything that cannot be fetched right now.
@@ -174,6 +197,14 @@ self.addEventListener('message', event => {
     }
   })());
 });
+
+// The browser keeps code it has seen in a pocket of its own. This tells it to ask here each
+// time, or a new launch could mix its old pieces with the new version.
+function askAgain(saved) {
+  const headers = new Headers(saved.headers);
+  headers.set('Cache-Control', 'no-cache');
+  return new Response(saved.body, { status: saved.status, statusText: saved.statusText, headers });
+}
 
 self.addEventListener('fetch', event => {
   const { request } = event;
@@ -187,15 +218,11 @@ self.addEventListener('fetch', event => {
     // Opening the app at any address inside it serves the app's page.
     const key = request.mode === 'navigate' ? './index.html' : request;
     const saved = await caches.match(key, { ignoreSearch: request.mode === 'navigate' });
-    if (saved && KEEP.test(url.pathname)) return saved;
-    const fresh = fetch(request).then(async response => {
+    if (saved) return /\.(js|css|html)$|\/$/.test(url.pathname) && ours ? askAgain(saved) : saved;
+    const answer = fetch(ours ? fresh(request.url) : request).then(async response => {
       await keep(key, response.clone());
       return response;
     }).catch(() => null);
-    if (saved) {
-      event.waitUntil(fresh);
-      return saved;
-    }
-    return (await fresh) || new Response('Offline', { status: 503, statusText: 'Offline' });
+    return (await answer) || new Response('Offline', { status: 503, statusText: 'Offline' });
   })());
 });
