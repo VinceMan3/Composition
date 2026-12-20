@@ -1,8 +1,11 @@
-// A muscle's card, styled like an old baseball card. The front is all art:
-// the clay figure squeezing that muscle, a slanted name stripe, the team
-// (its group) and a round badge with the card number. Flip it for the
-// cardboard back: what it does, "Did you know?", sets this week and the day
-// it was last trained, and a button that slides in the lifts that train it.
+// A muscle's card, styled like an old baseball card but built in layers with
+// real depth: a thick board, a window cut in it, the printed sunburst at the
+// bottom, the clay figure squeezing that muscle above it, and a pane of glass
+// over him. The name stripe, the team (its group) and the round number badge
+// stand on top. Lean it with a finger and the layers slide past each other.
+// Flip it for the back, printed like a seventies card: his picture in a ring
+// with racing stripes, what the muscle does, "Did you know?", sets this week,
+// the day it was last trained, and a button for the lifts that train it.
 //   muscleCard({ ctx, partId, info, onLift, onClose })
 // The picture is art/card-<part>.webp, made by tools/art/clay/cards.py; info is
 // { train, lifts } worked out once by the map page: sets per part, and the
@@ -12,6 +15,49 @@
 import { h } from './ui.js';
 import { PARTS, partById, groupById } from './muscles.js';
 import { niceDate, dateKey, tidy } from './log.js';
+
+const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// Leans the card after a finger, and springs back to how it rests. The style
+// sheet reads two numbers: --x and --y, each from -1 to 1. A lean that was a real
+// drag is not a tap, so moved() says whether the finger went anywhere.
+const REST = { x: -0.5, y: 0.42 };
+function leaning(card, inner) {
+  const at = { x: 0, y: 0 }, speed = { x: 0, y: 0 }, want = { ...REST };
+  let frame = 0, from = null, far = false, last = 0;
+  const show = () => { card.style.setProperty('--x', at.x.toFixed(3)); card.style.setProperty('--y', at.y.toFixed(3)); };
+  function step(now) {
+    const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
+    let moving = false;
+    for (const k of ['x', 'y']) {
+      speed[k] += ((want[k] - at[k]) * 150 - speed[k] * 15) * dt;
+      at[k] += speed[k] * dt;
+      if (Math.abs(speed[k]) > 0.004 || Math.abs(want[k] - at[k]) > 0.002) moving = true;
+    }
+    show();
+    frame = moving && card.isConnected ? requestAnimationFrame(step) : 0;
+  }
+  const go = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); } };
+  const aim = e => {
+    const r = card.getBoundingClientRect();
+    want.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+    want.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+    go();
+  };
+  if (still()) { show(); return { moved: () => false, settle() {} }; }
+  inner.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; far = false; });
+  inner.addEventListener('pointermove', e => {
+    if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8 && !e.target.closest('.tc-lifts')) far = true;
+    if (far || (!from && e.pointerType === 'mouse')) aim(e);
+  });
+  const rest = () => { from = null; Object.assign(want, REST); go(); };
+  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) inner.addEventListener(type, rest);
+  return {
+    moved: () => far,
+    // It arrives leaning over further, and settles.
+    settle() { at.x = -0.95; at.y = 0.8; show(); go(); },
+  };
+}
 
 // Each card's sizes, once worked out, by part and card width.
 const fitted = new Map();
@@ -46,7 +92,9 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
 
   // ----- the front: the art, the stripe, the badge -----
   const photo = h('div', { class: 'tc-photo' },
-    h('img', { class: 'tc-art', src: `art/card-${partId}.webp`, width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' }));
+    h('div', { class: 'tc-sun', 'aria-hidden': 'true' }),
+    h('img', { class: 'tc-art', src: `art/card-${partId}.webp`, width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' }),
+    h('div', { class: 'tc-glass', 'aria-hidden': 'true' }));
   const name = h('h2', { class: 'tc-name' }, part.name);
   const stripe = h('div', { class: 'tc-stripe' }, name);
   const front = h('div', { class: 'tc-face tc-front' },
@@ -57,7 +105,7 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
     flipButton('on-front'),
   );
 
-  // ----- the back: cardboard, printed in one ink -----
+  // ----- the back: racing stripes and his picture in a ring -----
   const today = dateKey();
   const sets = t ? tidy(t.week) : '0';
   const last = !t || !t.last ? w.never : t.last === today ? w.today : niceDate(t.last);
@@ -96,6 +144,9 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
   }
   const back = h('div', { class: 'tc-face tc-back' },
     h('div', { class: 'tc-back-in' },
+      h('div', { class: 'tc-bands', 'aria-hidden': 'true' }),
+      h('div', { class: 'tc-ring', 'aria-hidden': 'true' },
+        h('img', { src: `art/card-${partId}.webp`, width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' })),
       h('div', { class: 'tc-back-head' },
         h('h2', { class: 'tc-back-name' }, part.name),
         h('span', { class: 'tc-back-team' }, `${w.cardNumber} ${number} · ${group.name}`),
@@ -107,19 +158,25 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
     ),
   );
 
-  const inner = h('div', { class: 'tc-inner' }, front, back);
-  // Tapping anywhere on the card flips it too, except on its buttons.
-  inner.addEventListener('click', e => { if (!e.target.closest('button')) flip(); });
+  // the board's thickness: a few sheets between the two faces
+  const board = [0, 1, 2, 3, 4].map(i => h('div', { class: 'tc-edge', style: `--i:${i}`, 'aria-hidden': 'true' }));
+  const inner = h('div', { class: 'tc-inner' }, board, front, back);
+  const tilt = h('div', { class: 'tc-tilt' }, inner);
   const el = h('div', { class: 'tc', role: 'region', 'aria-label': `${w.cardLabel}: ${part.name}, ${group.name}`, 'data-part': partId },
-    inner,
+    tilt,
     h('button', { class: 'tc-close', type: 'button', 'aria-label': w.close, onClick(e) { e.stopPropagation(); onClose(); } }, '×'),
   );
+  const lean = leaning(el, inner);
+  // Tapping anywhere on the card flips it too, except on its buttons.
+  inner.addEventListener('click', e => { if (!lean.moved() && !e.target.closest('button')) flip(); });
   flip(false, true);
 
   // Fit the name to its stripe and the back's writing to the cardboard, so nothing is ever cut off.
+  let arrived = false;
   function layout() {
-    const r = photo.getBoundingClientRect();
-    const key = `${partId}:${Math.round(r.width)}`;
+    if (!arrived) { arrived = true; lean.settle(); }
+    const wide = photo.offsetWidth;
+    const key = `${partId}:${wide}`;
     const keep = fitted.get(key);
     if (keep) {
       name.style.fontSize = `${keep[0]}px`;
@@ -138,7 +195,7 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
       a -= 0.5;
       about.style.fontSize = `${a}px`;
     }
-    if (r.width) fitted.set(key, [n, a]);
+    if (wide) fitted.set(key, [n, a]);
   }
   return { el, flip, layout, isFlipped: () => flipped };
 }

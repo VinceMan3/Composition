@@ -172,59 +172,116 @@
 /* in the list every part is there to tap already, and he is out of sight */
 .map-stage.is-list .map-cardbar { display: none; }
 
-/* ---------- the card: an old baseball card ---------- */
-.tc { position: relative; width: min(100%, 390px); perspective: 1100px; }
+/* ---------- the card: an old baseball card, in layers ---------- */
+/* --x and --y, from -1 to 1, are how far it leans (musclecard.js). Each layer
+   takes its own share of them, so near things slide further than far ones. */
+.tc { --x: -.5; --y: .42; position: relative; width: min(100%, 390px); perspective: 1000px; }
+.tc-tilt { transform-style: preserve-3d; transform: rotateX(calc(var(--y) * -11deg)) rotateY(calc(var(--x) * 15deg)); }
 /* A fixed shape, like a real card. The sides are stacked on top of each
    other with exact sizes, which also keeps the back's lists showing on iPhone. */
 .tc-inner {
   position: relative;
-  aspect-ratio: 1.36;
+  aspect-ratio: 1.3;
   transform-style: preserve-3d;
   transition: transform 420ms cubic-bezier(.3, .7, .2, 1);
   cursor: pointer;
+  touch-action: none;
 }
 .tc-inner.is-flipped { transform: rotateY(180deg); }
+.tc-edge {
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+  background: var(--tc-edge);
+  transform: translateZ(calc(var(--i) * 3px - 10px));
+}
+.tc-edge { box-shadow: calc(var(--x) * 5px) 4px 0 -.5px var(--tc-edge); }
 .tc-face {
   position: absolute;
   inset: 0;
   min-width: 0;
-  padding: 8px;
   border-radius: 12px;
-  background: var(--tc-stock);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
-  box-shadow: 0 1px 1px rgba(0, 0, 0, .3), 0 -2px 18px rgba(20, 12, 4, .22), 0 10px 22px rgba(20, 12, 4, .3);
+  background: linear-gradient(160deg, rgba(255, 255, 255, .5), transparent 34%, rgba(0, 0, 0, .1)), url(../art/paper.webp) 0 0 / 300px 300px, var(--tc-stock);
+  background-blend-mode: normal, multiply, normal;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 -1px 2px rgba(0, 0, 0, .35);
 }
-.tc-back { transform: rotateY(180deg); }
-
-/* front: the art fills it */
-.tc-photo {
+.tc-front { transform: translateZ(5px); transform-style: preserve-3d; }
+.tc-back { transform: rotateY(180deg) translateZ(11px); padding: 8px; }
+/* the shadow it throws, sliding the other way as it leans */
+.tc-tilt::before {
+  content: "";
   position: absolute;
-  inset: 8px;
-  overflow: hidden;
-  border: 3px solid var(--navy);
-  border-radius: 6px;
+  inset: 6px 4px -2px;
+  border-radius: 20px;
+  background: rgba(8, 4, 2, .62);
+  filter: blur(16px);
+  transform: translate3d(calc(var(--x) * -12px), calc(14px + var(--y) * 6px), -34px);
+}
+
+/* front: a window cut in the board, with him behind the glass */
+.tc-photo { position: absolute; inset: 11px; overflow: hidden; border-radius: 7px; background: var(--navy); }
+.tc-photo::after {      /* the cut edge of the window, and the shade it drops inside */
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 0 0 2px var(--navy),
+    inset calc(3px - var(--x) * 5px) calc(4px + var(--y) * -3px) 0 1px var(--tc-edge),
+    inset calc(6px - var(--x) * 10px) calc(9px - var(--y) * 5px) 14px 2px rgba(6, 4, 2, .62),
+    inset 0 0 22px rgba(6, 4, 2, .3);
+  pointer-events: none;
+}
+.tc-sun {
+  position: absolute;
+  inset: -14px;
   background:
     url(../art/paper.webp) 0 0 / 260px 260px,
     radial-gradient(70% 80% at 50% 45%, var(--tc-sun), transparent 75%),
     repeating-conic-gradient(from 3deg at 50% 62%, var(--tc-ray) 0 9deg, var(--tc-sky) 9deg 18deg);
   background-blend-mode: multiply, normal, normal;
+  transform: translate(calc(var(--x) * -11px), calc(var(--y) * -8px));
 }
-/* the figure, in the same light as the garage, in front of a printed sunburst */
-.tc-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: drop-shadow(3px 5px 5px rgba(0, 0, 0, .28)); }
+/* the figure, in the same light as the garage, standing well off the sunburst */
+.tc-art {
+  position: absolute;
+  left: -3%;
+  top: -3%;
+  width: 106%;
+  height: 106%;
+  object-fit: cover;
+  transform: translate(calc(var(--x) * 4px), calc(var(--y) * 3px));
+  filter: drop-shadow(calc(8px - var(--x) * 9px) calc(10px - var(--y) * 5px) 6px rgba(16, 8, 4, .5));
+}
+/* the glass: a soft window of light that slides as it leans, and a bright edge */
+.tc-glass {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(112deg, transparent 22%, rgba(255, 255, 255, .05) 22.4%, rgba(255, 255, 255, .26) 39%, rgba(255, 255, 255, .07) 39.5%, transparent 43%, transparent 46%, rgba(255, 255, 255, .15) 46.4%, rgba(255, 255, 255, .06) 52%, transparent 52.4%) calc(50% + var(--x) * 42%) 0 / 190% 100% no-repeat,
+    linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 26%);
+  box-shadow: inset 0 1px 0 1px rgba(255, 255, 255, .3), inset 0 -1px 0 1px rgba(255, 255, 255, .1);
+  pointer-events: none;
+}
+/* the pieces standing on top: each one lifted off the card */
+.tc-stripe, .tc-team, .tc-badge, .tc-flip.on-front { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
 .tc-stripe {
   position: absolute;
-  left: -4px;
-  right: 22%;
-  bottom: 16px;
+  left: -7px;
+  right: 20%;
+  bottom: 18px;
   height: 52px;
   display: flex;
   align-items: center;
-  padding: 0 14px 0 20px;
-  background: var(--maroon);
-  border: 3px solid var(--navy);
-  box-shadow: 4px 4px 0 var(--navy);
-  transform: skewX(-12deg);
+  padding: 0 14px 0 24px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 30%, rgba(0, 0, 0, .18)), url(../art/paper.webp) 0 0 / 300px 300px, var(--maroon);
+  background-blend-mode: normal, multiply, normal;
+  border: 2px solid var(--navy);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 var(--maroon-dark), 0 3px 0 var(--navy), calc(6px - var(--x) * 8px) calc(13px - var(--y) * 4px) 11px rgba(10, 5, 2, .6);
+  transform: translateZ(20px) skewX(-12deg);
   transform-origin: left bottom;
 }
 .tc-name {
@@ -235,38 +292,42 @@
   line-height: 1;
   white-space: nowrap;
   color: var(--on-color);
-  text-shadow: 2px 2px 0 var(--navy);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, .25), 1px 2px 0 var(--navy), 2px 4px 4px rgba(0, 0, 0, .4);
 }
 .tc-team {
   position: absolute;
-  left: 22px;
-  bottom: 74px;
-  padding: 3px 10px 2px;
-  border: 2px solid var(--navy);
-  background: var(--mustard);
+  left: 20px;
+  bottom: 78px;
+  padding: 4px 10px 3px;
+  border: 1.5px solid var(--navy);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .34), transparent 45%, rgba(0, 0, 0, .1)), var(--mustard);
+  box-shadow: 0 1px 0 var(--navy), calc(4px - var(--x) * 5px) calc(8px - var(--y) * 3px) 7px rgba(10, 5, 2, .5);
   color: var(--ink);
   font-family: var(--f-head);
   font-size: 13px;
   letter-spacing: .08em;
   text-transform: uppercase;
+  transform: translateZ(13px) rotate(-1.5deg);
 }
 .tc-badge {
   position: absolute;
-  top: 16px;
-  right: 16px;
+  top: 12px;
+  right: 12px;
   width: 58px;
   height: 58px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  border: 3px solid var(--navy);
+  border: 2px solid var(--navy);
   border-radius: 50%;
-  background: var(--tc-badge);
-  box-shadow: 3px 3px 0 var(--navy);
+  background: radial-gradient(circle at 34% 26%, rgba(255, 255, 255, .6), transparent 52%), var(--tc-badge);
+  box-shadow: inset 0 0 0 3px var(--tc-stock), inset 0 0 0 4px rgba(0, 0, 0, .3), 0 2px 0 var(--navy), calc(5px - var(--x) * 6px) calc(10px - var(--y) * 4px) 9px rgba(10, 5, 2, .55);
   color: var(--tc-badge-ink);
   font-family: var(--f-head);
   line-height: .95;
+  transform: translateZ(17px);
 }
 .tc-badge-no { font-size: 9px; letter-spacing: .1em; }
 .tc-badge b { font-weight: 400; font-size: 22px; }
@@ -283,36 +344,55 @@
   letter-spacing: .04em;
   box-shadow: var(--key);
 }
-.tc-flip.on-front { position: absolute; left: 16px; top: 16px; }
+.tc-flip.on-front { position: absolute; left: 18px; top: 18px; transform: translateZ(9px); }
 
-/* back: grey-brown cardboard printed in one ink, like the old ones */
+/* back: a seventies card. Racing stripes sweep round his picture in the corner. */
 .tc-back-in {
+  position: relative;
   height: 100%;
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 5px;
   padding: 9px 11px 8px;
   overflow: hidden;
-  border: 3px solid color-mix(in srgb, var(--tc-back-ink) 80%, transparent);
   border-radius: 6px;
   background:
+    radial-gradient(circle, rgba(var(--shade), .12) 1px, transparent 1.4px) 0 0 / 6px 6px,
     url(../art/paper.webp) 0 0 / 300px 300px,
     var(--tc-back);
-  background-blend-mode: multiply;
+  background-blend-mode: normal, multiply, normal;
+  box-shadow: inset 0 0 0 2px var(--tc-back-ink), inset 0 2px 8px rgba(var(--shade), .35);
   color: var(--tc-back-ink);
 }
-.tc-back-head {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  column-gap: 8px;
-  padding-bottom: 4px;
-  border-bottom: 3px solid currentColor;
+/* four rings round the picture, running off as stripes down the right side */
+.tc-bands {
+  position: absolute;
+  right: -27px;
+  top: -39px;
+  width: 148px;
+  height: 148px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--tc-band-4) 0 49px, var(--tc-band-3) 49.5px 56px, var(--tc-band-2) 56.5px 63px, var(--tc-band-1) 63.5px 70px, var(--tc-back-ink) 70.5px 72px, transparent 72.5px);
 }
-.tc-back-name { font-family: var(--f-head); font-weight: 400; font-size: 19px; line-height: 1.1; }
-.tc-back-team { margin-left: auto; font-family: var(--f-type); font-size: 12px; font-weight: 700; letter-spacing: .04em; }
+.tc-ring {
+  position: absolute;
+  right: 5px;
+  top: -7px;
+  width: 84px;
+  height: 84px;
+  overflow: hidden;
+  border: 3px solid var(--tc-stock);
+  border-radius: 50%;
+  background: repeating-conic-gradient(from 3deg at 50% 62%, var(--tc-ray) 0 12deg, var(--tc-sky) 12deg 24deg);
+  box-shadow: 0 2px 5px rgba(var(--shade), .55), inset 0 2px 6px rgba(var(--shade), .5);
+}
+.tc-ring img { position: absolute; left: 50%; top: 50%; height: 112%; width: auto; max-width: none; transform: translate(-50%, -50%); }
+.tc-back-head { position: relative; min-height: 40px; padding-right: 116px; }
+.tc-back-name { font-family: var(--f-head); font-weight: 400; font-size: 21px; line-height: 1; color: var(--tc-back-title); text-shadow: 1px 1px 0 var(--tc-back-drop); }
+.tc-back-team { display: block; margin-top: 4px; font-family: var(--f-type); font-size: 12px; letter-spacing: .04em; white-space: nowrap; }
 .tc-about {
+  position: relative;
   flex: 1;
   min-height: 0;
   overflow: hidden;
@@ -321,46 +401,54 @@
   font-weight: 700;
   line-height: 1.22;
 }
-.tc-dyk {
-  margin-top: 6px;
-  font-size: .78em;
-  font-weight: 800;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--maroon-ink);
-}
-.tc-stats { display: grid; grid-template-columns: 1fr 1.4fr; border: 2px solid currentColor; text-align: center; }
+.tc-about::before { content: ""; float: right; width: 118px; height: 56px; shape-outside: circle(80px at 82px -26px); }   /* the words run round the rings */
+.tc-dyk { margin-top: 3px; font-size: .78em; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--tc-back-title); }
+/* two tickets: sets this week, and the last day */
+.tc-stats { position: relative; display: grid; grid-template-columns: 1fr 1.5fr; gap: 7px; text-align: center; }
 .tc-stats[hidden] { display: none; }
-.tc-stat { padding: 3px 4px 2px; }
-.tc-stat + .tc-stat { border-left: 2px solid currentColor; }
-.tc-stat-n { font-family: var(--f-head); font-size: 19px; line-height: 1.05; }
+.tc-stat {
+  padding: 2px 4px 1px;
+  border-radius: 5px;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .16), transparent 45%, rgba(0, 0, 0, .14)), var(--tc-ticket);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 2px rgba(var(--shade), .5);
+  color: var(--on-color);
+}
+.tc-stat-n { font-family: var(--f-head); font-size: 19px; line-height: 1.05; color: var(--on-maroon-label); }
 .tc-stat-n.is-date { font-size: 15px; line-height: 20px; white-space: nowrap; }
 .tc-stat-label { font-family: var(--f-ui); font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-.tc-back-foot { display: flex; align-items: center; gap: 8px; }
+.tc-back-foot { position: relative; display: flex; align-items: center; gap: 8px; }
 .tc-to-lifts {
   flex: 1;
   min-height: 34px;
-  padding: 0 10px;
-  border: 2px solid currentColor;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--tc-stock) 55%, transparent);
-  color: inherit;
+  padding: 0 12px;
+  border: 1.5px solid var(--edge-key);
+  border-radius: 7px;
+  background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--tc-stock);
+  box-shadow: var(--key);
+  color: var(--ink);
   font-family: var(--f-ui);
   font-size: 13.5px;
   font-weight: 800;
   text-align: left;
 }
+.tc-to-lifts:active, .tc-flip:active { box-shadow: var(--key-down); }
 .tc-to-lifts[hidden] { display: none; }
-.tc-back .tc-flip { flex: none; background: transparent; border-color: currentColor; color: inherit; box-shadow: none; }
-.tc-liftpane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.tc-back .tc-flip { flex: none; min-height: 34px; }
+.tc-liftpane { position: relative; flex: 1; min-height: 0; margin-right: 0; display: flex; flex-direction: column; }
 .tc-liftpane[hidden] { display: none; }
 .tc-lifts {
   flex: 1 1 0;
   min-height: 0;
   overflow-y: auto;
+  touch-action: pan-y;
   display: flex;
   flex-direction: column;
   scrollbar-width: thin;
+  padding: 0 8px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tc-stock) 95%, transparent);
+  box-shadow: var(--sunk);
+  color: var(--ink);
 }
 .tc-lift {
   flex: none;

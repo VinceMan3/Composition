@@ -1157,12 +1157,18 @@ with sync_playwright() as p:
     check('its card slides up: the front has the number, name and team', page.locator('.map-dock.is-open .tc').count() == 1 and '02' in front_text and 'Middle chest' in front_text and 'CHEST' in front_text.upper(), front_text[:200])
     page.wait_for_function("(() => { const i = document.querySelector('.tc-photo .tc-art'); return i && i.complete; })()")
     art = page.evaluate("(() => { const i = document.querySelector('.tc-photo .tc-art'), p = i.parentElement; return [i.getAttribute('src'), i.naturalWidth, Math.round(i.clientWidth - p.clientWidth), Math.round(i.clientHeight - p.clientHeight)]; })()")
-    check('the front is all art: the clay figure squeezing that muscle, filling the card', art == ['art/card-chest-middle.webp', 736, 0, 0], str(art))
+    check('the front is all art: the clay figure squeezing that muscle, filling the card', art[:2] == ['art/card-chest-middle.webp', 736] and 0 <= min(art[2:]) and max(art[2:]) <= 24, str(art))   # a little over, so it can slide behind the frame
     lost = page.evaluate("""async () => { const { PARTS } = await import('./content/muscles.js'); const out = [];
       await Promise.all(PARTS.map(p => new Promise(r => { const i = new Image(); i.onload = () => r(); i.onerror = () => { out.push(p.id); r(); }; i.src = `art/card-${p.id}.webp`; }))); return out; }""") if 'index.html' in page.url else []
     check('every muscle has its picture', not lost, str(lost))
     tabs = page.evaluate("[...document.querySelectorAll('.map-tab')].map(t => [t.textContent, t.getAttribute('aria-pressed')])")
     check('tabs for the other parts of the group sit above the card', tabs == [['Upper chest', 'false'], ['Middle chest', 'true'], ['Lower chest', 'false']], str(tabs))
+    lean = lambda: page.evaluate("(s => [+s.getPropertyValue('--x'), +s.getPropertyValue('--y')])(document.querySelector('.tc').style)")
+    page.wait_for_timeout(900); rest = lean(); box = page.locator('.tc-photo').bounding_box()
+    page.mouse.move(box['x'] + 120, box['y'] + 90); page.mouse.down(); page.mouse.move(box['x'] + box['width'] - 12, box['y'] + 40, steps=6); page.wait_for_timeout(500); held = lean(); page.mouse.up()
+    check('the card leans after a finger, layers and all', abs(rest[0] + .5) < .02 and held[0] > 0.7 and held[1] < -0.3, f'{rest} {held}')
+    check('and a drag is not a tap, so it does not flip', page.locator('.tc-inner.is-flipped').count() == 0)
+    page.mouse.move(5, 5); page.wait_for_timeout(1200); check('let go, and it settles back', [round(v, 1) for v in lean()] == [-0.5, 0.4], str(lean()))
     page.click('.tc-front .tc-flip'); page.wait_for_timeout(500)
     back_text = page.inner_text('.tc-back')
     check('the back: what it does and did you know', 'bear hug' in back_text and 'DID YOU KNOW?' in back_text.upper() and 'International Chest Day' in back_text, back_text[:200])
