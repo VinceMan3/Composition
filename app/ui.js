@@ -204,6 +204,9 @@ export function toast(message) {
   el.textContent = message;
   void el.offsetWidth; // lets the pop-in replay
   el.hidden = false;
+  // On a page being written it sits above the buttons: it often says what one of them will do.
+  const foot = document.querySelector('.stack > .page:not(.is-parked):not(.is-under) .page-foot');
+  el.style.bottom = foot ? `${Math.round(innerHeight - foot.getBoundingClientRect().top + 6)}px` : '';
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => { el.hidden = true; }, 2400);
 }

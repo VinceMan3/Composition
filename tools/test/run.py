@@ -162,6 +162,11 @@ with sync_playwright() as p:
     page.evaluate("location.hash = 'filed'"); settle(page, 'today'); check('page filed with nothing filed goes to today', page.evaluate("location.hash") == '#today')
     page.evaluate("location.hash = 'nonsense'"); settle(page, 'cover')
     check('unknown address falls back to cover', True)
+    go(page, 'more'); part(page, 'stickers')
+    page.wait_for_function("[...document.querySelectorAll('.page .book-art img')].every(i => i.complete)")
+    over = page.evaluate("[...document.querySelectorAll('.page .book-card')].filter(c => c.querySelector('img').getBoundingClientRect().bottom > c.querySelector('.book-label').getBoundingClientRect().top + 1).map(c => c.dataset.sticker)")
+    check('sticker book: no picture lies over its name', over == [], str(over))
+    part(page, 'settings')
     check('turning pages: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -696,6 +701,11 @@ with sync_playwright() as p:
     full_pile = lambda n=5: page.wait_for_function("n => window.pile().length === n", arg=n, timeout=15000)
     full_pile()
     check('ready: all five tabs are drawn under the cover, out of reach', page.evaluate("window.pile().map(p => p.dataset.page).sort().join()") == 'map,more,notebook,stats,today' and page.evaluate("window.pile().every(p => p.inert && p.querySelector('.page-inner').childElementCount)"))
+    hidden = lambda n: page.evaluate("n => getComputedStyle(window.pile().find(p => p.dataset.page === n)).visibility", n)
+    check('smooth: pages in the pile are not drawn', all(hidden(n) == 'hidden' for n in ['today', 'stats', 'notebook', 'more']))
+    page.evaluate("document.querySelector('.tab[data-tab=stats]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+    near = hidden('stats'); page.evaluate("dispatchEvent(new PointerEvent('pointerup'))"); page.wait_for_timeout(800)
+    check('smooth: a finger on a tab wakes its page, and only for a moment', near == 'visible' and hidden('stats') == 'hidden', f"{near} {hidden('stats')}")
     tab(page, 'today')
     same = page.evaluate("""async () => { const before = document.querySelector('.page'), was = window.pile().find(p => p.dataset.page === 'stats'), seen = [];
       const inner = was.firstChild, watch = new MutationObserver(rs => rs.forEach(r => r.addedNodes.forEach(n => seen.push(n.className)))); watch.observe(document.getElementById('stack'), { childList: true });
@@ -733,7 +743,10 @@ with sync_playwright() as p:
     page.locator('.lift >> nth=0').locator('.set-row input').first.fill('300'); page.wait_for_timeout(1500)
     check('ready: writing a set does not redraw the other tabs', page.evaluate("window.pile().find(p => p.dataset.page === 'stats').firstChild.dataset.same") == 'yes')
     page.locator('.lift >> nth=0').locator('.set-row input').nth(1).fill('5'); page.locator('.lift >> nth=0').locator('.check').first.click()
-    page.click('text=File page'); page.click('css=.page-foot >> text=Tap again'); settle(page, 'filed')
+    page.click('text=File page'); page.wait_for_selector('.toast:not([hidden])'); page.wait_for_timeout(250)   # it floats up into place
+    check('filing: the note stays clear of the button it is about', page.evaluate("document.querySelector('.toast').getBoundingClientRect().bottom <= document.querySelector('.page-foot').getBoundingClientRect().top + 1"))
+    page.click('css=.page-foot >> text=Tap again'); settle(page, 'filed')
+    check('filing: one lift is not called lifts', page.evaluate("[...document.querySelectorAll('.page .total')].every(t => t.querySelector('.total-n').textContent !== '1' || !/s$/i.test(t.querySelector('.label').textContent))"))
     n_pages = len(saved(page)['pages'])
     page.wait_for_function("window.pile().find(p => p.dataset.page === 'stats')?.firstChild.dataset.same !== 'yes' && /Fri13/.test(window.pile().find(p => p.dataset.page === 'notebook').textContent)", timeout=15000)
     check('ready: a filed page is written into the waiting tabs by itself', page.evaluate("!!window.pile().find(p => p.dataset.page === 'today')"))
@@ -1492,12 +1505,12 @@ with sync_playwright() as p:
 
     # ---------- the notebook comes down to the garage ----------
     gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
-    PAD = "Math.round(document.querySelector('.pad').getBoundingClientRect().top)"
-    PEEK = "Math.round(document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.pad').getBoundingClientRect().top)"
+    PAD = "Math.round(document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top)"
+    PEEK = "Math.round(document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top)"
     ctx, page, errors = open_app(gl, has_touch=True)
     wire_touch = ctx.new_cdp_session(page)
     def landed():   # the slide is over, however busy this computer is
-        page.wait_for_timeout(120); page.wait_for_function("document.querySelector('.pad').getAnimations().length === 0", timeout=25000); page.wait_for_timeout(60)
+        page.wait_for_timeout(120); page.wait_for_function("document.querySelector('.slot').getAnimations({ subtree: true }).filter(a => /pad|peek/.test(a.effect.target.className)).length === 0", timeout=25000); page.wait_for_timeout(60)
     def finger(x1, y1, x2, y2, steps=12, rest=0):
         send = lambda kind, pts: wire_touch.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': pts})
         send('touchStart', [{'x': x1, 'y': y1}])
@@ -1539,7 +1552,7 @@ with sync_playwright() as p:
     tab(page, 'today'); page.click('.repeat'); page.wait_for_selector('.title-input')
     page.click('.rest-btn'); page.wait_for_timeout(250)
     tab(page, 'map'); landed()
-    over = page.evaluate("Math.round(document.getElementById('rest').getBoundingClientRect().top - document.querySelector('.pad').getBoundingClientRect().top)")
+    over = page.evaluate("Math.round(document.getElementById('rest').getBoundingClientRect().top - document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top)")
     check('garage: with the rest timer running, the notebook still peeks over it', 25 < over < 90, str(over))
     page.evaluate("location.hash = 'map'"); page.reload(); page.wait_for_selector('.page'); landed()
     check('garage: opened straight to the Map, it is already down with the cover closed', page.locator('.app.is-down').count() == 1 and page.evaluate("document.getElementById('app').dataset.page") == 'cover')
@@ -1554,7 +1567,7 @@ with sync_playwright() as p:
         tab(page, 'map'); page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
         for look in ['paper', 'garage']:
             page.evaluate("l => { document.documentElement.dataset.look = l; }", look); page.wait_for_timeout(80)
-            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-turn', '.map-list-btn'].map(q), p = q('.pad'), m = q('.map-modes');
+            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-turn', '.map-list-btn'].map(q), p = q('.peek:not(.is-hidden), .pad:not(.is-hidden)'), m = q('.map-modes');
               return { room: Math.min(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight), side: Math.min(...b.map(x => Math.min(x.left, innerWidth - x.right))), gap: p.top - Math.max(...b.map(x => x.bottom)), tall: Math.min(...b.map(x => x.height)), row: Math.max(...b.map(x => x.top)) - Math.min(...b.map(x => x.top)), top: m.top }; }""")
             check(f'garage {w}x{h}, {look}: the room fills the screen and the buttons sit in a row over the notebook', spot['room'] >= -1 and spot['side'] >= 4 and spot['gap'] >= 0 and spot['tall'] >= 40 and spot['row'] < 2 and spot['top'] >= 4, str(spot))
         if '_local' not in page.url:
@@ -1606,7 +1619,7 @@ with sync_playwright() as p:
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
         check('3D: stepping back for the card, the garage still fills the screen', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
-        whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.pad').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
+        whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
         check('3D: the whole card shows over the tabs, and the notebook is out of its way', min(whole) >= -2, str(whole))
         page.click('.map-flex'); page.wait_for_timeout(300)
         check('3D: Flex it starts a move', page.evaluate("document.querySelector('.map-pose-btn') !== null"))
@@ -1670,7 +1683,7 @@ with sync_playwright() as p:
             }""")
             check('3D: he steps from pose to pose; a foot on the floor never slides', slide == [], str(slide))
         page.click('.tc-close'); page.wait_for_timeout(700)
-        check('3D: with the card put away, the notebook peeks again', page.evaluate("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.pad').getBoundingClientRect().top") > 25)
+        check('3D: with the card put away, the notebook peeks again', page.evaluate("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.peek:not(.is-hidden), .pad:not(.is-hidden)').getBoundingClientRect().top") > 25)
         page.click('.map-pose-btn'); page.wait_for_timeout(500)
         rows = page.locator('.map-pose').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))

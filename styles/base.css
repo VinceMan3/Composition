@@ -91,6 +91,10 @@ button { cursor: pointer; }
   perspective: 2200px;
   perspective-origin: 50% 0;
 }
+/* A long page goes soft just above the cut corners, so no line is sliced through by them.
+   The cover has no lines, and a page being written has its buttons there (app/router.js). */
+.stack { --soft-end: linear-gradient(0deg, var(--page-low) 24%, transparent); }
+.stack.has-foot, .app[data-page="cover"] .stack { --soft-end: linear-gradient(transparent, transparent); }
 /* Light on the page: shade under the binding, a warm glow from the upper
    left, and darker toward the far corner and the cut edges. */
 .stack::after {
@@ -102,7 +106,8 @@ button { cursor: pointer; }
   background:
     linear-gradient(180deg, rgba(40, 26, 8, .26), rgba(40, 26, 8, .07) 13px, transparent 32px),
     linear-gradient(90deg, rgba(60, 38, 12, .1), transparent 8px, transparent calc(100% - 8px), rgba(60, 38, 12, .13)),
-    radial-gradient(130% 100% at 22% 12%, transparent 58%, rgba(70, 44, 14, .12) 100%);
+    radial-gradient(130% 100% at 22% 12%, transparent 58%, rgba(70, 44, 14, .12) 100%),
+    var(--soft-end) 0 calc(100% + 2px) / 100% calc(var(--cut) + 20 * var(--u)) no-repeat;
 }
 
 /* ---------- a page ---------- */
@@ -379,6 +384,7 @@ button { cursor: pointer; }
   left: 50%;
   bottom: calc(var(--tabs-h) + 18px + var(--room-bottom) + env(safe-area-inset-bottom, 0px));
   transform: translateX(-50%);
+  width: max-content;
   max-width: min(88vw, 420px);
   padding: 11px 16px;
   border: 1.5px solid var(--edge-key);
@@ -403,7 +409,8 @@ button { cursor: pointer; }
   background:
     linear-gradient(180deg, rgba(0, 0, 0, .45), rgba(0, 0, 0, .12) 14px, transparent 34px),
     linear-gradient(90deg, rgba(0, 0, 0, .25), transparent 8px, transparent calc(100% - 8px), rgba(0, 0, 0, .3)),
-    radial-gradient(130% 100% at 30% 10%, transparent 55%, rgba(0, 0, 0, .26) 100%);
+    radial-gradient(130% 100% at 30% 10%, transparent 55%, rgba(0, 0, 0, .26) 100%),
+    var(--soft-end) 0 calc(100% + 2px) / 100% calc(var(--cut) + 20 * var(--u)) no-repeat;
 }
 :root[data-look="garage"] .strip-note { color: var(--on-maroon-label); }
 :root[data-look="garage"] .tabs {

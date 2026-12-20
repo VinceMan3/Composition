@@ -13,8 +13,11 @@
   /* The paper */
   --paper: #F6EDCD;         /* cream page */
   --paper-warm: #F1E3B8;    /* yellowing toward the edges */
+  --page-low: #E8DAAD;      /* the soft end of a long page */
   --paper-edge: #E3CD96;    /* the most aged corners */
   --card: #FAF4DE;          /* lighter cards and input boxes */
+  --field: rgba(255, 255, 255, .35);      /* the box a number is written in */
+  --field-on: rgba(255, 255, 255, .6);    /* the same, while you write */
   --print: #FDFAF0;         /* the white border of a printed picture */
   --rule: #A9C4D6;          /* ruled lines */
   --margin-line: #D36F68;   /* the red margin line */
@@ -127,6 +130,9 @@
   /* Gunmetal paper */
   --paper: #33363B;
   --paper-warm: #2C2F34;
+  --field: rgba(255, 255, 255, .05);
+  --field-on: rgba(255, 255, 255, .11);
+  --page-low: #2A2D31;
   --paper-edge: #222428;
   --card: #3E4147;
   --print: #D8D2C8;

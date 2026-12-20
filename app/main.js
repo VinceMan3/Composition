@@ -122,7 +122,11 @@ const router = startRouter({
   },
   onShow(name, tabName) {
     const isDown = inGarage && name === 'map';
-    if (!isDown) app.dataset.page = name;   // down, it stays open to the page it was on
+    if (!isDown) {                          // down, it stays open to the page it was on
+      // opening the cover picks the notebook up toward you; coming up from below it already is
+      app.classList.toggle('is-opening', app.dataset.page === 'cover' && name !== 'cover' && !app.classList.contains('is-down'));
+      app.dataset.page = name;
+    }
     lower.to(isDown ? 'down' : 'up', { quiet: !started });
     document.title = name === 'cover' ? WORDS.appName : `${WORDS.tabs[tabName]} · ${WORDS.appName}`;
     for (const tab of document.querySelectorAll('.tab')) {
@@ -145,6 +149,11 @@ store.onWrite(router.changed);
 // Phones only allow sound after a touch, and iPhones only count the touch once
 // the finger lifts.
 for (const name of ['pointerdown', 'pointerup', 'touchend', 'keydown']) document.addEventListener(name, sound.unlock, { passive: true, capture: true });
+
+document.querySelector('.tabs').addEventListener('pointerdown', event => {
+  const tab = event.target.closest('.tab');
+  if (tab) router.near(tab.dataset.tab);
+}, { passive: true });
 
 // Tapping the tab you are already on goes back to the top of its page.
 document.querySelector('.tabs').addEventListener('click', event => {

@@ -11,8 +11,9 @@
   --room-left: 6px;
   --room-right: 13px;            /* wider, for the thickness of the pages */
   --room-bottom: 7px;
+  --open-room: 19px;             /* left and right together, with the notebook open */
 }
-@media (max-width: 380px) { :root { --room-left: 4px; --room-right: 11px; } }
+@media (max-width: 380px) { :root { --room-left: 4px; --room-right: 11px; --open-room: 15px; } }
 @media (min-height: 780px) { :root { --room-top: 34px; } }
 
 .app {
@@ -39,9 +40,11 @@
 @media (min-height: 740px) {
   .app[data-page="cover"] { --room-top: 60px; --room-left: 13px; --room-right: 20px; --room-bottom: 14px; }
 }
+/* for a moment, to see how big it is when open (app/lower.js) */
+.app.is-measured[data-page="cover"] { --strip-h: calc(54 * var(--u)); --room-top: inherit; --room-left: inherit; --room-right: inherit; --room-bottom: inherit; }
 /* Opening it picks it up toward you. */
 @media (prefers-reduced-motion: no-preference) and (min-height: 740px) {
-  .app:not([data-page="cover"]) { animation: pick-up .3s cubic-bezier(.2, .7, .3, 1); }
+  .app.is-opening { animation: pick-up .3s cubic-bezier(.2, .7, .3, 1); }
   @keyframes pick-up { from { transform: translateY(40px); } to { transform: none; } }
 }
 
@@ -56,25 +59,46 @@
 }
 .app > *, .slot > .pad { pointer-events: auto; }
 /* The notebook goes down inside this (app/lower.js): whatever is below the tabs is cut off,
-   so it goes down behind them. */
+   so it goes down behind them. It is bigger than the notebook on the other sides, and a plain
+   box, which is the cheapest cut there is for a phone. */
 .slot {
   position: relative;
   z-index: 1;
   flex: 1;
   min-height: 0;
+  margin: -200px -60px -6px;
+  padding: 200px 60px 6px;
   display: flex;
   flex-direction: column;
-  clip-path: inset(-200px -60px calc(-36 * var(--u)) -60px);
+  overflow: hidden;
+  overflow: clip;
 }
 .app > .slot { pointer-events: none; }
-.app.is-down .slot { clip-path: inset(-200px -60px -8px -60px); }   /* down, nothing of it shows beside the tabs */
-.pad { will-change: transform; }
+/* Everything that moves keeps a layer of its own from the start, so nothing is painted again
+   when it sets off. See-through, not gone: a phone forgets the painting of what is gone. */
+.pad, .peek { will-change: transform, opacity; }
+.slot > .pad.is-hidden, .slot > .peek.is-hidden { opacity: .002; pointer-events: none; }
+.pad.is-hidden * { pointer-events: none; }
 .app.is-down .stack { pointer-events: none; }
+/* The copy of its top edge that lies there while it is down. */
+.peek {
+  position: absolute;
+  z-index: 0;
+  left: 60px;
+  right: 60px;
+  top: 200px;
+  height: 150px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.peek > * { pointer-events: none; }
+.peek-front { position: absolute; z-index: 1; top: var(--strip-h); left: 0; right: 0; bottom: 0; background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm); background-blend-mode: multiply; }
+.peek-front.is-cover { background: none; border-style: solid; border-width: 0; border-image: var(--pad-front) 110 110 110 110 fill / calc(50 * var(--u)) / 0; }
 /* Where a finger can take hold of it: the top edge and the rings. */
 .strip { touch-action: none; }
 .grab { position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: calc(var(--strip-h) + 26 * var(--u)); touch-action: none; cursor: grab; }
 .app[data-page="cover"] .grab { height: calc(var(--strip-h) + 44 * var(--u)); }
-.app.is-down .grab { z-index: 8; height: 130px; }
 /* Its shadow on the bench. The tabs lie on top of it, so it never darkens them. */
 .pad::after {
   content: "";
@@ -98,6 +122,10 @@
   border-width: calc(50 * var(--u)) calc(64 * var(--u)) calc(64 * var(--u)) calc(50 * var(--u));
   border-image: var(--pad-under) 110 141 141 110 fill / calc(50 * var(--u)) calc(64 * var(--u)) calc(64 * var(--u)) calc(50 * var(--u));
   pointer-events: none;
+}
+/* Whole pixels, or a dark hair shows where the pieces of the picture meet. */
+@supports (width: round(1px, 1px)) {
+  .pad::before { top: round(var(--strip-h), 1px); right: calc(-1 * round(11 * var(--u), 1px)); bottom: calc(-1 * round(14 * var(--u), 1px)); border-image-width: round(50 * var(--u), 1px) round(64 * var(--u), 1px) round(64 * var(--u), 1px) round(50 * var(--u), 1px); }
 }
 
 /* The cover, turned up over the top while the notebook is open. */
@@ -172,23 +200,16 @@
 /* Every page is cut to the pad's shape. */
 .page, .stack::after { clip-path: var(--cut-shape); }
 
-/* A long page goes soft just above the cut corners, so no line is sliced through by them. */
-.stack::before {
-  content: "";
-  position: absolute;
-  z-index: 4;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: calc(var(--cut) + 20 * var(--u));
-  pointer-events: none;
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)));
-  background: url(../art/paper.webp) 0 0 / 420px 420px, var(--paper-warm);
-  background-blend-mode: multiply;
-  -webkit-mask: linear-gradient(180deg, transparent, #000 78%);
-  mask: linear-gradient(180deg, transparent, #000 78%);
+/* While the cover is closed, the open pages wait under it at the size they will have
+   (openSize in app/lower.js), so nothing is set again when it opens. */
+.app[data-page="cover"]:not(.is-measured) .page:not(.page-cover):not(.sheet-copy) {
+  --u: calc(min(100vw - var(--open-room), 520px) / 362);
+  --cut: calc(34 * var(--u));
+  --page-end: calc(38 * var(--u));
+  inset: 0 auto auto 0;
+  width: var(--open-w, 100%);
+  height: var(--open-h, 100%);
 }
-.app[data-page="cover"] .stack::before, .stack:has(> .page:not(.is-parked) .page-foot)::before { display: none; }   /* the cover has no lines to cut, and a page being written has its buttons there */
 
 /* ---------- the cover ---------- */
 .page-cover {

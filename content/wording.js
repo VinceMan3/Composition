@@ -205,6 +205,7 @@ export const WORDS = {
     stamp: 'Filed',
     kicker: 'Page filed',
     totals: { lifts: 'Lifts', sets: 'Sets', volume: 'Pounds moved', minutes: 'Minutes' },
+    totalsOne: { lifts: 'Lift', sets: 'Set', minutes: 'Minute' },   // when there is just one
     recordLabel: 'New record',
     estMax: 'est. max',
     heaviest: 'heaviest',
@@ -244,6 +245,7 @@ export const WORDS = {
     kicker: 'The lift library',
     title: 'Every lift',
     searchPlaceholder: 'Search the lifts',
+    findButton: 'Find a lift',
     never: 'not logged yet',
     pages: ['page', 'pages'],
   },
@@ -350,6 +352,7 @@ export const WORDS = {
     men: 'Men',
     women: 'Women',
     totalLabel: 'Total',
+    totalLifted: 'Total lifted',            // when the numbers above it are estimates
     wilks: 'Wilks',
     dots: 'DOTS',
     calcButton: 'Calculator',
@@ -447,7 +450,7 @@ export const WORDS = {
   more: {
     dividers: { settings: 'Settings', stickers: 'Stickers', backup: 'Backup' },
     unitsLabel: 'Units',
-    unitsNote: 'For new pages and every total. Old pages keep the unit they were written in.',
+    unitsNote: 'Units are for new pages and every total. Old pages keep the unit they were written in.',
     lookLabel: 'Look',
     lookPaper: 'Lights up',
     lookGarage: 'Lights down',

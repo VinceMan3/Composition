@@ -84,7 +84,10 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     else el.append(inner);
     if (moved) el.scrollTop = 0;
     if (el.isConnected && el.onAttached) el.onAttached();
+    if (el === currentEl) foot(el);
   }
+  // A page being written has its buttons along the bottom edge (styles/base.css).
+  const foot = el => stack.classList.toggle('has-foot', !!el.querySelector('.page-foot'));
 
   function make(name) {
     const el = h('section', { class: `page page-${name}`, 'data-page': name });
@@ -108,18 +111,27 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     } else if (el.stamp !== stamp(name)) {
       write(el);
     }
-    el.classList.remove('is-parked');
-    // Letting fingers and keyboards back in makes the phone look over every line
-    // on the page, so that waits until the turn is under way.
-    if (el.inert) requestAnimationFrame(() => setTimeout(() => { el.inert = el.classList.contains('is-parked'); }, 0));
+    el.classList.remove('is-parked', 'is-near');
     if (el.onShow) el.onShow();
     return el;
   }
 
+  // A finger has landed on a tab: get its page painted before the finger lifts.
+  function near(name) {
+    const el = pile.get(name);
+    if (!el || !el.classList.contains('is-parked') || el.stamp !== stamp(name)) return;
+    el.classList.add('is-near');
+    setTimeout(() => el.classList.remove('is-near'), 700);
+  }
+
+  // Letting fingers and keyboards back in makes the phone look over every line on the
+  // page, so that waits until the move is over.
+  const wake = el => { if (el.inert && !el.classList.contains('is-parked') && !el.classList.contains('is-under')) el.inert = false; };
+
   // Done with a page: back in the pile, or gone.
   function putAway(el) {
     if (el.onHide) el.onHide();
-    el.classList.remove('turn-up', 'turn-down', 'is-fading-in');
+    el.classList.remove('turn-up', 'turn-down', 'is-held', 'is-fading-out');
     if (pile.get(el.dataset.page) === el) {
       el.inert = true;
       el.classList.add('is-parked');
@@ -178,14 +190,25 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     if (!deeper) places.clear();
     current = name;
     currentEl = next;
+    foot(next);
     onShow(name, ROUTES[name].tab);
 
     tidySoon();
-    if (!prev) return;
+    if (!prev) return wake(next);
 
     if (calm.matches) {
-      putAway(prev);
-      next.classList.add('is-fading-in');
+      prev.classList.add('is-fading-out');
+      let over = false;
+      const finish = () => {
+        if (over) return;
+        over = true;
+        clearTimeout(timer);
+        putAway(prev);
+        wake(next);
+        if (finishFlip === finish) finishFlip = null;
+      };
+      const timer = setTimeout(finish, 170);
+      finishFlip = finish;
       return;
     }
 
@@ -214,6 +237,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
         next.classList.remove('is-waiting');
         putAway(prev);
       }
+      wake(next);
       if (finishFlip === finish) finishFlip = null;
     };
     sheet.top.addEventListener('animationend', e => { if (e.target === sheet.top) finish(); });
@@ -230,7 +254,7 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     current = 'map';
     currentEl.classList.add('is-under');
     currentEl.inert = true;
-    ready('map');
+    wake(ready('map'));
     onShow('map', 'map');
     tidySoon();
   }
@@ -239,8 +263,10 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
     const was = currentEl;
     was.classList.remove('is-under');
     putAway(pile.get('map'));
-    if (name === under && !pile.has(name)) was.inert = false;
-    else { currentEl = ready(name); if (currentEl !== was) putAway(was); }
+    if (name !== under || pile.has(name)) { currentEl = ready(name); if (currentEl !== was) putAway(was); }
+    foot(currentEl);
+    const el = currentEl;
+    setTimeout(() => wake(el), 480);   // once it is up
     if (name !== under) places.clear();
     current = name;
     under = null;
@@ -264,11 +290,13 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   // copied, so the phone's graphics chip can do all of the moving.
   function turnQuick(prev, next, forward) {
     const mover = forward ? prev : next;
-    const shade = h('div', { class: `shade is-quick ${forward ? 'is-clearing' : 'is-falling'}` });
+    const shade = h('div', { class: `shade is-quick is-held ${forward ? 'is-clearing' : 'is-falling'}` });
     stack.append(shade);
     // The turning page sits above the other, and both above the pile (z-index in
     // motion.css); it is not moved in the page, which would lose its place.
-    mover.classList.add(forward ? 'turn-up' : 'turn-down');
+    mover.classList.add(forward ? 'turn-up' : 'turn-down', 'is-held');
+    // Set off once the page under it has been painted, or the phone paints through the turn.
+    requestAnimationFrame(() => requestAnimationFrame(() => { for (const el of [mover, shade]) el.classList.remove('is-held'); }));
 
     let done = false;
     const finish = () => {
@@ -276,8 +304,9 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
       done = true;
       clearTimeout(timer);
       shade.remove();
-      next.classList.remove('turn-down');
+      next.classList.remove('turn-down', 'is-held');
       putAway(prev);
+      wake(next);
       if (finishFlip === finish) finishFlip = null;
     };
     mover.addEventListener('animationend', e => { if (e.target === mover) finish(); });
@@ -302,5 +331,5 @@ export function startRouter({ stack, garage, render, resolve, onShow, onFlip, st
   window.addEventListener('hashchange', show);
   show();
 
-  return { refresh, changed, toPaper, current: () => current, page: () => currentEl, under: () => under || current, lowered: () => !!garage && current === 'map' };
+  return { refresh, changed, toPaper, near, current: () => current, page: () => currentEl, under: () => under || current, lowered: () => !!garage && current === 'map' };
 }

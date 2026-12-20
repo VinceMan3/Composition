@@ -66,7 +66,7 @@ export function chart(points, unit, labels, id = 'c') {
       ${points.map((p, i) => `<circle style="fill:var(--paper);stroke:var(--pen)" cx="${xs(i).toFixed(1)}" cy="${ys(p.value).toFixed(1)}" r="3.3" stroke-width="2.2"/>`).join('')}
       ${labels.ring === false ? '' : `<ellipse style="stroke:var(--tomato)" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="10" ry="8.5" fill="none" stroke-width="2" transform="rotate(-14 ${bx.toFixed(1)} ${by.toFixed(1)})"/>`}
     </g>
-    ${labels.ring === false ? '' : tag(bx, by - 14, `${points[bestI].value}`, 'var(--tomato)', anchorFor(bx))}
+    ${labels.ring === false ? '' : tag(bx < L + 30 ? bx + 7 : bx, by - 14, `${points[bestI].value}`, 'var(--tomato)', anchorFor(bx))}
     ${lastI !== bestI || labels.ring === false ? tag(lx, ly + 22, `${points[lastI].value}`, 'var(--pen)', anchorFor(lx)) : ''}
     ${ticks.map(v => `<text style="fill:var(--ink-soft)" x="${L - 6}" y="${(ys(v) + 4).toFixed(1)}" text-anchor="end" ${hand} font-size="12">${v}</text>`).join('')}
     ${months.map(({ x, m }) => `<text style="fill:var(--ink-soft)" x="${Math.min(x, W - R - 12).toFixed(1)}" y="${H - 9}" text-anchor="middle" ${hand} font-size="12">${m}</text>`).join('')}

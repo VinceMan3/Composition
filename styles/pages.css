@@ -321,6 +321,7 @@
 .totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .total { padding: 10px 12px; border: 1px solid var(--edge); border-radius: 3px; background: url(../art/paper.webp) 10px 80px / 420px 420px, var(--card); background-blend-mode: multiply; box-shadow: var(--lift); }
 .total-n { font-family: var(--f-head); font-weight: 400; font-size: var(--t-big); line-height: 1.1; text-shadow: 2px 2px 0 var(--mustard); font-variant-numeric: tabular-nums; }
+.total-n.is-set { font-size: var(--t-head); line-height: calc(1.1 * var(--t-big)); white-space: nowrap; }   /* a weight and its reps, on one line */
 .record {
   display: flex;
   align-items: center;
@@ -337,6 +338,7 @@
 .record-name { font-family: var(--f-head); font-weight: 400; font-size: var(--t-lead); line-height: 1.15; }
 .compare { display: flex; flex-direction: column; }
 .compare-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1.5px solid var(--rule); }
+.compare-row:has(> .lift-remove) { grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; padding: 3px 0; }
 .compare-name { font-size: var(--t-body); font-weight: 700; }
 .compare-best { font-family: var(--f-hand); font-weight: 400; font-size: var(--t-lead); color: var(--pen); text-align: right; }
 .compare-change { grid-column: 1 / -1; font-family: var(--f-hand); font-weight: 400; font-size: var(--t-note); }
@@ -351,8 +353,8 @@
 .filed-meta { font-size: var(--t-small); color: var(--ink-soft); }
 
 /* ---------- more ---------- */
-.stamp-row { min-height: 46px; margin-top: 4px; }
-.stamp-zone { flex: none; padding-right: 6px; }
+.stamp-row { position: relative; }
+.stamp-zone { position: absolute; right: 0; top: -8px; pointer-events: none; }   /* it lands over the corner */
 .backup-box {
   width: 100%;
   min-height: 96px;
@@ -442,7 +444,8 @@ button.filed-row:active { background: rgba(233, 180, 44, .25); }
 .page-page .stamp { align-self: flex-start; }
 
 /* ---------- one lift's story ---------- */
-.page-lift .page-inner, .page-library .page-inner { background: none; }
+/* a list draws its own lines, and printed ones behind them never match */
+.page-lift .page-inner, .page-notebook:has(.pick-list, .filed-row) .page-inner, .page-meet .page-inner { background: none; }
 .chart { gap: 6px; padding-bottom: 12px; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart .chips { justify-content: center; }
@@ -487,7 +490,7 @@ button.filed-row:active { background: rgba(233, 180, 44, .25); }
   border: 0;
   border-bottom: 1.5px solid var(--pen);
   border-radius: 0;
-  background: rgba(255, 255, 255, .35);
+  background: var(--field);
   font-family: var(--f-hand);
   font-size: var(--t-body);
   line-height: 1.35;
@@ -495,7 +498,7 @@ button.filed-row:active { background: rgba(233, 180, 44, .25); }
   resize: none;
   overflow: hidden;
 }
-.note-box:focus { outline: none; background: rgba(255, 255, 255, .55); }
+.note-box:focus { outline: none; background: var(--field-on); }
 .note-box::placeholder { color: var(--pencil); opacity: 1; }
 .note-done { flex: none; min-height: 36px; padding: 0 10px; border: 1.5px solid var(--edge-key); border-radius: 5px; background: linear-gradient(180deg, var(--sheen), transparent 60%), var(--card); box-shadow: var(--key); font-size: var(--t-small); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
 .lift-notes { gap: 4px; }
@@ -576,7 +579,7 @@ button.week-day:active { transform: translateY(1px); }
 .level-5 { color: #B07A10; }
 .level-next { font-family: var(--f-hand); font-size: var(--t-body); color: var(--pen); }
 .level-track { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
-.level-step { position: relative; height: 9px; border: 1px solid var(--edge-key); box-shadow: inset 0 1px 2px rgba(var(--shade), .3); border-radius: 2px; background: rgba(255, 255, 255, .4); overflow: hidden; }
+.level-step { position: relative; height: 9px; border: 1px solid var(--edge-key); box-shadow: inset 0 1px 2px rgba(var(--shade), .3); border-radius: 2px; background: var(--field); overflow: hidden; }
 .level-step.is-full { background: var(--mustard); }
 .level-fill { position: absolute; left: 0; top: 0; bottom: 0; background: repeating-linear-gradient(-45deg, var(--mustard) 0 4px, var(--mustard-light) 4px 7px); }
 
@@ -627,14 +630,17 @@ button.week-day:active { transform: translateY(1px); }
   border: 0;
   border-bottom: 1.5px solid var(--pen);
   border-radius: 0;
-  background: rgba(255, 255, 255, .35);
+  background: var(--field);
   font-family: var(--f-hand);
   font-size: var(--t-head);
   color: var(--pen);
   text-align: center;
 }
-.calc-in:focus { outline: none; background: rgba(255, 255, 255, .6); }
+.calc-in:focus { outline: none; background: var(--field-on); }
 .calc-out { display: flex; flex-direction: column; gap: 12px; }
+.scores { display: grid; gap: 4px; }
+.scores p { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.score-n { font-weight: 700; font-variant-numeric: tabular-nums; }
 .calc-level { display: flex; flex-direction: column; gap: 4px; }
 
 /* A note about a lift on one day only. */
@@ -752,7 +758,6 @@ button.week-day:active { transform: translateY(1px); }
 .meet-when .lift-remove { align-self: flex-start; padding: 0; }
 .meet-date { -webkit-appearance: none; appearance: none; }
 .meet-date::-webkit-date-and-time-value { text-align: left; }
-.meet-count { min-height: 52px; }
 .meet-out { display: contents; }
 .meet-attempts { margin: 6px 0 0; padding: 0; list-style: none; display: grid; gap: 8px; }
 .meet-attempt { display: grid; grid-template-columns: 70px 92px 1fr; align-items: center; gap: 8px; }
