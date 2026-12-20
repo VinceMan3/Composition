@@ -18,14 +18,22 @@ import { niceDate, dateKey, tidy } from './log.js';
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Leans the card after a finger, and springs back to how it rests. The style
-// sheet reads two numbers: --x and --y, each from -1 to 1. A lean that was a real
+// Leans the card with a finger. While it is held, the card goes the way the
+// finger goes, as far as the finger goes, with nothing in between. Let go, and a
+// spring takes it back to how it rests. The style sheet reads two numbers, --x
+// and --y: 0 is flat, and about 1 is as far as it leans. A lean that was a real
 // drag is not a tap, so moved() says whether the finger went anywhere.
 const REST = { x: -0.5, y: 0.42 };
+const FAR = 1.1;      // it never leans further than this
+const REACH = 0.7;    // dragging this much of the card's width (or height) takes it from one side to the other
+const TAP = 8;        // a finger that moves less than this (pixels) was a tap
 function leaning(card, inner) {
   const at = { x: 0, y: 0 }, speed = { x: 0, y: 0 }, want = { ...REST };
-  let frame = 0, from = null, far = false, last = 0;
+  let frame = 0, last = 0, far = false;
+  let held = null;    // the finger on the card: where it landed, where it was last, and when
   const show = () => { card.style.setProperty('--x', at.x.toFixed(3)); card.style.setProperty('--y', at.y.toFixed(3)); };
+
+  // ----- the spring, for when no finger is on it -----
   function step(now) {
     const dt = Math.min((now - last) / 1000, 1 / 30); last = now;
     let moving = false;
@@ -38,20 +46,53 @@ function leaning(card, inner) {
     frame = moving && card.isConnected ? requestAnimationFrame(step) : 0;
   }
   const go = () => { if (!frame) { last = performance.now(); frame = requestAnimationFrame(step); } };
-  const aim = e => {
-    const r = card.getBoundingClientRect();
-    want.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
-    want.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+  const stop = () => { cancelAnimationFrame(frame); frame = 0; speed.x = 0; speed.y = 0; };
+  if (still()) { show(); return { moved: () => false, settle() {} }; }
+
+  // ----- the finger -----
+  // Going further over gets harder near the end; coming back never does, so it
+  // answers at once when the finger turns round.
+  function nudge(k, by, ms) {
+    const out = by * at[k] > 0 ? Math.min(1, Math.max(0, (FAR - Math.abs(at[k])) / 0.4)) : 1;
+    const was = at[k];
+    at[k] = Math.max(-FAR, Math.min(FAR, was + by * out));
+    speed[k] = speed[k] * 0.5 + Math.max(-6, Math.min(6, (at[k] - was) / ms * 1000)) * 0.5;
+  }
+  inner.addEventListener('pointerdown', e => {
+    if (held) return;                                  // one finger leads
+    far = false;
+    if (e.target.closest('.tc-lifts')) return;         // that list scrolls instead
+    stop();
+    const r = inner.parentElement;                     // its size before any leaning
+    held = { id: e.pointerId, fromX: e.clientX, fromY: e.clientY, x: e.clientX, y: e.clientY, t: e.timeStamp, w: r.offsetWidth * REACH, h: r.offsetHeight * REACH };
+  });
+  inner.addEventListener('pointermove', e => {
+    if (held && e.pointerId === held.id) {
+      if (!far && Math.hypot(e.clientX - held.fromX, e.clientY - held.fromY) > TAP) {
+        far = true;
+        inner.setPointerCapture(e.pointerId);          // a drag may run off the card's edge
+      }
+      const ms = Math.max(4, e.timeStamp - held.t);
+      nudge('x', (e.clientX - held.x) * 2 / held.w, ms);
+      nudge('y', (e.clientY - held.y) * 2 / held.h, ms);
+      Object.assign(held, { x: e.clientX, y: e.clientY, t: e.timeStamp });
+      show();
+    } else if (!held && e.pointerType === 'mouse' && !e.buttons) {   // a mouse passing over it, no button down
+      const r = card.getBoundingClientRect();
+      want.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width) * 2 - 1));
+      want.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height) * 2 - 1));
+      go();
+    }
+  });
+  const rest = e => {
+    if (held && e.pointerId !== held.id) return;
+    if (held && e.timeStamp - held.t > 80) { speed.x = 0; speed.y = 0; }   // it had stopped before letting go
+    held = null;
+    Object.assign(want, REST);
     go();
   };
-  if (still()) { show(); return { moved: () => false, settle() {} }; }
-  inner.addEventListener('pointerdown', e => { from = { x: e.clientX, y: e.clientY }; far = false; });
-  inner.addEventListener('pointermove', e => {
-    if (from && Math.hypot(e.clientX - from.x, e.clientY - from.y) > 8 && !e.target.closest('.tc-lifts')) far = true;
-    if (far || (!from && e.pointerType === 'mouse')) aim(e);
-  });
-  const rest = () => { from = null; Object.assign(want, REST); go(); };
-  for (const type of ['pointerup', 'pointercancel', 'pointerleave']) inner.addEventListener(type, rest);
+  for (const type of ['pointerup', 'pointercancel']) inner.addEventListener(type, rest);
+  inner.addEventListener('pointerleave', e => { if (!held || !far) rest(e); });
   return {
     moved: () => far,
     // It arrives leaning over further, and settles.
