@@ -23,7 +23,9 @@ jobs:
           UDID=$(xcrun simctl create phone com.apple.CoreSimulator.SimDeviceType.iPhone-12 "$RUNTIME")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID"
-          (npm i -g --no-audit --no-fund appium@latest && appium driver install xcuitest) > setup.log 2>&1 || (tail -30 setup.log; exit 1)
+          # a dropped download gets two more goes
+          fingers() { npm i -g --no-audit --no-fund appium@latest && { appium driver list --installed 2>&1 | grep -q xcuitest || appium driver install xcuitest; }; }
+          for go in 1 2 3; do fingers > setup.log 2>&1 && break; [ $go = 3 ] && { tail -30 setup.log; exit 1; }; sleep 10; done
           python3 -m venv ve && ve/bin/pip -q install Appium-Python-Client pillow
           xcrun simctl bootstatus "$UDID" -b | tail -1
       - name: Use the app
