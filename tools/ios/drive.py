@@ -15,7 +15,12 @@ os.makedirs('out', exist_ok=True)
 o = XCUITestOptions().load_capabilities({'platformName': 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'browserName': 'Safari',
     'appium:simulatorStartupTimeout': 420000, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
 began = time.time()
-d = webdriver.Remote('http://127.0.0.1:4723', options=o)
+for go in range(3):          # the very first try can time out while the Mac is still building its test driver
+    try: d = webdriver.Remote('http://127.0.0.1:4723', options=o); break
+    except Exception as e:
+        print(f'try {go + 1}: {str(e)[:200]}', flush=True)
+        if go == 2: raise
+        time.sleep(10)
 print(f'fingers ready after {time.time() - began:.0f} s', flush=True)
 WEB = d.current_context if 'WEBVIEW' in (d.current_context or '') else next(c for c in d.contexts if 'WEBVIEW' in c)
 bad = []
