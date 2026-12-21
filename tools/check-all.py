@@ -51,15 +51,23 @@ class Server(http.server.ThreadingHTTPServer):
     def handle_error(self, *a): pass   # a browser that closes mid-download is no news
 
 
+# The real site is not at the top of its address but in a folder, /Composition/. The checks
+# serve it the same way, and nothing above that folder, so a picture asked for one folder
+# too high is missing here too.
+HOME = '/Composition'
+
 def serve(folder):
     class Files(http.server.SimpleHTTPRequestHandler):
         # Windows can have its own ideas about these two, and a browser is strict about them
         extensions_map = {**http.server.SimpleHTTPRequestHandler.extensions_map, '.js': 'text/javascript', '.css': 'text/css'}
         def __init__(self, *a, **kw): super().__init__(*a, directory=folder, **kw)
         def log_message(self, *a): pass
+        def send_head(self):
+            if not self.path.startswith(HOME + '/'): self.send_error(404); return None
+            self.path = self.path[len(HOME):]; return super().send_head()
     server = Server(('127.0.0.1', 0), Files)   # 0: any free port
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    return f'http://127.0.0.1:{server.server_address[1]}'
+    return f'http://127.0.0.1:{server.server_address[1]}{HOME}'
 
 
 env = {**os.environ, 'PYTHONUTF8': '1'}
