@@ -1675,7 +1675,9 @@ with sync_playwright() as p:
           return [b.left + b.width / 2, b.top + b.height / 2, b.left, b.right, b.top, b.bottom]; }""", id)
         page.mouse.click(at[0], at[1]); page.wait_for_timeout(500)
         tag_ = page.locator('.room-tag'); return (tag_.inner_text() if tag_.count() else ''), at
+    pics = """async () => { const out = []; for (const e of document.querySelectorAll('.room-thing')) { const i = new Image(); i.src = getComputedStyle(e).backgroundImage.slice(5, -2); await i.decode().then(() => out.push(i.src.split('/').pop()), () => 0); } return out; }"""
     got = room_with(49, 24)
+    if '_local' not in BASE: check('garage: the empty places have their pictures', page.evaluate(pics) == ['room-gloves-empty.webp', 'room-photo-empty.webp'])
     check('garage: one short of each number earns nothing', got == {'gloves': '', 'photo': ''}, str(got))
     for _id, _says in (('gloves', 'An empty peg'), ('photo', 'An empty frame')):
         said, at = read_tag(_id)
@@ -1683,6 +1685,7 @@ with sync_playwright() as p:
         check(f'garage: tapping it says so, and gives nothing away', _says in said and 'belongs here' in said, said)
     page.wait_for_timeout(4200); check('garage: the tag goes away by itself', page.locator('.room-tag').count() == 0)
     got = room_with(50, 25)
+    if '_local' not in BASE: check('garage: and the earned things theirs', page.evaluate(pics) == ['room-gloves.webp', 'room-photo.webp'])
     check('garage: the 25th boxing session and the 50th page earn them, on that day', got == {'gloves': '2026-06-25', 'photo': '2026-07-20'}, str(got))
     for _id, _says in (('gloves', '25 boxing sessions'), ('photo', '50 pages')):
         said, at = read_tag(_id); check(f'garage: the tag on the {_id} says how and when', _says in said and ('Jun 25' in said or 'Jul 20' in said), said)

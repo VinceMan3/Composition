@@ -110,7 +110,6 @@ export function fillRoom() {
     const { x, y, w, h } = PLACES[id], at = { left: (x - w / 2) / across + 0.5, width: w / across, top: (y - h / 2) / ROOM.tall, height: h / ROOM.tall };
     for (const side in at) el.style[side] = `calc(var(${side === 'left' || side === 'width' ? '--w' : '--h'}) * ${at[side].toFixed(5)})`;
     el.dataset.day = day(data);
-    el.style.backgroundImage = `var(--room-${id}${el.dataset.day ? '' : '-empty'})`;
   }
 }
 // What is at this spot of the screen, if anything: { id, day, box }.

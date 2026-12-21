@@ -724,6 +724,10 @@
 .map-room-wall::before, .map-room-floor::before { content: ""; position: absolute; inset: 0; background: var(--room-soft) 0 0 / var(--w) var(--h) no-repeat; opacity: var(--soft, 0); }
 .map-room-floor::before { background-position-y: 100%; }
 .room-thing { position: absolute; background: 0 0 / 100% 100% no-repeat; opacity: calc(1 - var(--soft, 0)); }   /* earned things and their empty places */
+.room-thing[data-unlock="gloves"] { background-image: var(--room-gloves); }
+.room-thing[data-unlock="gloves"][data-day=""] { background-image: var(--room-gloves-empty); }
+.room-thing[data-unlock="photo"] { background-image: var(--room-photo); }
+.room-thing[data-unlock="photo"][data-day=""] { background-image: var(--room-photo-empty); }
 .room-tag {      /* a little brass tag, like the ones on old gym equipment */
   position: fixed;
   z-index: 3;
