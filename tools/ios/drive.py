@@ -96,6 +96,14 @@ with Film('drag'):
     top = js("return document.querySelector('.peek').getBoundingClientRect().top + 14")
     finger([(x, top + (y - top) * i / 20) for i in range(21)], 25); time.sleep(1); at = where()
     expect('a finger drags it up', '#map' not in at, at); steady('drag up')
+# he walks to every place in the gym, and the walls change
+if '(down)' not in where(): tap('.tab[data-tab="map"]'); time.sleep(1.5)
+tap('.map-move-btn'); time.sleep(1); expect('Move opens the strip', js("return !!document.querySelector('.map-moves')"))
+for spot in ('platform', 'cables', 'legs', 'iron'):
+    js(LOG); tap(f'.map-moves [data-spot="{spot}"]'); time.sleep(3)
+    expect(f'he stands in {spot}, lights up, every picture there', js("return document.getElementById('garage').dataset.spot === arguments[0] && +getComputedStyle(document.getElementById('room-dip')).opacity === 0 && [...document.querySelectorAll('.room-thing')].every(i => i.naturalWidth)", spot)); steady(spot); shot(f'5-{spot}')
+tap('.map-moves [data-wall="brick"]'); time.sleep(3); expect('the walls change', js("return document.getElementById('garage').dataset.wall") == 'brick'); shot('6-brick')
+tap('.map-move-btn'); time.sleep(1); expect('and the strip puts away', js("return !document.querySelector('.map-moves')"))
 print('page errors', js('return errs')); shot('4-end')
 d.quit()
 print('\n'.join(['', f'{len(bad)} went wrong'] + bad))
