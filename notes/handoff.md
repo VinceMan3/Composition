@@ -4,6 +4,13 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
+## Start here (Dec 21)
+**Vince's verdict on his iPhone 12 (night of Dec 20), from the live site:** all five tabs open on the first tap, dragging the notebook feels smooth, and no cream flash. PR 47 is merged and live at https://vinceman3.github.io/Composition/.
+
+**Loose end:** the iPhone check (`.github/workflows/iphone.yml`) sometimes fails before it starts, because Appium is not ready when `tools/ios/drive.py` connects (`Connection aborted`, or `Max retries` on port 4723). Make the workflow wait until `http://127.0.0.1:4723/status` answers before driving. The last two runs of the final version failed that way, so its taps were proved by Vince's phone, not the check.
+
+**Next:** Vince has changes of his own to bring up first. Then the welcome for new people and helpful empty pages, with his OK.
+
 ## Start here (Dec 20, afternoon)
 **The second try at the feel of round 6.** After the overnight round Vince could not change tabs on his iPhone 12, the drag lagged, cream still flashed, and the Map had too little room for him. `notes/smooth-slide.md` has the cause as far as it is known, what changed and what was and was not proved. **Next:** his verdict, from https://vinceman3.github.io/Composition/ (it works away from home). Then, with his OK, the welcome for new people and helpful empty pages.
 
