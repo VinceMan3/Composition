@@ -1553,7 +1553,7 @@ with sync_playwright() as p:
     page.evaluate("document.documentElement.dataset.look = 'garage'")
     down = page.evaluate(room)
     check('the room: lights up for the paper look, lights down for the dim garage', 'garage-up' in up and 'garage-down' in down, up + ' / ' + down)
-    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [u.split('"')[1] for u in (up, down)])
+    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [next(x for x in u.split('"') if '/garage-' in x) for u in (up, down)])
     check('the room: both pictures load, sharp enough for a phone', min(sizes) >= 1000, str(sizes))
     check('the room: no errors', errors == [], str(errors))
     ctx.close()
@@ -1726,7 +1726,7 @@ with sync_playwright() as p:
         covers = "(() => { const r = document.getElementById('room').getBoundingClientRect(); return [-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight].map(Math.round); })()"
         check('3D: the garage fills the screen behind him', page.locator('.garage-view .map-3d').count() + page.locator('.garage-view canvas').count() > 0 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the still picture of him has stepped out, so there is one of him', page.evaluate("document.getElementById('him').hidden"))
-        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
+        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34)).find(x => x.includes('/garage-')); const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
         check('3D: the garage picture loads, sharp enough for a phone', pic[0] >= 1400, str(pic)[:80])
         if '_local' not in page.url:
             show = page.evaluate("async () => (await import(new URL('app/figure/map3d.js', document.baseURI))).reach()")

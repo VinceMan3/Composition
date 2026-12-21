@@ -76,7 +76,8 @@ def wire(page, errors):
                body=open(os.path.join(FONTS, r.request.url.split('/__fonts/')[1]), 'rb').read()))
     page.on('console', lambda m: errors.append(m.text) if m.type == 'error' else None)
     page.on('pageerror', lambda e: errors.append(str(e)))
-    cut_off = lambda r: getattr(page, '_reloading', False) and re.search('ERR_ABORTED|cancelled', r.failure or '')
+    # a reload cuts off what is loading, and so does turning the lights down while the gym's pictures come in (each asks for its dark one instead); a missing picture says 404
+    cut_off = lambda r: (getattr(page, '_reloading', False) or '/art/gym-' in r.url) and re.search('ERR_ABORTED|cancelled', r.failure or '')
     page.on('requestfailed', lambda r: None if cut_off(r) else errors.append('requestfailed ' + r.url + ' ' + (r.failure or '')))
 
 def settle(page, name=None):

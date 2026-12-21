@@ -48,7 +48,7 @@ for look in only:
         im = dimmed[wall] = save(dim(room, gain, True)); small(im, f'wall-{wall}', (-1.0, 1.05, 1.0, 1.24), (150, 186)); end_ = '' if wall == 'planks' else f'-{wall}'
         for end, pic in (('', im.crop(mid)), ('-wide', im)):
             if end: pic = pic.resize((2800, round(2800 * H / W)), Image.LANCZOS)
-            f_ = f'{out}/garage-{nm}{end_}{end}.webp'; pic.save(f_, quality=72 if not end else 56, method=6); total += os.path.getsize(f_); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/garage-{nm}{end_}{end}-soft.webp', quality=70, method=6)
+            f_ = f'{out}/garage-{nm}{end_}{end}.webp'; pic.save(f_, quality=72 if not end else 50, method=6); total += os.path.getsize(f_); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/garage-{nm}{end_}{end}-soft.webp', quality=70, method=6)
     print(look, 'walls', total // 1024, 'KB')
     for sp in SPACES:
         d = f'spaces/{sp}'; total = 0

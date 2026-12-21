@@ -45,8 +45,8 @@ export async function opening(router) {
       Promise.all(LETTERS.map(l => document.fonts.load(l))).catch(() => {}).then(() => along(0.1)),
     ]);
     await router.fill(() => along(0.05));
-    // the pictures written on the pages too
-    await Promise.all([...document.querySelectorAll('.stack img:not([loading=lazy])')].map(img => img.decode().catch(() => {})));
+    // the pictures written on the pages too, and the things standing in the gym
+    await Promise.all([...document.querySelectorAll('.stack img:not([loading=lazy]), .room-thing')].map(img => img.decode().catch(() => {})));
     along(1);
     // and a moment for the phone to have painted it all
     await frame(); await frame(); await wait(160);

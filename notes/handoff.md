@@ -13,7 +13,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 - **The figure:** a chin, softer cheeks, true ears, bigger arms and forearms, deeper cuts in the back. Hip and glute muscles show through the trunks when picked. All 46 cards, the poses, the stills and the figures on the pages (now pen drawings, always centered) are drawn again from him.
 - **The dim look keeps its gold** on dividers, the frame and labels.
 - **Making the gym's pictures:** `tools/art/clay/gym.sh` then `cut.py` (its README has the steps; about 25 minutes). Never start it twice: check with `ps -ef | grep gym.sh` first.
-- **Weak spots:** the adductor magnus card is still mostly hidden; the photographs on the walls show the older sculpt; some machines are partly cut off by the edge of a phone until Move is open and he steps back.
+- **Weak spots:** the adductor magnus card shows only a sliver (it sits deep); the photographs on the walls show the older sculpt; some machines are partly cut off by the edge of a phone until Move is open and he steps back.
 
 **Choices made for him:** the numbers for the machines, the deadlift bar going by bodyweight, all walls free to pick, the words on the chalkboards, which wall comes with which place, and that a place change dims the lights (no sound).
 
