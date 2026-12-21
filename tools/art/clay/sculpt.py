@@ -56,8 +56,13 @@ def ell(cx,cy,cz,a,b,c_,tilt=0):
     X=x-cx;Y=y-cy;Z=z-cz; ct,s=np.cos(tilt),np.sin(tilt); Y,Z=Y*ct-Z*s,Y*s+Z*ct; return eg(X,Y,Z,a,b,c_)
 exec(open('face.py').read())
 ish=f<.004; body=-sd[sl]
+# a slim throat under the jaw, so the chin and the line of the jaw stand clear: the front of the neck is cut back
+# on a slant from the notch up to the jaw, rounded at the sides, and the two cords from behind the ears to the notch are put back on it
+zt=.012+.45*np.clip(-.112-y,0,None)+6.0*x**2; low=np.clip((y+.235)/.03,0,1); throat=(zt-z)*low+(1-low)*.05; body=C(body,throat,.010)
+cords=np.minimum(*[np.sqrt((sx-s_*(.054-.042*tq))**2+(y-(-.072-.135*tq))**2+(z-(-.002+.054*tq))**2)-(.0115-.0025*tq) for s_ in (-1,1) for tq in [np.clip(((sx*s_-.054)*-.042+(y+.072)*-.135+(z+.002)*.054)/(.042**2+.135**2+.054**2),0,1)]])
+body=U(body,cords,.012)
 egg=ell(0,0,0,.08,.12,.11); body=-U(-body,-np.minimum((y+.075+.035*np.clip(z/.05,0,1))*.8,.02-egg).clip(-.06,.03),.018)      # make room for the head, easing out of the neck with no step
-na=bone('neck')[0]+[0,0,-.004]; nb=Rm(np.array([0,1.590,-.034]))+tr; dn=nb-na; tn=np.clip(((g-na)@dn)/(dn@dn),0,1); nape=np.linalg.norm(g-na-tn[...,None]*dn,axis=-1)-.047
+na=bone('neck')[0]+[0,0,-.004]; nb=Rm(np.array([0,1.590,-.034]))+tr; dn=nb-na; tn=np.clip(((g-na)@dn)/(dn@dn),0,1); nape=np.linalg.norm(g-na-tn[...,None]*dn,axis=-1)-.047; nape=C(nape,throat,.010)
 sd[sl]=-U(U(body,f,.016),nape,.030); kn=np.exp(-((y+.070)/.034)**4)*np.clip((.004-z)/.03,0,1); sd[sl]=sd[sl]*(1-kn)+ni.gaussian_filter(sd[sl],6)*kn; ish=ish&(kn<.5); keep=sd[sl].copy(); sd=ni.gaussian_filter(sd,.8); sd[sl]=np.where(ish|(np.abs(y)<.12)&(y>-.08-.035*(z>.03)),ni.gaussian_filter(keep,.5),sd[sl]); say('head')
 lb_,_=ni.label(sd>0); big_=np.bincount(lb_.ravel()); big_[0]=0; sd[(lb_>0)&(lb_!=big_.argmax())]=-.004; del lb_
 V,F,N,_=measure.marching_cubes(sd,0); F=F.astype(np.int64)
