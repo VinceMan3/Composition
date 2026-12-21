@@ -17,6 +17,7 @@ def sub(c,r):
     i0=np.maximum(((c-r-lo)/vx).astype(int),0); i1=np.minimum(((c+r-lo)/vx).astype(int),sd.shape)
     return tuple(slice(a,b) for a,b in zip(i0,i1)),np.stack(np.meshgrid(*[np.arange(a,b) for a,b in zip(i0,i1)],indexing='ij'),-1)*vx+lo
 # ---- arms: whole bellies laid over the thin ones
+if os.environ.get('ONLY')=='trunk': sd=np.load('pre.npz')['sd']; exec(open('body.py').read()); say('body'); exec(open('quick.py').read()); sys.exit()
 exec(open('arms.py').read())
 for s in (-1,1):      # a loose nub under the outer chest
     sl,g=sub(np.array([.103*s,1.205,.09]),.07); k=np.exp(-(((g-[.103*s,1.205,.09])/[.034,.026,.06])**2).sum(-1)**2); sd[sl]=sd[sl]*(1-k)+(ni.gaussian_filter(sd[sl],7)-.002)*k
@@ -41,6 +42,9 @@ hipb,chestb=bone('pelvis')[0],bone('neck')[0]; g1=ni.gaussian_filter(sd,2.0); Yg
 Xg=np.abs(np.arange(sd.shape[0])*vx+lo[0]-hipb[0]); inn=np.clip((.22-Xg)/.04,0,1); wt=.18+.50*up_[None,:,None]*inn[:,None,None]; sd=sd*(1-wt)+(g1+.0011)*wt; del g1,wt
 q0,d0=np.array(P['mats']).reshape(-1,2,4)[P['names'].index('pelvis')]; c_=np.array([0,.815,-.005]); c_=c_+2*np.cross(q0[:3],np.cross(q0[:3],c_)+q0[3]*c_)+2*(q0[3]*d0[:3]-d0[3]*q0[:3]+np.cross(q0[:3],d0[:3]))
 sl,g=sub(c_,.11); k=np.exp(-(np.linalg.norm((g-c_)/[.045,.042,.070],axis=-1))**4); sd[sl]=sd[sl]*(1-k)+(ni.gaussian_filter(sd[sl],7)+.004)*k     # no hollow where the legs meet
+if os.environ.get('ONLY'): np.savez('pre.npz',sd=sd)
+exec(open('body.py').read()); say('body')      # every muscle of the trunk and legs, by name
+if os.environ.get('ONLY')=='body': exec(open('quick.py').read()); sys.exit()
 # ---- head (as in round 2, on the finer grid)
 M=np.array(P['mats']).reshape(-1,2,4)[P['names'].index('head')]
 q,d=M; Rm=lambda v:v+2*np.cross(q[:3],np.cross(q[:3],v)+q[3]*v)
@@ -98,7 +102,7 @@ ear=((np.abs(hh[:,0])-.078)/.013)**2+((hy-.012)/.031)**2+((hz+.010)/.021)**2; is
 hf_=np.where(onhead)[0]; L_=dict(globals()); L_.update(x=np.abs(hh[hf_,0]),sx=hh[hf_,0],y=hh[hf_,1]-1.606,z=hh[hf_,2]+.01)
 def _el(cx,cy,cz,a,b,c_,tilt=0):
     X=L_['x']-cx;Y=L_['y']-cy;Z=L_['z']-cz; ct,s=np.cos(tilt),np.sin(tilt); return eg(X,Y*ct-Z*s,Y*s+Z*ct,a,b,c_)
-L_['ell']=_el; exec(open('face.py').read(),L_); on_=np.zeros(n,bool); on_[hf_]=(L_['hair']<.0009)&(ear[hf_]>1); ishair=on_|(ishair&(hz<-.02)&(hy>line+.004))      # hair is colored as far as its own shape goes
+L_['ell']=_el; exec(open('face.py').read(),L_); on_=np.zeros(n,bool); BALD=L_['hair'].min()>.5; on_[hf_]=(L_['hair']<.0009)&(ear[hf_]>1); ishair=on_|(ishair&(hz<-.02)&(hy>line+.004)&(not BALD))      # hair is colored as far as its own shape goes
 part=np.where(onhead,255,B['part'][I]).astype(int); piece=np.where(onhead,999,B['piece'][I]); rest=smooth(B['rest'][I],6)
 # ---- which muscle, with the ragged borders ironed out
 grp=dict(); GR=[('chest-upper',),('chest-middle','chest-lower'),('front-delts',),('side-delts',),('rear-delts',),('biceps-long',),('biceps-short',),('brachialis',),('triceps-long',),('triceps-lateral',),('triceps-medial',),('brachioradialis',),('wrist-flexors',),('wrist-extensors',),('traps-upper','traps-middle','traps-lower','rhomboids'),('lats','teres-major','teres-minor'),('infraspinatus',),('abs',),('external-oblique',),('serratus',),('rectus-femoris',),('vastus-lateralis',),('vastus-medialis',),('sartorius',),('tfl','glute-med'),('adductor-longus','adductor-magnus','gracilis','pectineus'),('gastroc-medial',),('gastroc-lateral',),('soleus',),('tibialis-anterior',)]
@@ -106,8 +110,8 @@ lab=np.zeros(n,int)
 for i,gr in enumerate(GR):
     for p_ in gr: lab[part==PN.index(p_)+1]=i+1
 nm={g_[0]:i+1 for i,g_ in enumerate(GR)}; best=np.full(n,.0045); laid=np.zeros(n,bool); lfib=np.zeros((n,3),np.float32)
-for nm_,c_,Ax,ra in PA:      # what was laid on wins wherever it shows
-    X=(Vw-c_)@Ax.T; v_=eg(*X.T,*ra); k=(v_<best)&~onhead; best[k]=v_[k]; laid|=k; lfib[k]=Ax[0]
+for nm_,fn_,way in PA:      # what was laid on wins wherever it shows
+    v_=fn_(Vw); k=(v_<best)&~onhead; best[k]=v_[k]; laid|=k; lfib[k]=way
     if nm_!='front-delts': lab[k]=nm[nm_]
     else: laid&=~k
 side=np.sign(Vw[:,0]); one=np.zeros((n,len(GR)+1),np.float32); one[np.arange(n),lab]=1; one=smooth(one,45); lab=one.argmax(1)
@@ -174,8 +178,13 @@ if not SH:
     soft=ni.gaussian_filter(np.maximum(ni.gaussian_filter(body,13)+.0060,ni.gaussian_filter(body,6)+.0052),2.5)   # cloth pulled smooth over the muscle
     # a natural, modest front
     k=(np.abs(h[...,0])<.004)&(np.abs(h[...,1]-.865)<.004)&(soft>0); zf=h[...,2][k].max(); soft=-U(-soft,eg(h[...,0],h[...,1]-.866,h[...,2]-(zf-.005),.032,.050,.029),.040); soft=ni.gaussian_filter(soft,3)
-    low=lambda r:(lambda ax,fr:fr*(.792+.153*np.clip(ax/.17,0,1.3)**1.15)+(1-fr)*(.797+.103*np.clip(ax/.17,0,1.3)**1.5))(np.sqrt(r[...,0]**2+.012**2),(lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)))
-    top=lambda r:.985-.018*np.clip((r[...,2]+.02)/.1,0,1); cutf=lambda r,p:np.minimum(r[...,1]-low(r),top(r)-r[...,1])
+    # posing trunks: cut high on the hip, a dip at the front, and folds that fan out from where the cloth is pulled
+    ax_=np.abs(h[...,0]); fr_=(lambda t:t*t*(3-2*t))(np.clip((h[...,2]+.06)/.12,0,1))
+    for cy,k_,fq,am in ((.822,fr_,17,.0017),(.812,1-fr_,13,.0015)):
+        th=np.arctan2(h[...,1]-cy,ax_+.004); r_=np.hypot(h[...,1]-cy,ax_); soft=soft+k_*am*np.sin(th*fq+2.2*np.sin(r_*38)+1.3*np.sign(h[...,0])*np.sin(r_*21))*np.exp(-((r_-.085)/.050)**2)*np.clip((soft+.02)/.01,0,1)
+    soft=soft+.0009*np.sin((h[...,1]-.012*np.cos(h[...,0]*30))*520+4*np.sin(h[...,0]*26))*np.exp(-((ax_-.135)/.030)**2)      # and gathered where it is narrow, at the hip
+    low=lambda r:(lambda ax,fr:fr*(.794+.147*np.clip(ax/.150,0,1.25)**1.05)+(1-fr)*(.797+.143*np.clip(ax/.150,0,1.25)**1.35))(np.sqrt(r[...,0]**2+.012**2),(lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)))
+    top=lambda r:(lambda fr,ax:fr*(.944+.030*np.clip(ax/.15,0,1.2)**1.3)+(1-fr)*(.962+.012*np.clip(ax/.15,0,1.2)))((lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)),np.abs(r[...,0])); cutf=lambda r,p:np.minimum(r[...,1]-low(r),top(r)-r[...,1])
 else:
     top=lambda r:1.030-.012*np.clip((r[...,2]+.02)/.1,0,1); legs=[(bone('thigh.'+k),bone('shin.'+k)[0]) for k in 'lr']
     drop=np.clip((top(h)-h[...,1])/.12,0,1); soft=ni.gaussian_filter(body,5)+.005+.010*drop

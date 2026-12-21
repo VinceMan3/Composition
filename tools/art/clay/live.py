@@ -48,7 +48,7 @@ for sd_ in 'lr':
     for bn,rr in (('hand.',.0),('foot.',.0)):
         c0=there(bn+sd_); c1=there(('middle3.' if bn=='hand.' else 'toes.')+sd_,1); dr=c1-c0; tt=((P-c0)@dr)/(dr@dr); keepit=np.maximum(keepit,np.clip((tt+.02)/.12,0,1)*(np.linalg.norm(P-c0-np.clip(tt,0,1)[:,None]*dr,axis=1)<.12)*(tt<1.6))
 soft_=1-keepit; isab=sm1(f['part'][hi]==PN.index('abs')+1,6); V0=P.copy()
-for it in range(34): P=P+(.6*soft_*np.where(it<9,1,1-.75*isab))[:,None].astype(np.float32)*((A1@P)-P)
+for it in range(int(os.environ.get('SOFT','16'))): P=P+(.6*soft_*np.where(it<9,1,1-.75*isab))[:,None].astype(np.float32)*((A1@P)-P)
 lost=((V0-P)*N).sum(1); P=P+N*(sm1(lost,40)*soft_)[:,None].astype(np.float32); N=vn(P,T)
 GN=['none','chest-upper','chest-middle','front-delts','side-delts','rear-delts','biceps-long','biceps-short','brachialis','triceps-long','triceps-lateral','triceps-medial','brachioradialis','wrist-flexors','wrist-extensors','traps-upper','lats','infraspinatus','abs','external-oblique','serratus','rectus-femoris','vastus-lateralis','vastus-medialis','sartorius','tfl','adductor-longus','gastroc-medial','gastroc-lateral','soleus','tibialis-anterior']
 L1=f['lab'][hi]; from scipy.sparse.csgraph import connected_components as cc
@@ -70,16 +70,17 @@ tf=tf if (vn(tv,tf)*(tv-tv.mean(0))).sum(1).mean()>0 else tf[:,::-1].copy(); Nt=
 At0=graph(tf,len(tv)); D,k=cKDTree(V1).query(tv,k=8,workers=-1); hgt=np.max(((tv[:,None]-V1[k])*N1[k]).sum(2)*0+((tv[:,None]-V1[k])*N1[k]).sum(2),1); need=np.clip(.0052-hgt,0,.03); up=need.copy()
 for _ in range(60): up=np.maximum(need*.9,.5*up+.5*(At0@up))
 tv=(tv+Nt*up[:,None]).astype(np.float32); Nt=vn(tv,tf); print('cloth lifted',up.max())
-tp,tt=fs.simplify(tv,tf,target_count=15000,agg=3)
+tp,tt=fs.simplify(tv,tf,target_count=26000,agg=3)
 # the skin under the trunks is never seen: drop what lies well inside their edge
 D,k=cKDTree(tv).query(P,workers=-1); gone=(D<.012)&(t['cut'][k]>.010); T=T[~gone[T].all(1)]; u,inv=np.unique(T,return_inverse=True); P=P[u]; T=inv.reshape(-1,3)
 _,h1=cKDTree(V1).query(P,workers=-1); N=N1[h1]; groove=gv[h1]; hi=hi1[h1]; hair=f['hair'][hi]; cav=f['cav'][hi]; ao=f['ao'][hi]; lab=f['lab'][hi]; fib=f['fib'][hi]; fpart=f['part'][hi]
 onhead=fpart==255; ns=len(P)
 JQ=json.load(open('poses.json'))['out']['rest']; qh,dh=np.array(JQ['mats']).reshape(-1,2,4)[JQ['names'].index('head')]; Rh=lambda v:v+2*np.cross(qh[:3],np.cross(qh[:3],v)+qh[3]*v); trh=2*(qh[3]*dh[:3]-dh[3]*qh[:3]+np.cross(qh[:3],dh[:3])); Rm=np.stack([Rh(e_) for e_ in np.eye(3)],1)
 h_=((P-trh)@Rm-[0,1.53,-.01])/1.07+[0,1.53,-.01]; x_=np.abs(h_[:,0]); y_=h_[:,1]-1.606; z_=h_[:,2]+.01; fr=onhead&(z_>.045)
-brow=np.exp(-((y_-.0255-.20*(x_-.027)+14*np.clip(x_-.036,0,1)**2)/.0042)**4)*np.clip((x_-.009)/.004,0,1)*np.clip((.050-x_)/.006,0,1)
-eye_=np.exp(-((y_-.0100-.16*(x_-.029))/.0016)**2)*np.clip((x_-.017)/.003,0,1)*np.clip((.043-x_)/.004,0,1); iris=np.clip(1.6-np.hypot(x_-.0285,y_-.0056)/.0030,0,1)
-lip=np.exp(-((y_+.0520)/.0016)**2)*np.clip((.024-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.9,eye_*.8,iris*.95,lip*.75]),0)
+browy=np.interp(x_,[.010,.030,.050],[.0200,.0248,.0172]); brow=np.exp(-((y_-browy)/.0036)**4)*np.clip((x_-.010)/.004,0,1)*np.clip((.049-x_)/.010,0,1)
+xe_=x_-.0305; ye_=y_-.0050-.08*xe_; w_=np.clip(1-(xe_/.0150)**2,0,1); ball_=np.sqrt(xe_**2+(y_-.0055)**2+(z_-.0625)**2)
+eye_=np.exp(-((ye_-.0042*w_)/.0011)**2)*(w_>0); iris=np.clip(1.5-np.hypot(xe_+.0005,y_-.0060)/.0036,0,1)*(ball_<.0138)
+lip=np.exp(-((y_+.0583+.0010*(x_/.0275))/.0011)**2)*np.clip((.026-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.42,eye_*.85,iris*.80,lip*.45]),0)
 _,hi=cKDTree(tv).query(tp,workers=-1); Nt=Nt[hi]; tp=tp+Nt*(.0022*np.clip(t['cut'][hi]/.004,.45,1))[:,None].astype(np.float32)
 D,k=cKDTree(tv).query(P,workers=-1); P=P-N*(np.clip((.016-D)/.006,0,1)*(.35+.65*np.clip((t['cut'][k]-.001)/.004,0,1))*.0050)[:,None]      # tucked in under the cloth
 A=graph(T,ns)
@@ -110,6 +111,9 @@ GR=[('chest-upper',),('chest-middle','chest-lower'),('front-delts',),('side-delt
 for i,g in enumerate(GR):
     if i in(0,1,2): continue
     k=(lab==i+1)&~np.isin(part,[PN.index(a)+1 for a in g]); one[k]=0; one[k,PN.index(g[0])+1]=1
+# the chest is one fan: its upper, middle and lower thirds are told apart by height, a little higher toward the shoulder
+CH=[PN.index('chest-'+n)+1 for n in ('upper','middle','lower')]; k=np.isin(part,CH); rise=np.clip(np.abs(P[:,0])-.05,0,.12)*.22; h_=P[:,1]-rise
+one[k]=0; one[k,np.where(h_[k]>1.338,CH[0],np.where(h_[k]>1.281,CH[1],CH[2]))]=1
 one=smooth(one,7); part=one.argmax(1); calm=smooth(np.clip((one.max(1)-.5)*2.3,0,1),2); part[onhead]=0; calm0=calm; had=np.bincount(part,minlength=47).astype(float); on1=np.zeros_like(one); on1[np.arange(ns),part]=1; on1=smooth(on1,26); bias=np.ones(47)      # iron the borders, each muscle keeping its size
 for _ in range(60): now=np.bincount((on1*bias).argmax(1),minlength=47); bias*=np.clip(np.where(had>0,(had+1)/(now+1),1),.5,2)**.35
 one=(on1*bias).astype(np.float32); part=one.argmax(1)
@@ -160,6 +164,29 @@ _,kt=cKDTree(P).query(tp,k=6,workers=-1); avg=lambda a:a[kt].mean(1)
 qt,Wt=near(tp,Nt); Wbt=np.zeros((len(tp),NB),np.float32); j=jn0[qt]; ww=(w0[qt]*Wt[...,None]).reshape(len(tp),-1); np.add.at(Wbt,(np.repeat(np.arange(len(tp)),ww.shape[1]),j.reshape(len(tp),-1).ravel()),ww.ravel())
 At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),24,A=At)*calt[:,None]*.45; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
 rimD,_=cKDTree(tp).query(P[:1]) ; cutt=t['cut'][hi]; band=t['band'][hi]
+# ---- veins: drawn as lines round each bone (how far along, and degrees round it: 0 front, 90 outside, -90 inside)
+from scipy.interpolate import PchipInterpolator as Pc
+tree=cKDTree(P); vd=np.full(ns,1.); vm=np.zeros(ns)
+def vein(Q,big,run=(.25,.25)):
+    global vd,vm
+    ok=np.isfinite(Q).all(1); Q=Q[ok]; Q=np.stack([np.convolve(np.pad(Q[:,i],4,mode='edge'),np.ones(9)/9,'valid') for i in range(3)],1); t=np.linspace(0,1,len(Q)); tg=np.gradient(Q,axis=0); tg/=np.linalg.norm(tg,axis=1,keepdims=True)+1e-9
+    D,j=cKDTree(Q).query(P,distance_upper_bound=.009,workers=-1); k=np.where(np.isfinite(D))[0]; j=j[k]; r=P[k]-Q[j]; r=r-(r*N[k]).sum(1,keepdims=True)*N[k]; d=(np.cross(N[k],tg[j])*r).sum(1)
+    amp=big*np.minimum(1,np.minimum(t[j]/run[0]+.15,(1-t[j])/run[1]+.05))*np.clip((.0088-D[k])/.003,0,1); w=np.abs(d)-.004*amp<np.abs(vd[k])-.004*vm[k]; k=k[w]; vd[k]=d[w]; vm[k]=amp[w]
+def round_(sd_,bn,to,rows,n=150):      # points on the skin round a bone
+    A,B_=there(bn+sd_),there(to+sd_); u=B_-A; u/=np.linalg.norm(u); f_=np.array([0,0,1.])-u[2]*u; f_/=np.linalg.norm(f_); o=np.cross(f_,u); o*=np.sign(o[0])*(1 if sd_=='l' else -1) or 1
+    R_=np.array(rows,float); q=np.linspace(0,1,len(R_)); t=np.linspace(0,1,n); a=Pc(q,R_[:,0])(t); th=np.radians(Pc(q,R_[:,1])(t)+3.5*np.sin(t*23+len(rows))+2*np.sin(t*41)); dr=np.cos(th)[:,None]*f_+np.sin(th)[:,None]*o
+    rr=np.arange(.012,.10,.0012); X=(A+a[:,None]*u)[:,None]+rr[None,:,None]*dr[:,None]; D,_=tree.query(X.reshape(-1,3),workers=-1); D=D.reshape(n,-1); hit=D<.0042; i=len(rr)-1-np.argmax(hit[:,::-1],1); Q=X[np.arange(n),i]; Q[~hit.any(1)]=np.nan; return Q
+for s_ in 'lr':
+    g=lambda rows,big,run=(.25,.25),b_=('upperarm.','forearm.'):vein(round_(s_,*b_,rows),big,run); FA=('forearm.','hand.'); TH=('thigh.','shin.'); SH_=('shin.','foot.')
+    g(((.285,40),(.235,46),(.180,38),(.125,52),(.070,42),(.015,32)),1.,(.1,.5)); g(((.250,12),(.205,2),(.160,14),(.120,4),(.085,12)),.8); g(((.200,3),(.175,-20),(.130,-14),(.100,-26)),.6); g(((.262,-62),(.215,-80),(.160,-92),(.110,-84)),.6)
+    g(((.228,55),(.180,42),(.130,48),(.080,32),(.035,44),(-.008,40)),1.,(.3,.05),FA); g(((.050,40),(.028,14),(.008,-16),(-.012,-40)),.9,(.1,.2),FA); g(((.205,-52),(.150,-62),(.100,-46),(.050,-54),(.005,-46)),.85,(.3,.1),FA)
+    g(((.205,-8),(.160,6),(.120,-10),(.075,4),(.035,-6),(.015,8)),.85,(.3,.1),FA); g(((.210,125),(.165,108),(.120,120),(.075,98),(.045,60)),.8,(.3,.2),FA); g(((.150,48),(.125,75),(.095,88),(.065,80)),.6,(.1,.3),FA)
+    g(((.385,-48),(.340,-36),(.295,-46),(.250,-26),(.200,-34),(.140,-22),(.080,-30)),.9,(.2,.5),TH); g(((.300,-44),(.270,-14),(.235,-4),(.190,14),(.140,10)),.75,(.1,.4),TH); g(((.370,38),(.325,52),(.280,38),(.230,54),(.170,46)),.75,(.3,.4),TH); g(((.280,38),(.255,16),(.225,20)),.5,(.1,.4),TH)
+    g(((.050,-85),(.110,-68),(.170,-84),(.235,-66),(.300,-50),(.340,-40)),.85,(.2,.3),SH_); g(((.080,95),(.130,118),(.185,104),(.235,120)),.6,(.3,.3),SH_)
+    m_=1 if s_=='l' else -1; fz=P[:,2]>.02
+    for rows,big in ((((.040,.945),(.056,.968),(.048,.992),(.062,1.018)),.6),(((.098,.955),(.104,.982),(.092,1.008)),.5)):
+        q=np.linspace(0,1,len(rows)); t=np.linspace(0,1,70); X=np.c_[Pc(q,[r[0]*m_ for r in rows])(t),Pc(q,[r[1] for r in rows])(t)]; k_=np.where(fz)[0]; D,j=cKDTree(P[k_][:,:2]).query(X); Q=P[k_][j].copy(); Q[:,:2]=X; vein(Q,big)
+say('veins',int((vm>.1).sum())); VD=np.r_[np.clip(vd/.008,-1,1),np.zeros(len(tp))]; VM=np.r_[vm,np.zeros(len(tp))]
 # ---- put it together
 T2=np.vstack([T,tt+ns]).astype(np.uint32); n=ns+len(tp)
 Wa=np.vstack([Wb,Wbt]); top=np.argsort(-Wa,1)[:,:4]; tw=np.take_along_axis(Wa,top,1); tw/=tw.sum(1,keepdims=True); wq=np.round(tw*255).astype(int); wq[:,0]+=255-wq.sum(1)
@@ -171,4 +198,4 @@ NN=np.nan_to_num(NN);
 GV=np.r_[np.maximum(np.where(onhead,0,groove),inkf),np.clip((.0075-cutt)/.002,0,1)*.0]; AO=np.r_[ao,aot]; FB=turn(ri,np.vstack([fib,np.zeros((len(tp),3))]))
 # order the points the way the triangles use them, which packs far smaller
 order=np.unique(T2.ravel(),return_index=True); seq=order[0][np.argsort(order[1])]; inv=np.empty(n,int); inv[seq]=np.arange(len(seq))
-np.savez(out+'/live.npz',P=P2[seq],T=inv[T2],N=NN[seq],NF=NF[seq],fib=FB[seq],part=PT[seq],mat=mat[seq],ao=AO[seq],groove=GV[seq],jn=top[seq],w=wq[seq],flex=FX[seq],vac=VA[seq],side=np.r_[side,tside][seq],sure=np.r_[sure,tsure][seq]); say('saved',len(seq),len(T2))
+np.savez(out+'/live.npz',P=P2[seq],T=inv[T2],N=NN[seq],NF=NF[seq],fib=FB[seq],part=PT[seq],mat=mat[seq],ao=AO[seq],groove=GV[seq],jn=top[seq],w=wq[seq],flex=FX[seq],vac=VA[seq],side=np.r_[side,tside][seq],sure=np.r_[sure,tsure][seq],vein=VD[seq],veinm=VM[seq]); say('saved',len(seq),len(T2))

@@ -66,11 +66,43 @@
 .verse-text.is-long { font-size: var(--t-body); }
 .verse-ref { margin-top: 2px; font-family: var(--f-hand); font-weight: 400; font-size: var(--t-body); line-height: 26px; color: var(--pen); text-align: right; }
 
-/* Stickers: a paper edge, a soft shadow, and a sheen across the top. */
-.sticker-gap { flex: 1 0 auto; min-height: 124px; }
-/* The stickers float over the whole cover. Each can be dragged anywhere on
-   it; app/pages/cover.js remembers where it was left. */
-.sticker-layer { position: absolute; inset: 0; overflow: hidden; pointer-events: none; isolation: isolate; transform: translateZ(0); }
+/* The gold plate: a brass tag screwed to the board, with how far along you are. */
+.gold {
+  position: relative;
+  align-self: center;
+  width: min(100%, 310px);
+  margin: auto 0;
+  padding: 11px 30px 12px;
+  display: grid;
+  grid-template-columns: 1fr;
+  justify-items: center;
+  border-radius: 7px;
+  color: var(--plate-ink);
+  text-decoration: none;
+  background:
+    linear-gradient(112deg, transparent 20%, rgba(255, 255, 255, .34) 34%, transparent 44%, transparent 58%, rgba(255, 255, 255, .16) 66%, transparent 74%),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, .05) 0 1px, rgba(60, 34, 0, .04) 1px 3px),
+    linear-gradient(170deg, var(--plate-lit), var(--plate) 48%, var(--plate-deep));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .65), inset 0 -1.5px 0 rgba(70, 40, 0, .5), inset 0 0 0 5px transparent, 0 1px 0 rgba(60, 34, 4, .7), 0 2px 1px rgba(20, 14, 6, .4), 0 6px 10px rgba(20, 14, 6, .32);
+}
+.gold::before { content: ""; position: absolute; inset: 5px; border: 1px solid color-mix(in srgb, var(--plate-ink) 38%, transparent); border-radius: 4px; box-shadow: 0 1px 0 rgba(255, 255, 255, .4), inset 0 1px 0 rgba(255, 255, 255, .3); }
+.gold-label, .gold-note { font-size: var(--t-small); font-weight: 800; letter-spacing: .1em; text-transform: uppercase; text-shadow: 0 1px 0 rgba(255, 255, 255, .35); }
+.gold-note { letter-spacing: .02em; text-transform: none; font-weight: 700; }
+.gold-n { font-family: var(--f-head); font-size: var(--t-big); line-height: 1.12; text-shadow: 0 1px 0 rgba(255, 255, 255, .5), 0 -1px 0 rgba(50, 28, 0, .35); }
+.gold-unit { font-size: var(--t-lead); }
+.gold-bar { width: 100%; height: 9px; margin: 3px 0 5px; padding: 1.5px; border-radius: 9px; background: rgba(48, 28, 4, .42); box-shadow: inset 0 1px 2px rgba(30, 16, 0, .7), 0 1px 0 rgba(255, 255, 255, .4); }
+.gold-bar > span { display: block; height: 100%; min-width: 6px; border-radius: 9px; background: linear-gradient(180deg, rgba(255, 255, 255, .45), transparent 55%), var(--maroon); box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3); }
+.gold-nail { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: linear-gradient(48deg, transparent 44%, rgba(50, 28, 0, .75) 44% 56%, transparent 56%), radial-gradient(circle at 34% 28%, #FFF3CF, var(--plate) 55%, var(--plate-deep)); box-shadow: 0 1px 1px rgba(40, 22, 0, .6); }
+.gold-nail.is-1 { left: 11px; top: 11px; }
+.gold-nail.is-2 { right: 11px; top: 11px; rotate: 70deg; }
+.gold-nail.is-3 { left: 11px; bottom: 11px; rotate: 25deg; }
+.gold-nail.is-4 { right: 11px; bottom: 11px; rotate: 110deg; }
+
+/* The back cover, in the sticker book: the notebook's own board, with the stickers on it. */
+.back-cover { position: relative; width: min(100%, 420px); align-self: center; aspect-ratio: .84; margin: 2px 0 6px; border-image: var(--pad-front) 110 110 110 110 fill / 44px / 0; border-style: solid; border-width: 0; filter: drop-shadow(0 1px 1px rgba(20, 16, 10, .5)) drop-shadow(3px 6px 7px rgba(20, 16, 10, .32)); }
+.book-hint { text-align: center; }
+/* Each can be dragged anywhere on it; app/stickerboard.js remembers where it was left. */
+.sticker-layer { position: absolute; inset: 14px 12px 20px; pointer-events: none; isolation: isolate; transform: translateZ(0); }
 .sticker { position: relative; flex: none; filter: drop-shadow(0 1px 0 rgba(20, 34, 48, .5)) drop-shadow(2px 5px 5px rgba(20, 34, 48, .32)); }
 .sticker img { display: block; width: 100%; height: auto; pointer-events: none; }
 .sticker-layer .sticker {
@@ -116,11 +148,20 @@
 .cover-card-title { font-family: var(--f-head); font-weight: 400; font-size: var(--t-name); line-height: 1.12; color: var(--green-ink); overflow-wrap: anywhere; }
 .cover-card .hand { font-size: var(--t-note); line-height: 1.25; }
 
-/* A short screen, such as Safari with its bars showing: the stickers give up room so the card still fits. */
+/* A short screen, such as Safari with its bars showing: everything moves closer so the card still fits. */
 @media (max-height: 740px) {
   .page-cover .page-inner { gap: 9px; }
-  .sticker-gap { min-height: 72px; }
+  .gold { padding-block: 7px 8px; }
+  .gold-n { font-size: var(--t-head); }
 }
+
+/* ---------- someone new: how a page works, and what an empty page is for ---------- */
+.welcome { position: relative; margin-top: 14px; padding: 16px 16px 14px 18px; background: url(../art/paper-grain.webp) 60px 120px / 420px 420px, var(--card); box-shadow: var(--lift); transform: rotate(-.6deg); }
+.welcome::before { content: ""; position: absolute; top: -11px; left: 50%; width: 84px; height: 23px; margin-left: -42px; background: linear-gradient(90deg, rgba(255, 255, 255, .35), rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .22) 62%, rgba(120, 100, 40, .12)), color-mix(in srgb, var(--tape) 72%, transparent); box-shadow: 0 1px 2px rgba(60, 40, 10, .28); transform: rotate(1.5deg); }
+.welcome-title { font-family: var(--f-type); font-size: var(--t-small); font-weight: 400; letter-spacing: .14em; text-transform: uppercase; color: var(--maroon-ink); }
+.welcome-steps { margin: 6px 0 0; padding-left: 1.3em; font-family: var(--f-hand); font-size: var(--t-lead); line-height: 1.4; }
+.welcome-steps li::marker { color: var(--maroon-ink); }
+.empty-go { margin-top: 14px; }
 
 /* ---------- today: starting a page ---------- */
 .page-today .page-inner, .page-filed .page-inner, .page-add .page-inner { background: none; }
@@ -324,7 +365,7 @@
 .totals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .total { padding: 10px 12px; border: 1px solid var(--edge); border-radius: 3px; background: url(../art/paper-grain.webp) 10px 80px / 420px 420px, var(--card); box-shadow: var(--lift); }
 .total-n { font-family: var(--f-head); font-weight: 400; font-size: var(--t-big); line-height: 1.1; text-shadow: 2px 2px 0 var(--mustard); font-variant-numeric: tabular-nums; }
-.total-n.is-set { font-size: var(--t-head); line-height: calc(1.1 * var(--t-big)); white-space: nowrap; }   /* a weight and its reps, on one line */
+.total-n.is-set { font-size: var(--t-head); line-height: calc(1.1 * var(--t-big)); white-space: nowrap; }   /* smaller: a weight and its reps on one line, or ten thousand pounds and up */
 .record {
   display: flex;
   align-items: center;

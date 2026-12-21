@@ -26,7 +26,7 @@ function reading(el, ctx) {
   const sum = { ...log.summarize(prior, page), ...page.summary };   // an old page may be missing a count
 
   const total = (n, label) => h('div', { class: 'total' },
-    h('p', { class: 'total-n' }, Number(n).toLocaleString('en-US')),
+    h('p', { class: n >= 10000 ? 'total-n is-set' : 'total-n' }, Number(n).toLocaleString('en-US')),
     h('p', { class: 'label' }, label),
   );
 

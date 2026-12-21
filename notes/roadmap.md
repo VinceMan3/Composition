@@ -17,7 +17,7 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 ## Honest weak spots
 - **Coherence.** Features arrived one round at a time, so pages differ in spacing, type sizes, card styles and button shapes. This is most of what reads as "not professional yet".
 - **The figure's art direction.** Uneven lighting (white torso, dark legs), floating in space, purple lines in the garage look reading as neon and see-through.
-- **First run.** A new person lands on empty pages with no welcome and no sense of what to do first.
+- **First run.** Done Dec 21: a taped note on Today says how a page works, and the empty pages point to page one.
 - **Weight.** Done Dec 19: the model is 3.3 MB (it was 20).
 - **Nothing ties a week or a year together** into a story you would want to look back on or show someone.
 
@@ -25,7 +25,7 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 ### 1. Foundation and polish
 - Design system pass: one type scale, one spacing scale, one card style, one button family, one icon set; tokens in `content/colors.css` and a new sizes file.
 - Page by page audit at 390 px in both looks, with before and after shots for Vince (the UI Design Review plugin's review and polish skills help here).
-- First run: a short welcome inside the cover, helpful empty states on every page.
+- First run: done Dec 21.
 - Model weight: done, 3.3 MB.
 - Accessibility: VoiceOver labels, contrast in both looks, reduced motion.
 

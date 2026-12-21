@@ -50,7 +50,10 @@ Do these without being asked:
 
 - Plain HTML, CSS and ES modules. No framework, no build step for the app.
 - Every word the app shows lives in `content/wording.js`.
-- Every color is a token in `content/colors.css`. The dim garage look is the
+- Every color is a token in `content/colors.css`. The light look is the opposite
+  of the dark one in every way: near white pages, light blue cover, deep blue
+  buttons and trunks, gold, a little burnt orange, a bright white gym. (The
+  token names are older than the look: `--maroon` is deep blue there.) The dim garage look is the
   `:root[data-look="garage"]` block there: gunmetal paper, maroon cover,
   maroon in place of baby blue, dark greys and black, hints of deep purple.
   New colors need a garage value too, and must stay readable on both papers.

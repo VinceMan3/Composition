@@ -13,7 +13,8 @@ Needs: Python with `numpy scipy pillow numba fast-simplification playwright`.
 2. `python pose.py poses.json`, then `python clay.py rest rest.npz .0025`:
    he stands with arms and legs a little apart, and turns into a lump of clay.
 3. `bash build.sh sculpt` (2 minutes): `sculpt.py` shapes every muscle (arms in
-   `arms.py`, head in `head.py` and `face.py`), then `live.py` thins him to
+   `arms.py`, trunk, legs and neck in `body.py`, head in `face.py`; he is bald,
+   so hair can be a choice one day), then `live.py` thins him to
    about 150,000 points, labels the muscles, draws the cuts, works out the
    squeeze and stands him up, and `pack.py` zips him into `m/figure.bin`.
    `bash build.sh` alone does only the second half (40 seconds).
@@ -22,15 +23,21 @@ Needs: Python with `numpy scipy pillow numba fast-simplification playwright`.
    `python shot.py m/figure.bin out.png 300x480 stand:0` draws him with the
    app's own code, in any pose, for a look before it ships.
 
+   For a quick look while shaping: `python facelook.py out.png [yaw]` for the
+   face, `quick.py` for the body, and `ONLY=trunk bash build.sh sculpt` when only
+   the trunk changed.
+
 ## The garage
 One room, seen by one camera, and it is behind the notebook and around him on
 the Map tab at once. In the scratch folder:
 
 1. The wall pictures first: `fig1.sh` (it runs `art.py` and `first.py`), then
    `python photos.py`, the old studio photographs of him.
-2. `bash go.sh bulb mapwide 1 112` renders it, lights up (about 5 minutes).
+2. `bash go.sh day mapwide 1 112` renders the bright gym of the light look, and
+   `bash go.sh bulb mapwide 1 112` the dark one (about 7 minutes each). The day
+   colors are `DAY` and `WOODS` at the top of `scene.py`.
    `python dim.py bulb-mapwide.png dim-mapwide.png` turns the bulbs down.
-3. `python rooms.py bulb-mapwide.png dim-mapwide.png path/to/art` saves the
+3. `python rooms.py day-mapwide.png dim-mapwide.png path/to/art` saves the
    eight pictures the app uses. The phone's is the middle of the wide one, and
    the soft ones are a quarter the size, blurred by 3.8.
 
@@ -56,7 +63,9 @@ stands, or his colors, or he will jump when the live one takes over.
 Both use the app's own figure code and `model/figure.bin`, so run them again
 whenever the model changes, and copy the results into `art/`.
 
-- `cards.py outdir [part ...]`: the 46 trading card pictures. `cards.json` has
+- `poses.py out.webp [trunk color]`: the strip of little poses, one sheet for each look.
+- `cards.py outdir [part ...]`: the 46 trading card pictures, and a `-blue` one of
+  each that shows his trunks (`app/bluecards.js` lists those). `cards.json` has
   the pose, side and closeness for the parts that needed choosing by eye; the
   rest pick their own best side.
 - `sketch.py outdir [name ...]`: the ballpoint sketches on the pages, inked by

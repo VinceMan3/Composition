@@ -7,15 +7,14 @@
 // he was left (same pose, same turn) without loading him again. The Map page is
 // told about taps.
 //
-// The garage behind him is a picture (app/garage.js). It knows how big a meter is
-// and where the floor is, and it moves with the spot between his feet, so they stay
-// planted however he is posed, turned or tilted. It goes soft, like a lens, when
-// you zoom in.
+// He turns on the spot between his feet and the room stays where it is. Dragging up
+// or down moves the camera, and the room with it (app/garage.js): his feet never
+// leave the floor. The room goes soft, like a lens, when you zoom in.
 //
 // The model is made from the Z-Anatomy models (CC BY-SA 4.0); the scripts that
 // make it are in tools/art/clay/.
 
-import { createFigure } from './figure3d.js';
+import { createFigure, CAMERA } from './figure3d.js';
 import { makePoser } from './poser.js';
 import { POSES, GROUPS, FLEX_MOVES } from './poses.js';
 import { placeRoom, heIsHere } from '../garage.js';
@@ -28,7 +27,7 @@ const MODEL = () => window.COMPOSITION_MODEL || 'model/figure.bin';
 const INFO = 'model/figure.json';
 
 const SPIN = 0.02;                    // turn per pixel dragged: a full turn in about a screen width
-const TILT = 20 * Math.PI / 180;      // how far you can look down on him
+const TILT = 12 * Math.PI / 180;      // how far you can look down on him
 const LOW = -3 * Math.PI / 180;       // and up at him: any lower and you would be under the floor
 const MAX_ZOOM = 5;
 const STEP_BACK = 0.84;               // how small he gets behind a muscle card, so most of him shows
@@ -189,7 +188,7 @@ function controls(m) {
         return;
       }
       const per = meters(m, 0, 0).ppm / view.zoom * STEP_BACK;
-      const head = meters(m, 0, m.frame.floorY).y + HEAD, low = meters(m, 0, all.bottom).y;
+      const head = HEAD - CAMERA.high, low = meters(m, 0, all.bottom).y;
       glide(m, { zoom: STEP_BACK, panX: 0, panY: 0, lift: Math.min(top + head * per, open - 14 + low * per) - mid }, { dur: 420 });
     },
     unfocus() { glide(m, m.byHand ? { lift: 0 } : { ...BACK, lift: 0 }, { dur: 420 }); },

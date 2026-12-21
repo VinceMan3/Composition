@@ -52,7 +52,11 @@ function filedPages(ctx) {
   function draw() {
     const q = (ctx.state.notebookFind || '').trim().toLowerCase();
     const shown = q ? pages.filter(page => q.split(/\s+/).every(bit => words_of(page).includes(bit))) : pages;
-    if (!shown.length) { list.replaceChildren(h('p', { class: 'hand filed-none' }, q ? w.findNone : w.empty)); return; }
+    if (!shown.length) {
+      list.replaceChildren(h('p', { class: 'hand filed-none' }, q ? w.findNone : w.empty),
+        ...(q ? [] : [h('p', { class: 'quiet' }, w.emptyNote), h('a', { class: 'btn empty-go', href: '#today' }, w.emptyButton)]));
+      return;
+    }
     const out = [];
     let month = '';
     for (const page of shown) {

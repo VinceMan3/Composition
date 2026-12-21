@@ -5,58 +5,61 @@
 */
 :root {
   /* The notebook cover */
-  --blue: #A9CBE0;          /* baby blue cover */
-  --blue-ray: #B9D6E8;      /* lighter rays on the cover */
-  --blue-deep: #86AFCA;     /* shaded parts of the cover */
-  --navy: #1D3B52;          /* heavy outlines and drop shadows */
+  --blue: #B4D2E6;          /* light blue cover */
+  --blue-ray: #C4DDED;      /* lighter rays on the cover */
+  --blue-deep: #8DB4CF;     /* shaded parts of the cover */
+  --navy: #23425C;          /* heavy outlines and drop shadows */
 
   /* The paper */
-  --paper: #F6EDCD;         /* cream page */
-  --paper-warm: #F1E3B8;    /* yellowing toward the edges */
-  --page-low: #E8DAAD;      /* the soft end of a long page */
-  --paper-edge: #E3CD96;    /* the most aged corners */
-  --card: #FAF4DE;          /* lighter cards and input boxes */
-  --field: rgba(255, 255, 255, .35);      /* the box a number is written in */
-  --field-on: rgba(255, 255, 255, .6);    /* the same, while you write */
-  --print: #FDFAF0;         /* the white border of a printed picture */
-  --rule: #A9C4D6;          /* ruled lines */
-  --margin-line: #D36F68;   /* the red margin line */
+  --page-lay: url(../art/page-lay.webp);      /* how a sheet lies, its light and shade: tools/art/notebook/lay.py */
+  --paper: #FFFFFC;         /* near-white page */
+  --paper-warm: #FCFBF6;    /* a little warmer toward the edges */
+  --page-low: #F8F6EF;      /* the soft end of a long page */
+  --paper-edge: #F0EEE6;    /* the most aged corners */
+  --card: #FFFFFF;          /* lighter cards and input boxes */
+  --field: rgba(255, 255, 255, .55);      /* the box a number is written in */
+  --field-on: rgba(255, 255, 255, .95);    /* the same, while you write */
+  --print: #FFFFFF;         /* the white border of a printed picture */
+  --rule: #C3D8E6;          /* ruled lines */
+  --margin-line: #DDA27C;   /* the margin line */
 
   /* Ink */
-  --ink: #2B2420;           /* printed text */
-  --ink-soft: #4A3B2C;      /* quieter printed text */
-  --pen: #22347F;           /* blue ballpoint handwriting */
-  --pencil: #8D877B;        /* pencilled-in numbers from last time */
+  --ink: #22303C;           /* printed text */
+  --ink-soft: #4A5A68;      /* quieter printed text */
+  --pen: #24489A;           /* blue ballpoint handwriting */
+  --pencil: #7C858C;        /* pencilled-in numbers from last time */
 
   /* Accents */
-  --maroon: #7A2233;        /* main buttons, the masthead */
-  --maroon-dark: #5A1826;
-  --maroon-ink: #7A2233;    /* maroon writing: kickers, labels, records */
-  --mustard: #E9B42C;       /* highlights and the shadow behind headings */
-  --mustard-light: #F0C64E;
-  --tab-mark: rgba(233, 180, 44, .38);    /* the highlighter behind the open tab */
-  --done-fill: rgba(43, 36, 32, .16);     /* pencil filling a button that just saved */
-  --on-maroon-label: #F0C64E; /* small labels on maroon, like TOTAL */
-  --green: #2F5D3A;         /* done, up, selected */
-  --green-ink: #2F5D3A;     /* green writing: lift names, gains */
-  --navy-ink: #1D3B52;      /* navy writing: cardio */
-  --purple-ink: #5B3F7A;    /* purple writing: boxing */
-  --purple: #5B3F7A;        /* boxing and bag work */
+  --maroon: #2C557C;        /* main buttons, the masthead: deep blue here, maroon in the garage look */
+  --maroon-dark: #1F3F5E;
+  --maroon-ink: #24527C;    /* the same, for writing: kickers, labels, records */
+  --mustard: #D8B565;       /* highlights and the shadow behind headings */
+  --mustard-light: #E7CB85;
+  --tab-mark: rgba(180, 210, 230, .55);    /* the highlighter behind the open tab */
+  --done-fill: rgba(34, 48, 60, .14);     /* pencil filling a button that just saved */
+  --on-maroon-label: #EBD49A; /* small labels on those buttons, like TOTAL */
+  --green: #2C557C;         /* done and selected: deep blue here, green in the garage look */
+  --green-ink: #24517A;     /* lift names and gains: blue here, green in the garage look */
+  --navy-ink: #23425C;      /* navy writing: cardio */
+  --purple-ink: #9A5426;    /* writing for boxing: burnt orange here, purple in the garage look */
+  --purple: #B4683A;        /* boxing and bag work */
 
   /* The paper dividers along the top of a page, left to right */
-  --divider-1: #7A2233;
-  --divider-2: #A87412;
-  --divider-3: #2F5D3A;
-  --divider-4: #2C4F6B;
+  --divider-1: #2C557C;
+  --divider-2: #B48A3A;
+  --divider-3: #5F93B5;
+  --divider-4: #B4683A;
 
   /* Around the notebook */
-  --desk: #1C120A;          /* the garage, before its picture has loaded */
-  --opening-light: rgba(255, 190, 110, .2);      /* the screen while the app gets ready: the bulb, the line, the words */
-  --opening-track: rgba(246, 237, 205, .18);
-  --opening-ink: #E9D9AE;
-  --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: lights up */
+  --desk: #E4E9EB;          /* the garage, before its picture has loaded */
+  --opening-light: rgba(255, 255, 255, .8);      /* the screen while the app gets ready: the bulb, the line, the words */
+  --opening-track: rgba(35, 66, 92, .16);
+  --opening-ink: #2C557C;
+  --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: by day */
   --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
+  --poses: url(../art/poses-blue.webp);          /* the little pictures of his poses */
   --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
+  --pad-card: #A0C7DE;         /* the cover's card, under its picture */
   --pad-front: url(../art/pad-front.webp);      /* the notebook itself, made in tools/art/notebook */
   --pad-under: url(../art/pad-under.webp);
   --pad-strip: url(../art/pad-strip.webp);
@@ -64,61 +67,68 @@
   --pad-rings-open: url(../art/pad-rings2.webp);
   --pad-name: url(../art/pad-name.webp);
   --pad-mark: url(../art/pad-mark.webp);
-  --bulb: rgba(255, 196, 128, .30);              /* the bulb's light on the cover and the page edges */
-  --bulb-page: rgba(255, 252, 238, .34);         /* and on the paper */
-  --tape: #EFE2A6;          /* the tape holding the verse card */
-  --tomato: #C8452F;        /* red pen: the best day on a chart */
-  --on-color: #F6EDCD;      /* text on maroon, green and other solid buttons */
+  --bulb: rgba(255, 252, 244, .30);              /* the bulb's light on the cover and the page edges */
+  --bulb-page: rgba(255, 255, 255, .34);         /* and on the paper */
+  --tape: #E9DDB4;          /* the tape holding the verse card */
+  --tomato: #C4622E;        /* red pen: the best day on a chart */
+  --plate: #D9B765;         /* the gold plate on the cover */
+  --plate-lit: #F3E0A6;
+  --plate-deep: #B08A3C;
+  --plate-ink: #2E2410;
+  --on-color: #FBFAF6;      /* text on maroon, green and other solid buttons */
 
   /* The muscle map */
   --map-ink: #2A2A2E;       /* graphite lines of the figure */
   --map-shade: #1C1C1F;     /* graphite shadows */
   --map-tone: 1;            /* how strong the shading is (0 to 1) */
-  --map-red: #C9302C;       /* a picked muscle */
+  --map-red: #B9382F;       /* a picked muscle */
   --map-light: transparent; /* the lit side of the figure (only the garage uses it) */
   --heat-1: #F0C069;        /* This week, pale to deep: 1 to 3 sets */
   --heat-2: #E08A34;        /* 4 to 6 sets */
   --heat-3: #BE4429;        /* 7 to 9 sets */
   --heat-4: #74142A;        /* 10 or more sets: a fully trained week */
   /* The clay figure and the lamps on him */
-  --clay: #CB8E68;          /* his skin, like fired clay */
-  --clay-deep: #6B2A20;     /* the cuts between the muscles */
+  --clay: #BC8560;          /* his skin, like fired clay */
+  --clay-deep: #652A1E;     /* the cuts between the muscles */
   --clay-hair: #4D2C1D;
-  --clay-trunks: #7A2233;
-  --clay-line: rgba(58, 16, 16, .85);   /* the thin line round him */
-  --clay-red: #8E1417;      /* a picked muscle on him */
-  --lamp: #FFDEB8;          /* the bulb, up and to the left; the number is how bright */
-  --lamp-power: 3.9;
-  --lamp-fill: #BF9A8C;
-  --lamp-fill-power: .3;
-  --lamp-rim: #E88A4A;      /* the glow behind him */
-  --lamp-rim-power: 1.6;
-  --lamp-room: #BF997A;     /* light off the walls, and off the floor */
-  --lamp-floor: #8C5C42;
+  --clay-trunks: #2F567E;
+  --clay-line: rgba(70, 34, 26, .7);   /* the thin line round him */
+  --clay-red: #A3201F;      /* a picked muscle on him */
+  --lamp: #FFF1DF;          /* the bulb, up and to the left; the number is how bright */
+  --lamp-power: 3.1;
+  --lamp-fill: #C4D8E8;
+  --lamp-fill-power: .36;
+  --lamp-rim: #D5E6F2;      /* the glow behind him */
+  --lamp-rim-power: 1.1;
+  --lamp-room: #D9DEE0;     /* light off the walls, and off the floor */
+  --lamp-floor: #CFC6B8;
   --lamp-room-power: .5;
-  --room-mark: #F0C64E;     /* the small words above them */
+  --room-mark: #23425C;     /* the small words above them */
 
   /* The trading cards */
-  --tc-sky: #A9CBE0;        /* the sunburst behind the figure on a trading card */
-  --tc-ray: #BCD8E7;
+  --tc-sky: #B4D2E6;        /* the sunburst behind the figure on a trading card */
+  --tc-ray: #CBE0EE;
   --tc-sun: rgba(253, 244, 214, .7);
-  --tc-stock: #FBF7EA;      /* trading card: the white card stock border */
-  --tc-edge: #D6C39A;       /* the cut edge of the thick card */
-  --tc-back: #A9CBE0;       /* the back: the same baby blue as the cover */
-  --tc-back-title: #7A2233;  /* the name and "Did you know?" on it */
-  --tc-back-drop: #F6EDCD;
-  --tc-band-1: #7A2233;     /* the racing stripes, from the outside in */
-  --tc-band-2: #C8552B;
-  --tc-band-3: #E9B42C;
-  --tc-band-4: #F6EDCD;
-  --tc-ticket: #1D3B52;     /* the two little tickets with your numbers */
-  --tc-back-ink: #1D2F40;   /* trading card: printing on the back */
-  --tc-badge: #9DC3E6;      /* trading card: the round number badge */
-  --tc-badge-ink: #1E2A44;
+  --tc-stock: #FDFCF8;      /* trading card: the white card stock border */
+  --tc-edge: #DDD3B8;       /* the cut edge of the thick card */
+  --tc-back: #C4DDED;       /* the back: the same baby blue as the cover */
+  --tc-back-title: #24527C;  /* the name and "Did you know?" on it */
+  --tc-back-drop: #FDFCF8;
+  --tc-band-1: #2C557C;     /* the racing stripes, from the outside in */
+  --tc-band-2: #C98352;
+  --tc-band-3: #D8B565;
+  --tc-band-4: #FDFCF8;
+  --tc-ticket: #23425C;     /* the two little tickets with your numbers */
+  --tc-back-ink: #22384A;   /* trading card: printing on the back */
+  --tc-gold: #C79A3E;       /* the gold line and corners on it */
+  --tc-gold-lit: #F4DD9A;
+  --tc-gold-deep: #7E5716;
+  --tc-badge: #D8B565;      /* trading card: the round number badge */
+  --tc-badge-ink: #22303C;
 }
 
 /*
-  THE DIM GARAGE LOOK
+  THE DIM GARAGE LOOK, the opposite of the bright one in every way
   Switched on under More. The whole notebook after dark: gunmetal paper,
   a maroon cover, dark greys and black, with hints of deep purple. Change
   these the same way as the colors above.
@@ -131,6 +141,7 @@
   --navy: #050506;
 
   /* Gunmetal paper */
+  --page-lay: url(../art/page-lay-down.webp);
   --paper: #33363B;
   --paper-warm: #2C2F34;
   --field: rgba(255, 255, 255, .05);
@@ -139,36 +150,40 @@
   --paper-edge: #222428;
   --card: #3E4147;
   --print: #D8D2C8;
-  --rule: #4F4560;
+  --rule: #4B4A58;
   --margin-line: #8C2A3A;
 
   /* Pale ink, with a purple pen */
   --ink: #ECE8E1;
-  --ink-soft: #ABA7B0;
+  --ink-soft: #B4B5BC;
   --pen: #C4B2EA;
   --pencil: #827E89;
 
   /* Accents */
-  --maroon: #A8293F;
+  --maroon: #8F2638;
   --maroon-dark: #E7A3AE;
   --maroon-ink: #EBA2AE;
   --on-color: #F5F0E8;
-  --mustard: #9C2236;
-  --mustard-light: #B8384C;
+  --plate: #BD9444;
+  --plate-lit: #E2C27A;
+  --plate-deep: #8A6526;
+  --plate-ink: #1D1406;
+  --mustard: #84202F;
+  --mustard-light: #A33145;
   --tab-mark: rgba(122, 96, 178, .32);
   --done-fill: rgba(236, 232, 225, .18);
   --on-maroon-label: #F4CDD4;
-  --green: #3D7553;
-  --green-ink: #8CCB9D;
+  --green: #4A7360;
+  --green-ink: #A9C7B4;
   --navy-ink: #9DBFDB;
   --purple-ink: #B79BE6;
   --purple: #8A68C2;
   --tomato: #EF6A5A;
 
   /* Around the notebook */
-  --divider-1: #8E2236;
-  --divider-2: #7B5A2A;
-  --divider-3: #34614A;
+  --divider-1: #842234;
+  --divider-2: #777B84;
+  --divider-3: #2A2C31;
   --divider-4: #5B4A86;
   --desk: #0D0805;
   --opening-light: rgba(150, 110, 200, .16);
@@ -176,7 +191,9 @@
   --opening-ink: #CFC8D8;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-soft: url(../art/garage-down-soft.webp);
+  --poses: url(../art/poses.webp);
   --him: url(../art/him-down.webp);
+  --pad-card: #67393C;         /* the cover's card, under its picture */
   --pad-front: url(../art/pad-front-down.webp);      /* the notebook itself, made in tools/art/notebook */
   --pad-under: url(../art/pad-under-down.webp);
   --pad-strip: url(../art/pad-strip-down.webp);
@@ -186,7 +203,7 @@
   --pad-mark: url(../art/pad-mark-down.webp);
   --bulb: rgba(255, 190, 120, .13);
   --bulb-page: rgba(255, 214, 160, .08);
-  --tape: #6E6A74;
+  --tape: #8B8E96;
 
   /* The muscle map */
   --map-ink: var(--pen);    /* the purple pen, so the figure stands out on dark paper */
@@ -230,6 +247,9 @@
   --tc-band-4: #E0A83A;
   --tc-ticket: #1C1B20;
   --tc-back-ink: #DCD6CC;
+  --tc-gold: #C0923A;
+  --tc-gold-lit: #EFD48C;
+  --tc-gold-deep: #6E4A12;
   --tc-badge: #C4B2EA;
   --tc-badge-ink: #141218;
   color-scheme: dark;

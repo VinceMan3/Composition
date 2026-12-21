@@ -35,6 +35,8 @@ rng=np.random.default_rng(2); gr=lambda a:rng.normal(size=C.shape[:2])[...,None]
 yy,xx=np.mgrid[-1:1:C.shape[0]*1j,-1:1:C.shape[1]*1j]; vig=lambda a:(1-a*np.clip(np.hypot(xx*.8,yy*.75)-.45,0,1)**1.5)[...,None]
 if style=='bulb':
     P,f=lines(1.2,2.6,1.7,.42,.95); o=ink(C,down(P),(.02,.008,.01),.45); o=ink(o,down(f),(.17,.010,.018),.8); o=glow(o,.8,(12,50),.5)*vig(.5)+gr(.006)
+elif style=='day':
+    P,f=lines(1.0,2.6,1.7,.42,.95); o=ink(C,down(P),(.12,.17,.24),.30); o=ink(o,down(f),(.17,.010,.018),.8); o=glow(o,.92,(12,50),.25)*vig(.16)+gr(.004)
 elif style=='comic':
     kk=W/2160; s=ni.gaussian_filter(C,(3*kk,3*kk,0)); L=lum(s); e=np.array([.0,.05,.14,.27,.44,.66]); v=np.array([.015,.085,.20,.36,.55,.80]); ix=np.digitize(L,e)-1; ix=ix.clip(0,5); wd=.012
     tgt=v[ix]; nx=np.append(e,9)[ix+1]; a=np.clip((L-nx+wd)/wd,0,1); tgt=tgt*(1-a)+v[np.minimum(ix+1,5)]*a

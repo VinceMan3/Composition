@@ -13,7 +13,7 @@ from selenium.webdriver.common.actions.pointer_input import PointerInput
 UDID, URL = sys.argv[1], 'http://localhost:8000/'
 os.makedirs('out', exist_ok=True)
 o = XCUITestOptions().load_capabilities({'platformName': 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'browserName': 'Safari',
-    'appium:simulatorStartupTimeout': 420000, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 300, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
+    'appium:simulatorStartupTimeout': 420000, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 900, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
 began = time.time()
 for go in range(3):          # the very first try can time out while the Mac is still building its test driver
     try: d = webdriver.Remote('http://127.0.0.1:4723', options=o); break
@@ -41,7 +41,13 @@ def finger(points, ms=16, hold=.05):
 def mid(sel): return js("const r=document.querySelector(arguments[0]).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]", sel)
 def tap(sel): finger([mid(sel)])
 def where(): return js("const a=document.querySelector('#app'); return a.dataset.page + (a.classList.contains('is-down') ? ' (down)' : '') + ' ' + location.hash")
-def shot(name): subprocess.run(['xcrun', 'simctl', 'io', UDID, 'screenshot', f'out/{name}.png'], stderr=subprocess.DEVNULL)
+def shot(name):
+    for go in range(3):      # now and then the Mac's own camera gets stuck; that is not the app's fault
+        try: subprocess.run(['xcrun', 'simctl', 'io', UDID, 'screenshot', f'out/{name}.png'], stderr=subprocess.DEVNULL, timeout=45); return
+        except subprocess.TimeoutExpired: print(f'     the camera got stuck on {name}', flush=True)
+def color(name, box):        # the average color of a part of a picture, in page places
+    from PIL import Image
+    return Image.open(f'out/{name}.png').convert('RGB').resize((390, 844)).crop(box).resize((1, 1)).getpixel((0, 0))
 def expect(text, ok, more=''):
     print(('ok   ' if ok else 'BAD  ') + text + (f'  {more}' if more and not ok else ''), flush=True)
     if not ok: bad.append(text)
@@ -67,14 +73,15 @@ for i in range(30):
 print('     open after', js('return Math.round(performance.now())'), 'ms or less')
 time.sleep(3); finger([(195, 12)]); time.sleep(1.5)   # Safari shows a tip of its own over the tabs; a tap beside it closes it
 js(LOG); shot('1-cover')
+for name in ['0-opening-0', '1-cover']:      # the card at both sides of the name, the very first moment it shows
+    if js("return !document.querySelector('#opening')") and os.path.exists(f'out/{name}.png'): px = color(name, (12, 440, 19, 640)); expect(f'the cover is painted, nothing shows through it ({name})', px[2] - px[0] > 25, px)
 with Film('tabs'):
     for name in ['today', 'stats', 'notebook', 'more', 'today', 'stats']:
         tap(f'.tab[data-tab="{name}"]'); time.sleep(.8); at = where()
         expect(f'one tap on {name} opens it', at == f'{name} #{name}', at); steady(name)
 shot('2-stats')
-from PIL import Image
-px = Image.open('out/2-stats.png').convert('RGB').resize((390, 844)).crop((60, 300, 380, 560)).resize((1, 1)).getpixel((0, 0))
-expect('the paper is cream, not white', px[0] - px[2] > 18, px)
+px = color('2-stats', (60, 300, 380, 560))
+expect('the paper is painted: near white, a touch warm', min(px) > 205 and 1 < px[0] - px[2] < 24, px)
 with Film('map'):
     for i in range(2):
         tap('.tab[data-tab="map"]'); time.sleep(1.2); at = where()

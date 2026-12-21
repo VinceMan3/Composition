@@ -1,32 +1,47 @@
 PALMS=[]; near_=lambda v:np.clip((.050-np.linalg.norm(v,axis=-1))/.012,0,1)
-PA=[]   # (muscle, centre, axes, radii, way the fibers run): so paint and grain know what was laid on
-for s in 'lr':
+from scipy.interpolate import PchipInterpolator as Pc
+PA=[]   # (muscle, how far a point is from it, way the fibers run): so paint and grain know what was laid on
+for s in os.environ.get('ARMS','lr'):
     S_,E_=bone('upperarm.'+s); W_=bone('hand.'+s)[0]; u=E_-S_; LA=np.linalg.norm(u); u/=LA
     v=W_-E_; LF=np.linalg.norm(v); uf=v/LF; v=v-v@u*u; v/=np.linalg.norm(v); w=np.cross(u,v); w*=np.sign(w[2])   # w looks to the front of him
     sl,g=sub((S_+E_)/2,.30); R=g-S_; a_,b_,c_=R@u,R@v,R@w; f=-sd[sl]
     el=lambda a0,b0,c0,ra,rb,rc,tilt=0:(lambda X,Y,Z,ct,st:eg(X*ct+Y*st,-X*st+Y*ct,Z,ra,rb,rc))(a_-a0,b_-b0,c_-c0,np.cos(tilt),np.sin(tilt))
-    def lay(nm_,a0,b0,c0,ra,rb,rc,tilt=0):
-        ct,st=np.cos(tilt),np.sin(tilt); PA.append((nm_,S_+u*a0+v*b0+w*c0,np.stack([u*ct+v*st,-u*st+v*ct,w]),np.array([ra,rb,rc]))); return el(a0,b0,c0,ra,rb,rc,tilt)
     bump=lambda a0,b0,c0,ra,rb,rc:np.exp(-(((a_-a0)/ra)**2+((b_-b0)/rb)**2+((c_-c0)/rc)**2)**2)
     soft=lambda x,k:ni.gaussian_filter(x,k)
-    # iron out the thin loose strands of the upper arm, then melt the armpit: the new bellies go on top
-    wt=bump(.15,-.005,0,.19,.10,.10); f=f*(1-wt)+soft(f,3)*wt
-    # carve the dangling ends away, then fill a smooth hollow
-    f=np.maximum(f,-np.maximum(el(.055,-.060,.030,.050,.034,.040),-1e9)*1.0-.0) if 0 else f
-    wt=bump(.045,-.035,.015,.075,.060,.075); f=f*(1-wt)+(soft(f,11)-.010)*wt
-    # shoulder cap
-    f=U(f,lay('front-delts',.020,.016,-.002,.088,0.0535,0.0578,.10),.016)
-    # biceps, two heads with the peak past the middle, and the cord that runs from under them into the armpit
-    f=U(f,lay('biceps-short',.168,.042,.015,.088,0.0377,0.0265),.008); f=U(f,lay('biceps-long',.172,.046,-.017,.086,0.0361,0.0258),.008)
-    f=U(f,lay('biceps-short',.085,-.004,.030,.085,0.0149,0.0157),.010)
-    # triceps: the long head sweeps low from the armpit, the other two make the horseshoe
-    f=U(f,lay('triceps-long',.120,-.050,.008,.118,0.0411,0.0314,-.04),.010); f=U(f,lay('triceps-medial',.185,-.040,.026,.078,0.0300,0.0212,.06),.007); f=U(f,lay('triceps-lateral',.160,-.042,-.028,.100,0.0376,0.0298),.010)
+    soft=lambda x,k:ni.gaussian_filter(x,k)
+    # iron out the thin loose strands of the upper arm, then melt the armpit: the new muscles go on top
+    wt=bump(.15,-.005,0,.19,.10,.10); f=f*(1-wt)+(soft(f,3)+.004)*wt
+    wt=bump(.045,-.035,.015,.075,.060,.075); f=f*(1-wt)+(soft(f,9)-.010)*wt
+    # Each muscle is a row of slices: along the bone, forward (+) or back, toward his side (+) or away,
+    # half its depth front to back, half its width. The slices are what give it a shape: change them here.
+    def muscle(nm_,rows,O,F3,fib,g=None):
+        K=np.array(rows,float); ks=[Pc(K[:,0],K[:,i]) for i in range(1,5)]; a0,a1=K[0,0],K[-1,0]
+        def v_(p):
+            d=p-O; a,b,c=(d@k for k in F3); t=np.clip(a,a0,a1); bb,cc,rb,rc=(k(t) for k in ks); X=(b-bb)/rb; Y=(c-cc)/rc; r=np.sqrt(X*X+Y*Y)+1e-9
+            q=(r-1)*np.sqrt(((b-bb)**2+(c-cc)**2)/(r*r)+1e-12) if True else 0; return np.sqrt(np.maximum(q,0)**2+(a-t)**2)+np.minimum(q,0)
+        PA.append((nm_,v_,fib)); return v_(g_box)
+    g_box=g; F_=(u,v,w)
+    f=U(f,muscle('front-delts',((-.050,.010,.004,.020,.022),(-.015,.013,.000,.047,.048),(.030,.010,-.006,.0505,.050),(.075,.006,-.016,.043,.036),(.115,.004,-.024,.026,.020),(.150,.003,-.027,.009,.008)),S_,F_,u),.010); f=U(f,el(.020,.012,-.004,.080,.0495,.0520),.012)
+    tri=muscle('triceps-long',((-.005,-.026,.006,.012,.012),(.045,-.032,.012,.026,.020),(.100,-.035,.017,.0315,.0235),(.150,-.032,.018,.0285,.0225),(.200,-.026,.014,.017,.015),(.235,-.024,.008,.008,.008)),S_,F_,u)
+    tri=U(tri,muscle('triceps-lateral',((.030,-.018,-.018,.010,.010),(.065,-.027,-.023,.024,.018),(.105,-.031,-.025,.0290,.0215),(.150,-.029,-.024,.0245,.0195),(.190,-.025,-.022,.0145,.0125),(.215,-.022,-.018,.006,.006)),S_,F_,u),.0035)
+    tri=U(tri,muscle('triceps-medial',((.150,-.014,.026,.007,.007),(.200,-.015,.026,.0155,.0125),(.245,-.013,.022,.0135,.0105),(.280,-.012,.018,.007,.007)),S_,F_,u),.004)
+    tri=U(tri,el(.235,-.017,0,.075,.0155,.0195),.006)                       # the flat tendon the two heads end on
+    bic=muscle('biceps-long',((.035,.014,-.012,.008,.008),(.080,.022,-.012,.0175,.0145),(.130,.028,-.012,.0245,.0185),(.170,.030,-.012,.0265,.0195),(.210,.026,-.010,.0205,.0165),(.245,.018,-.005,.0115,.011),(.285,.010,.000,.006,.007)),S_,F_,u)
+    bic=U(bic,muscle('biceps-short',((.030,.010,.014,.008,.008),(.075,.019,.015,.0165,.0145),(.125,.026,.015,.0235,.0175),(.160,.0275,.015,.0250,.0180),(.200,.024,.013,.0195,.0155),(.240,.017,.008,.0110,.0105),(.280,.010,.003,.006,.006)),S_,F_,u),.0028)
+    bra=muscle('brachialis',((.120,.000,-.020,.006,.007),(.165,.003,-.026,.0135,.0110),(.210,.006,-.026,.0170,.0130),(.250,.008,-.020,.0145,.0125),(.290,.008,-.008,.009,.010)),S_,F_,u)
+    f=U(f,U(U(tri,bra,.0035),bic,.0035),.007)
+    f=U(f,el(.285,-.020,.004,.024,.0125,.0140),.007); f=U(f,el(.280,-.003,.031,.013,.0105,.0095),.008)      # the point of the elbow, and the knob inside it
     sd[sl]=-f
-    # forearm: thick just past the elbow, then a clean taper
-    n_=-u-(-u@uf)*uf; n_/=np.linalg.norm(n_); sl,g=sub(E_+uf*.1,.18); R=g-E_; a_,b_,c_=R@uf,R@n_,R@w; f=-sd[sl]      # n_ looks back toward the biceps
-    u,v,S_=uf,n_,E_; wt=bump(.075,0,0,.11,.07,.07); f=f*(1-wt)+soft(f,1.6)*wt
-    f=U(f,lay('wrist-flexors',.085,.014,.010,.088,0.0327,0.0327),.008); f=U(f,lay('brachioradialis',.082,-.018,.012,.095,0.0327,0.0294),.008); f=U(f,lay('wrist-extensors',.085,-.012,-.018,.100,0.0327,0.0305),.010)
-    f=U(f,el(-.004,-.004,0,.026,.024,.030),.012)       # a solid elbow
+    # the forearm: thick just past the elbow, wide from the front and flat from the side, then a clean taper
+    n_=-u-(-u@uf)*uf; n_/=np.linalg.norm(n_); sl,g=sub(E_+uf*.06,.21); R=g-E_; a_,b_,c_=R@uf,R@n_,R@w; f=-sd[sl]; g_box=g; F_=(uf,n_,w)      # n_ looks forward, on the side the elbow bends to
+    wt=bump(.075,0,0,.11,.07,.07); f=f*(1-wt)+(soft(f,2.2)+.0015)*wt
+    fl_=muscle('wrist-flexors',((-.012,.003,.029,.009,.008),(.025,.010,.028,.0185,.0165),(.060,.012,.024,.0225,.0190),(.095,.012,.018,.0200,.0170),(.140,.010,.010,.0125,.0120),(.185,.008,.006,.0075,.0080),(.225,.007,.004,.0045,.0050)),E_,F_,uf)
+    fl_=U(fl_,muscle('wrist-flexors',((-.005,-.012,.024,.008,.008),(.045,-.013,.026,.0180,.0150),(.090,-.011,.021,.0165,.0140),(.150,-.006,.013,.0100,.0095),(.215,-.002,.010,.0050,.0055)),E_,F_,uf),.003)
+    ex_=muscle('wrist-extensors',((-.020,-.004,-.026,.008,.008),(.030,-.010,-.027,.0180,.0150),(.070,-.012,-.024,.0200,.0165),(.110,-.011,-.018,.0165,.0145),(.160,-.008,-.012,.0100,.0105),(.220,-.005,-.007,.0055,.0070)),E_,F_,uf)
+    ex_=U(ex_,muscle('wrist-extensors',((.005,-.018,-.006,.007,.007),(.060,-.021,-.005,.0145,.0125),(.110,-.018,-.002,.0125,.0110),(.170,-.011,.000,.0070,.0070)),E_,F_,uf),.003)
+    br_=muscle('brachioradialis',((-.078,.004,-.021,.007,.006),(-.040,.007,-.027,.0135,.0100),(.005,.011,-.030,.0190,.0140),(.045,.014,-.028,.0205,.0155),(.085,.013,-.022,.0170,.0135),(.125,.010,-.016,.0100,.0095),(.175,.007,-.012,.0050,.0055)),E_,F_,uf)
+    f=U(f,U(U(ex_,fl_,.004),br_,.003),.006)
+    f=U(f,el(-.004,-.006,.002,.024,.020,.026),.012)       # a solid elbow
     sd[sl]=-f
     # the hand: filled in like a real one, a padded palm, a thumb with some meat on it and round fingers; no bones showing
     HB=[b+k+'.'+s for b in ('index','middle','ring','pinky','thumb') for k in '123']; pts=np.array([bone(b) for b in HB]); K=pts[[0,3,6,9],0]; mid=(W_+K.mean(0))/2

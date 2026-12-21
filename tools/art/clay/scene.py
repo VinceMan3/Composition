@@ -5,7 +5,19 @@ S=dict(
  bulb=dict(skin=((.50,.25,.15),(.12,.022,.014),(.14,.06,.035)),cloth=(.15,.01,.02),key=(1,.74,.50),fill=(.75,.35,.3),rim=(1,.42,.16)),
  comic=dict(skin=((.62,.31,.18),(.13,.006,.012),(.12,.045,.03)),cloth=(.22,.01,.025),key=(1,.80,.58),fill=(.9,.25,.12),rim=(1,.35,.15)),
  dim=dict(skin=((.36,.20,.145),(.15,.005,.012),(.08,.04,.035)),cloth=(.10,.006,.014),key=(1,.72,.52),fill=(.42,.26,.6),rim=(1,.22,.15)),
+ day=dict(skin=((.50,.25,.15),(.12,.022,.014),(.14,.06,.035)),cloth=(.05,.12,.22),key=(1,.965,.91),fill=(.80,.90,1),rim=(1,.95,.88)),
  stand=dict(skin=((.50,.36,.27),(.13,.022,.018),(.40,.28,.20)),cloth=(.44,.31,.23),key=(1,.80,.60),fill=(.8,.4,.25),rim=(1,.5,.25)))[style]
+# the lights-up gym (day): the same room, painted white, pale oak overhead, blue pads, brass where it counts
+DAY=dict(wall=(.70,.71,.70),bat=(.72,.73,.72),floor=(.36,.375,.38),iron=(.030,.045,.070),paint=(.62,.64,.65),steel=(.62,.62,.62),vinyl=(.085,.215,.36),rust=(.45,.30,.10),frame=(.50,.33,.115),
+    raised=(.62,.43,.15),cord=(.10,.10,.10),brass=(.62,.40,.12),nail=(.50,.40,.24),leather=(.075,.20,.34),tape=(.74,.72,.66),bak=(.40,.24,.11),towel=(.72,.73,.72),silver=(.66,.66,.66),rope=(.50,.36,.16))
+WOODS=dict(plank=(((.60,.60,.585),(.74,.74,.72)),(.70,.71,.70),.10),rail=(((.60,.60,.585),(.74,.74,.72)),(.73,.74,.735),.10),beam=(((.36,.225,.115),(.56,.38,.21)),None,.5),roof=(((.58,.56,.52),(.72,.70,.66)),(.71,.71,.69),.12),pale=(((.36,.225,.115),(.56,.38,.21)),None,.5),handle=(((.30,.17,.07),(.48,.30,.14)),None,.5))
+if style=='day':
+    mat_,woodmat_=mat,woodmat
+    def mat(name,col,*a,**k):
+        k={**k,'var':min(k.get('var',0),.06)}; a=(a[0],)+a[1:] if a else a
+        return mat_(name,DAY.get(name,col),*a,**k)
+    def woodmat(name,cols,*a,**k):
+        c,pt,wr=WOODS.get(name,(cols,k.get('paint'),k.get('wear',.5))); k.update(paint=pt,wear=wr); return woodmat_(name,c,*a,**k)
 wall=mat('wall',(.022,.021,.024),.7,bump=.35,scale=30,var=.5); batten=mat('bat',(.032,.029,.031),.6,bump=.3,scale=40,var=.4)
 wood=mat('wood',(.07,.033,.017),.75,bump=.8,scale=35,var=.55); floor=mat('floor',(.022,.022,.024),.42,bump=.5,scale=160,var=.45,spec=.5)
 iron=mat('iron',(.02,.02,.022),.45,.6,bump=.5,scale=90,var=.5); paint=mat('paint',(.016,.016,.019),.38,.2,bump=.12,scale=120,var=.4); steel=mat('steel',(.42,.40,.38),.32,1,bump=.1,scale=200)
@@ -65,7 +77,7 @@ def cable(y,xs):
     for b_ in sp.bezier_points: b_.handle_left_type=b_.handle_right_type='AUTO'
     o=bpy.data.objects.new('cable',cu); bpy.context.collection.objects.link(o); cu.materials.append(cord)
     for p in xs: cyl((p,y-.041,BT+.03),(p,y-.030,BT-.012),.0042,cord,8)
-B={'bulb':1,'comic':1.15,'dim':.45,'stand':.75}[style]
+B={'bulb':1,'comic':1.15,'dim':.45,'stand':.75,'day':.55}[style]
 for x,y,z,c,e in ((-1.02,1.6,2.10,(1,.42,.12),46),(.86,1.6,2.13,(1,.62,.32),34),(-.22,2.85,2.19,(1,.5,.2),28))+(((-2.35,1.6,2.12,(1,.46,.15),34),(2.40,1.6,2.12,(1,.55,.24),34)) if MAP else ()):
     bulb(x,y,z,c,e*B); light('POINT',(x,y,z-.02),(0,0,0),62*B*(.5 if abs(x)>2 else 1 if x>-.5 else 1.25),c,.05)
 cable(1.6,[-2.35,-1.02,.86,2.40] if MAP else [-1.02,.86]); cable(2.85,[-.22])
@@ -211,9 +223,10 @@ def rack(cx,cy,w,d=1.0,h=2.18,bz=1.42,lbs=(45,45,35),barred=True):
     if barred:
         for x in (a,b): box((x,cy-.065,bz-.032),(.05,.075,.035),nail); box((x,cy-.098,bz),(.05,.012,.06),nail)
         bar(cy-.0725,bz,cx,w/2+.045,lbs,.24)
-def dbrack(cx,cy,w,tiers=(.30,.62),n=4):      # angled shelves of silver dumbbells, ends toward us
+def dbrack(cx,cy,w,tiers=(.24,.54,.84),n=5):      # angled shelves of silver dumbbells, ends toward us
+    paint=iron if style=='day' else globals()['paint']      # dark by day, or it is lost against the white wall
     for s in (-1,1):
-        box((cx+s*w/2,cy,.40),(.05,.06,.80),paint); box((cx+s*w/2,cy,.025),(.06,.46,.05),paint)
+        box((cx+s*w/2,cy,.50),(.05,.06,1.0),paint); box((cx+s*w/2,cy,.025),(.06,.46,.05),paint)
     for z in tiers:
         for dy in (-.09,.09): box((cx,cy+dy,z+dy*.45),(w,.035,.035),paint)
         for i in range(n):
@@ -269,14 +282,14 @@ def towel(x,y,z,w=.16,l=.34):      # thrown over the bar: down the front, down t
 if MAP:
     thing(None)
     rack(0,1.55,1.16,bz=1.46,lbs=(45,35)); towel(.40,1.4775,1.46); thing('rack')
-    dbrack(-.42,2.92,.86); thing('dumbbell rack')
-    lean(.36,45,.2); thing('wall plate 1'); lean(.82,35,-.1); thing('wall plate 2')
-    tree(-1.02,.95); thing('plate tree')
+    dbrack(-1.10,2.86,.86); thing('dumbbell rack')
+    lean(.42,45,.2); thing('wall plate 1'); lean(.86,35,-.1); thing('wall plate 2')
+    tree(2.78,.62); thing('plate tree')
     bench(.66,-.95,math.radians(-158)); thing('bench')
     bell(-.46,-.55,.5); thing('dumbbell'); kettle(-.80,.12,.085); thing('kettlebell')
-    legpress(1.98,1.75); thing('leg press'); cable_(-1.72,2.55); thing('cables'); calf(-2.45,1.5); thing('calf raise')
+    legpress(1.98,1.75); thing('leg press'); cable_(-2.02,2.60); thing('cables'); calf(-2.52,1.22); thing('calf raise')
     preacher(-1.95,.10,math.radians(25)); thing('preacher curl'); bag(1.28,2.55,1.62,.92,.15); thing('bag')
-    lean(2.55,45,.3); thing('wall plate 3'); kettle(1.42,.55,.095); thing('kettlebell 2'); bell(1.55,.05,1.0); thing('dumbbell 2')
+    lean(-.05,45,.5); thing('wall plate 3'); kettle(1.42,.55,.095); thing('kettlebell 2'); bell(1.55,.05,1.0); thing('dumbbell 2')
     # the wall: old photographs hung wherever there was room (across, up, width; None keeps the picture's shape)
     for k,x,z,w in (('boxing',-1.06,1.93,.44),('ph-side-chest',-.40,1.955,.20),('ph-victory',0,1.985,.175),('ph-back',.40,1.955,.20),('levrone',.92,1.90,.26),
                     ('ph-archer',-1.10,1.45,.20),('ph-lat-spread',-.46,1.43,.185),('ph-triceps',-.16,1.43,.17),('ph-kneel',.14,1.43,.17),('ph-biceps',.45,1.43,.20),
@@ -303,24 +316,25 @@ if os.environ.get('CHECK'):
     cd=bpy.data.cameras.new('top'); cd.type='ORTHO'; cd.ortho_scale=6.8; c_=bpy.data.objects.new('top',cd); c_.location=(0,1.1,2.28); bpy.context.collection.objects.link(c_); sc.camera=c_; light('AREA',(0,-1,2.25),(0,1.2,0),160,(1,.9,.8),2)
     sc.render.resolution_x,sc.render.resolution_y=1000,900; sc.cycles.samples=24; sc.view_settings.exposure=1.5; sc.render.filepath=os.path.abspath(out+'-top.png'); bpy.ops.render.render(write_still=True); sys.exit(bad>0)
 # him
-D=S; skin=clay('clay',D['skin'][0],D['skin'][1],D['skin'][2],sss=.06,amount={'bulb':.85,'comic':1,'dim':1,'stand':.75}[style],grain=.16,rough=.47)
+D=S; skin=clay('clay',D['skin'][0],D['skin'][1],D['skin'][2],sss=.06,amount={'bulb':.85,'comic':1,'dim':1,'stand':.75,'day':.85}[style],grain=.16,rough=.47)
 lift=0
 if not EMPTY: f,t=figure(pose,skin,trunks(D['cloth']))
 if style=='stand':
     lift=.09; f.location.z=t.location.z=lift; bx=mat('base',(.16,.075,.035),.5,bump=.5,scale=25,var=.4); box((0,0,.045),(.98,.72,.09),bx,bev=.012)
 # the light: one hard key up and to the left like a bare bulb, a low warm bounce, a rim from behind
-k={'bulb':1,'comic':.95,'dim':.5,'stand':.95}[style]
+k={'bulb':1,'comic':.95,'dim':.5,'stand':.95,'day':.9}[style]
 light('AREA',(-2.0,-1.75,2.28) if style=='dim' else (-2.35,-.95,2.25),(.05,0,1.05),(125 if style=='dim' else 112)*k,D['key'],.2)
 if MAP:      # his own lamp hangs right beside the front beam: keep it off that one, or its end glares
     k_=bpy.context.object if bpy.context.object and bpy.context.object.type=='LIGHT' else [o for o in bpy.data.objects if o.type=='LIGHT'][-1]; cl=bpy.data.collections.new('not the front beam')
     for o in FRONT: cl.objects.link(o)
     k_.light_linking.receiver_collection=cl
     for o in cl.collection_objects: o.light_linking.link_state='EXCLUDE'
-light('AREA',(1.5,-2.3,1.0),(0,0,.9),{'bulb':3,'comic':4,'dim':4,'stand':5}[style],D['fill'],1.2)
-light('AREA',(1.35,1.0,2.1),(0,0,1.1),{'bulb':80,'comic':95,'dim':70,'stand':60}[style],D['rim'],.4)
-light('AREA',(-1.3,1.2,1.7),(0,0,1.0),{'bulb':28,'comic':45,'dim':26,'stand':25}[style],D['rim'],.4)
-light('AREA',(0,-1.5,2.4),(0,2.6,1.0),{'bulb':22,'comic':34,'dim':9,'stand':16}[style],(1,.62,.36),1)
-sc.world.node_tree.nodes['Background'].inputs[0].default_value={'dim':(.010,.007,.018,1)}.get(style,(.016,.012,.012,1))
+light('AREA',(1.5,-2.3,1.0),(0,0,.9),{'bulb':3,'comic':4,'dim':4,'stand':5,'day':20}[style],D['fill'],1.2)
+light('AREA',(1.35,1.0,2.1),(0,0,1.1),{'bulb':80,'comic':95,'dim':70,'stand':60,'day':40}[style],D['rim'],.4)
+light('AREA',(-1.3,1.2,1.7),(0,0,1.0),{'bulb':28,'comic':45,'dim':26,'stand':25,'day':20}[style],D['rim'],.4)
+light('AREA',(0,-1.5,2.4),(0,2.6,1.0),{'bulb':22,'comic':34,'dim':9,'stand':16,'day':40}[style],(1,.95,.88) if style=='day' else (1,.62,.36),1)
+if style=='day': light('AREA',(-2.6,-3.4,2.1),(.4,1.8,.8),230,(.86,.93,1),2.2)      # daylight from an open garage door behind the camera, a little to the left
+sc.world.node_tree.nodes['Background'].inputs[0].default_value={'dim':(.010,.007,.018,1),'day':(.30,.33,.36,1)}.get(style,(.016,.012,.012,1))
 cam=camera(*dict(wide=((0,-5.2,1.02),(0,0,1.035),76),torso=((0,-5.2,1.25),(0,0,1.335),225),arm=((.1,-5.2,1.4),(.36,0,1.50),330),face=((0,-5.2,1.6),(0,0,1.6),560),plates=((-.55,-3.2,.95),(-.86,.5,.72),88),walls=((0,-1.2,1.4),(-.78,3.1,1.62),95),beams=((0,-2.0,1.5),(0,2.0,2.35),52),feet=((.9,-5.1,.55),(0,0,.17),330),hands=((0,-5.2,1.55),(0,0,1.66),560),room=((0,-5.2,1.12),(0,0,.36),54),hall=((0,-5.2,1.3),(0,0,1.22),46),map=((0,-6.6,.95),(0,0,.95),54.013),mapwide=((0,-6.6,.95),(0,0,.95),54.013))[CAM])
 if MAP: cam.data.shift_y=-.10/4.40      # the picture runs from 1.35 m below his feet's line to 3.05 m above it
 

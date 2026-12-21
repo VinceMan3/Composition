@@ -56,6 +56,12 @@ function starting(el, ctx) {
       h('button', { class: 'chip', type: 'button', 'data-sound': 'none', onClick: () => begin(log.newPage(idea, units)) }, idea))),
     h('button', { class: 'btn', type: 'button', 'data-sound': 'none', onClick: startBlank }, w.blankButton),
   );
+  // The first time anyone opens it: how a page works, in three lines. Gone once a page is filed.
+  const isNew = !store.get().pages.length;
+  const welcome = isNew && h('div', { class: 'welcome' },
+    h('h2', { class: 'welcome-title' }, w.welcomeTitle),
+    h('ol', { class: 'welcome-steps' }, w.welcomeSteps.map(text => h('li', { class: 'hand' }, text))),
+  );
   const freshButton = next && h('button', {
     class: 'btn btn-line fresh-open', type: 'button', 'aria-expanded': 'false',
     onClick() {
@@ -88,6 +94,7 @@ function starting(el, ctx) {
     !next && h('p', { class: 'label' }, w.startLabel),
     freshButton,
     fresh,
+    welcome,
   );
   return { subject: 'start' };
 }

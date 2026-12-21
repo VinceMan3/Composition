@@ -4,7 +4,8 @@ from scipy import ndimage as ni
 from scipy.spatial import cKDTree
 from skimage import measure
 t0=time.time()
-R=r'C:\Users\vince\OneDrive\Documents\Code\Composition\model\figure.bin'
+import os
+R=os.environ.get('SRC','C:/Users/vince/OneDrive/Documents/Code/Composition/model/')+'figure.bin'      # the first model of him, see README
 pose,out=sys.argv[1:3]; vx=float(sys.argv[3]) if len(sys.argv)>3 else .003
 J=json.load(open('poses.json')); P=J['out'][pose]
 b=open(R,'rb').read(); n,m=np.frombuffer(b,np.uint32,2,4); off=12

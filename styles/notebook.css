@@ -219,7 +219,11 @@
 
 /* ---------- the cover ---------- */
 .page-cover {
-  background: none;
+  /* plain card under the picture, short of the cut corners: an iPhone can take a moment to
+     paint the picture, and the pages waiting behind must never show through it */
+  background:
+    linear-gradient(var(--pad-card) 0 0) 50% 0 / calc(100% - 8 * var(--u)) calc(100% - 38 * var(--u)) no-repeat,
+    linear-gradient(var(--pad-card) 0 0) 50% 0 / calc(100% - 76 * var(--u)) calc(100% - 4 * var(--u)) no-repeat;
   border-style: solid;
   border-width: 0;
   border-image: var(--pad-front) 110 110 110 110 fill / calc(50 * var(--u)) / 0;

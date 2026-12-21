@@ -132,7 +132,9 @@ with sync_playwright() as p:
         tab(page, 'cover'); fits('cover-after')
         check(f'{label}: on the cover no tab is marked', page.locator('.tab[aria-current]').count() == 0)
         imgs = page.evaluate("[...document.images].map(i => [i.src.split('/').pop(), i.complete && i.naturalWidth > 0])")
-        check(f'{label}: cover art loads', imgs and all(ok for _, ok in imgs), str(imgs))
+        check(f'{label}: cover art loads', all(ok for _, ok in imgs), str(imgs))
+        plate = page.evaluate("(() => { const g = document.querySelector('.gold'), r = g.getBoundingClientRect(), n = [...g.querySelectorAll('span')].every(e => e.scrollWidth <= e.clientWidth + 1 || getComputedStyle(e).display === 'inline'); return [r.width, r.height, n]; })()")
+        check(f'{label}: the gold plate is on the cover and nothing on it is cut off', plate[0] > 200 and plate[1] > 70 and plate[2], str(plate))
         check(f'{label}: no console errors', not errors, '; '.join(errors[:4]))
         ctx.close()
 
@@ -377,58 +379,49 @@ with sync_playwright() as p:
     check('settings: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
-    # ---------- stickers on the cover ----------
+    # ---------- the gold plate on the cover, the stickers on the back cover ----------
     ctx, page, errors = open_app(browser)
-    check('four stickers come with the notebook', page.locator('.sticker-layer .sticker').count() == 4)
-    # They are set out again in the same frame the art or the lettering arrives, so wait for both, and then that frame.
-    frames = "new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))))"
-    page.evaluate(frames)
-    page.wait_for_function("document.fonts.status === 'loaded' && [...document.fonts].some(f => f.status === 'loaded') && [...document.querySelectorAll('.sticker-layer img')].every(i => i.complete && i.naturalWidth)")
-    page.evaluate(frames)
-    boxes = page.evaluate("[...document.querySelectorAll('.sticker-layer .sticker')].map(s => { const r = s.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; })")
-    spread = max(b[1] for b in boxes) - min(b[1] for b in boxes)
-    check('stickers are scattered, not in a row', spread > 120 and min(b[2] for b in boxes) >= 100, str([[round(v) for v in b] for b in boxes]))
-    over = page.evaluate("""() => { const hit = (a, b) => a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
-      const others = [document.querySelector('.verse'), document.querySelector('.cover-card')].map(e => e.getBoundingClientRect());
-      return [...document.querySelectorAll('.sticker-layer .sticker')].filter(s => others.some(o => hit(s.getBoundingClientRect(), o))).length; }""")
-    check('some stickers overlap the verse or the card', over >= 2, str(over))
+    check('the front cover has no stickers on it', page.locator('.page-cover .sticker').count() == 0)
+    check('the gold plate greets someone new', 'Page one is waiting' in page.inner_text('.gold'), page.inner_text('.gold'))
+    lies = page.evaluate("""() => { const b = ['.verse', '.gold', '.cover-card'].map(q => document.querySelector(q).getBoundingClientRect()); return [b[1].top - b[0].bottom, b[2].top - b[1].bottom, b[1].left, innerWidth - b[1].right]; }""")
+    check('the plate lies between the verse and the card, touching neither', min(lies[:2]) >= 4 and min(lies[2:]) > 10, str(lies))
     check('the today card is small', page.evaluate("document.querySelector('.cover-card').offsetHeight") < 90)
-    btn = page.locator('.cover-card .btn').bounding_box()
-    covered = page.evaluate("([x, y]) => !!document.elementFromPoint(x, y).closest('.cover-card .btn')", [btn['x'] + btn['width'] / 2, btn['y'] + btn['height'] / 2])
-    check('no sticker covers the open button', covered)
+    go(page, 'stickers')
+    check('four stickers come with the notebook', page.locator('.sticker-layer .sticker').count() == 4)
+    ready = "document.fonts.status === 'loaded' && document.querySelector('.sticker-layer') && [...document.querySelectorAll('.sticker-layer img')].every(i => i.complete && i.naturalWidth)"
+    page.wait_for_function(ready); page.wait_for_timeout(400)
+    boxes = page.evaluate("[...document.querySelectorAll('.sticker-layer .sticker')].map(s => [s.offsetLeft, s.offsetTop, s.offsetWidth, s.offsetHeight])")
+    spread = max(b[1] for b in boxes) - min(b[1] for b in boxes)
+    check('stickers are scattered, not in a row', spread > 90 and min(b[2] for b in boxes) >= 60, str(boxes))
+    on = page.evaluate("(() => { const L = document.querySelector('.sticker-layer'); return [...L.children].every(s => s.offsetLeft >= 0 && s.offsetTop >= 0 && s.offsetLeft + s.offsetWidth <= L.clientWidth + 1 && s.offsetTop + s.offsetHeight <= L.clientHeight + 1); })()")
+    check('every sticker is on the board', on, str(boxes))
     spots = "[...document.querySelectorAll('.sticker-layer .sticker')].map(s => [s.offsetLeft, s.offsetTop, s.offsetWidth])"
     first = page.evaluate(spots); off = []
-    # with the art already loaded, as it is on a phone, nothing sets them out a second time by luck
-    page.evaluate("window.keepArt = [...document.querySelectorAll('.sticker-layer img')].map(i => { const k = new Image(); k.src = i.src; return k; }); Object.defineProperty(HTMLImageElement.prototype, 'complete', { get: () => true, configurable: true })")
-    for name in ['today', 'map', 'more']:
-        tab(page, name); tab(page, 'cover'); again = page.evaluate(spots)
+    for name in ['today', 'cover']:
+        tab(page, name); go(page, 'stickers'); page.wait_for_function(ready); page.wait_for_timeout(200); again = page.evaluate(spots)
         if any(abs(a - b) >= 2 for p, q in zip(first, again) for a, b in zip(p, q)): off.append((name, again))
-    page.evaluate("delete HTMLImageElement.prototype.complete")
-    check('stickers nobody has moved are in the same spots each time the cover opens', not off, f'{first} {off}')
-    g = page.locator('.sticker[aria-label="Hanging Gloves sticker"]'); b0 = g.bounding_box()
+    check('stickers nobody has moved are in the same spots each time', not off, f'{first} {off}')
+    gl_ = '.sticker[aria-label="Hanging Gloves sticker"]'
+    g = page.locator(gl_); g.scroll_into_view_if_needed(); b0 = g.bounding_box()
     page.mouse.move(b0['x'] + b0['width'] / 2, b0['y'] + b0['height'] / 2); page.mouse.down()
-    page.mouse.move(b0['x'] + b0['width'] / 2 + 120, b0['y'] + b0['height'] / 2 + 90, steps=8); page.mouse.up()
+    page.mouse.move(b0['x'] + b0['width'] / 2 + 60, b0['y'] + b0['height'] / 2 + 70, steps=8); page.mouse.up()
     page.wait_for_timeout(650)   # it settles back from its lean
-    b1 = g.bounding_box(); pos = saved(page)['stickers'].get('gloves')
-    check('a sticker can be dragged', abs(b1['x'] - b0['x'] - 120) < 6 and abs(b1['y'] - b0['y'] - 90) < 6 and pos is not None, str(pos))
-    page.reload(); page.wait_for_selector('.sticker-layer .sticker'); page.wait_for_timeout(200)
-    b2 = page.locator('.sticker[aria-label="Hanging Gloves sticker"]').bounding_box()
-    check('it stays where it was put', abs(b2['x'] - b1['x']) < 3 and abs(b2['y'] - b1['y']) < 3, f"{b1} {b2}")
+    b1 = g.bounding_box(); pos = saved(page)['stickers'].get('gloves'); at = lambda: page.evaluate("(s => [s.offsetLeft, s.offsetTop])(document.querySelector('.sticker[aria-label=\"Hanging Gloves sticker\"]'))"); a1 = at()
+    check('a sticker can be dragged', abs(b1['x'] - b0['x'] - 60) < 6 and abs(b1['y'] - b0['y'] - 70) < 6 and pos is not None, str(pos))
+    page.reload(); page.wait_for_selector('.page'); go(page, 'stickers'); page.wait_for_function(ready); page.wait_for_timeout(200)
+    a2 = at(); check('it stays where it was put', abs(a2[0] - a1[0]) < 3 and abs(a2[1] - a1[1]) < 3, f"{a1} {a2}")
     page.locator('.sticker[aria-label="Contest Ribbons sticker"]').click()
     check('a tap names the sticker', toast(page) == 'Contest Ribbons')
-    tab(page, 'today'); tab(page, 'cover')
-    b3 = page.locator('.sticker[aria-label="Hanging Gloves sticker"]').bounding_box()
-    check('place survives a page flip', abs(b3['x'] - b1['x']) < 3 and abs(b3['y'] - b1['y']) < 3)
     # the sticker book
-    go(page, 'stickers'); n_all = page.locator('.book-card').count()
+    n_all = page.locator('.book-card').count()
     check('book lists every sticker, all but the four that came with it still locked', n_all == page.locator('.book-card.is-locked').count() + 4 and f'0 of {n_all - 4}' in page.inner_text('.page'), page.inner_text('.page')[:60])
     page.click('.book-card[data-sticker=bench-225]')
     check('tapping a locked sticker says how to earn it', 'Bench press 225 lb.' in page.inner_text('.book-about') and page.locator('.book-about .btn').count() == 0)
     page.click('.book-card[data-sticker=gloves]'); page.click('.book-about .btn')
     check('a sticker can be peeled off the cover', saved(page)['stickers']['gloves'].get('off') is True and page.locator('.book-card.is-off').count() == 1 and page.inner_text('.book-about .btn').upper() == 'STICK IT ON THE COVER')
-    go(page, 'cover'); check('peeled sticker is gone from the cover', page.locator('.sticker-layer .sticker').count() == 3)
-    go(page, 'stickers'); page.click('.book-about .btn'); go(page, 'cover')
-    check('and stuck back on, in the same place', page.locator('.sticker-layer .sticker').count() == 4 and abs(page.locator('.sticker[aria-label="Hanging Gloves sticker"]').bounding_box()['x'] - b1['x']) < 3)
+    check('and it is gone from the board at once', page.locator('.sticker-layer .sticker').count() == 3)
+    page.click('.book-about .btn'); page.wait_for_function(ready); a3 = at()
+    check('and stuck back on, in the same place', page.locator('.sticker-layer .sticker').count() == 4 and abs(a3[0] - a1[0]) < 3, str(a3))
     check('stickers: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -454,7 +447,8 @@ with sync_playwright() as p:
     want = sorted(['bench-225', 'squat-315', 'dead-405', 'club-1000'])
     check('past training earns the right stickers', earned == want, str(earned))
     check('not the ones still out of reach', not {'pages-100', 'bag-50', 'road-100', 'bench-315', 'squat-495', 'dead-585'} & set(earned))
-    check('earned stickers are on the cover', page.locator('.sticker-layer .sticker').count() == 8)
+    check('the gold plate shows the Big Three and the next club', page.inner_text('.gold').split()[-2:] == ['pound', 'club'] and 'BIG THREE' in page.inner_text('.gold').upper(), page.inner_text('.gold'))
+    go(page, 'stickers'); check('earned stickers are on the back cover', page.locator('.sticker-layer .sticker').count() == 8); tab(page, 'cover')
     page.screenshot(path=f'{OUT}/cover-full.png')
     check('earning: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
@@ -588,8 +582,8 @@ with sync_playwright() as p:
       d.pages.push({ id: 'new', date: '2026-11-13', title: 'New', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [{ liftId: 'bench-press', sets: [{ w: '230', r: '1', rpe: '', done: true }] }], cardio: [] }); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
     page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(900)
     check('fresh start: lifting it again earns it, and the wipe happens only once', sorted(saved(page)['earned']) == ['bench-225', 'pages-100'], str(saved(page)['earned']))
-    go(page, 'cover'); page.wait_for_timeout(700)
-    check('a new sticker is slapped on the cover', page.evaluate("(s => s.classList.contains('is-slapped') && getComputedStyle(s).visibility === 'visible')(document.querySelector('.sticker[aria-label=\"Two Plate Bench sticker\"]'))"))
+    go(page, 'stickers'); page.wait_for_timeout(900)
+    check('a new sticker is slapped on the back cover', page.evaluate("(s => s.classList.contains('is-slapped') && getComputedStyle(s).visibility === 'visible')(document.querySelector('.sticker[aria-label=\"Two Plate Bench sticker\"]'))"))
     check('stickers: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -643,6 +637,28 @@ with sync_playwright() as p:
     for name in ['notebook', 'stats', 'more']:
         go(page, name); cut = page.evaluate("(() => { const b = document.querySelector('.dividers').getBoundingClientRect(); return [...document.querySelectorAll('.divider')].filter(d => d.scrollWidth > d.clientWidth + 1 || d.getBoundingClientRect().right > b.right).length; })()")
         check(f'320 px, {name}: every divider reads in full', cut == 0, str(cut))
+    ctx.close()
+
+    # ---------- a new notebook says how it works ----------
+    ctx, page, errors = open_app(browser)
+    tab(page, 'today')
+    steps = page.locator('.welcome-steps li')
+    check('new notebook: Today says how a page works, in three steps', steps.count() == 3 and page.locator('.welcome').is_visible())
+    box = page.evaluate("(() => { const w = document.querySelector('.welcome').getBoundingClientRect(); return [w.left, innerWidth - w.right]; })()")
+    check('new notebook: the note fits the phone', min(box) >= 0, str(box))
+    tab(page, 'stats'); check('new notebook: Stats says what it is waiting for', page.locator('.empty-note').is_visible())
+    tab(page, 'notebook'); check('new notebook: the empty notebook points to page one', page.locator('.empty-go').is_visible())
+    page.click('.empty-go'); settle(page, 'today'); check('new notebook: its button opens Today', page.url.endswith('#today'))
+    page.evaluate(SEED); page.reload(); page.wait_for_selector('.page')
+    tab(page, 'today'); check('new notebook: the note is gone once a page is filed', page.locator('.welcome').count() == 0)
+    tab(page, 'notebook'); check('new notebook: so is the button', page.locator('.empty-go').count() == 0)
+    pushed = page.evaluate("[document.documentElement, document.body, document.getElementById('app')].map(e => { e.scrollLeft = 60; const at = e.scrollLeft; e.scrollLeft = 0; return at; })")
+    page.evaluate("(() => { const k = 'composition.app.v1', d = JSON.parse(localStorage.getItem(k)); d.pages[0].lifts[0].sets = Array.from({ length: 30 }, () => ({ w: '925', r: '12', rpe: '', done: true })); localStorage.setItem(k, JSON.stringify(d)); })()")
+    page.reload(); page.wait_for_selector('.page'); tab(page, 'notebook'); page.locator('.filed-list a, .filed-list button').first.click(); page.wait_for_selector('.page:not(.is-parked) .total-n'); page.wait_for_timeout(300)
+    big = page.evaluate("[...document.querySelectorAll('.page:not(.is-parked) .total-n')].map(e => [e.textContent, e.scrollWidth - e.clientWidth])")
+    check('a filed page: the pounds moved fit their box, even on a huge day', any(len(t) >= 7 for t, _ in big) and max(o for _, o in big) <= 0, str(big))
+    check('the notebook can never be pushed sideways, not even by the browser', pushed == [0, 0, 0], str(pushed))
+    check('new notebook: no errors', errors == [], str(errors))
     ctx.close()
 
     # ---------- the first open ----------
@@ -925,8 +941,8 @@ with sync_playwright() as p:
     check('typing in the title saves, Enter finishes it', saved(page)['draft']['title'] == 'Upper body power and conditioning day' and page.evaluate("document.activeElement.className") != 'title-input')
     page.click('text=Tear out this page'); page.click('text=Tap again to throw it away')
     # stickers move as a layer, then settle
-    tab(page, 'cover')
-    g = page.locator('.sticker[aria-label="Hanging Gloves sticker"]'); b0 = g.bounding_box()
+    go(page, 'stickers'); page.wait_for_timeout(500)
+    g = page.locator('.sticker[aria-label="Hanging Gloves sticker"]'); g.scroll_into_view_if_needed(); b0 = g.bounding_box()
     page.mouse.move(b0['x'] + 30, b0['y'] + 30); page.mouse.down(); page.mouse.move(b0['x'] + 90, b0['y'] + 80, steps=5)
     mid = page.evaluate("(s => [s.style.translate, s.style.left])(document.querySelector('.sticker[aria-label=\"Hanging Gloves sticker\"]'))")
     page.mouse.up()
@@ -1520,7 +1536,7 @@ with sync_playwright() as p:
 
     # ---------- the garage behind the notebook ----------
     ctx, page, errors = open_app(browser)
-    room = "getComputedStyle(document.getElementById('room')).backgroundImage"
+    room = "getComputedStyle(document.getElementById('room-wall')).backgroundImage"
     edges = "(() => { const r = document.getElementById('app').getBoundingClientRect(); return [r.top, r.left, innerWidth - r.right, innerHeight - r.bottom].map(Math.round); })()"
     page.evaluate("Promise.all(document.getAnimations().map(a => a.finished.catch(() => 0)))")
     closed = page.evaluate(edges)
@@ -1613,11 +1629,11 @@ with sync_playwright() as p:
         tab(page, 'map'); page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
         for look in ['paper', 'garage']:
             page.evaluate("l => { document.documentElement.dataset.look = l; }", look); page.wait_for_timeout(80)
-            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-turn', '.map-list-btn'].map(q), p = q('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad'), m = q('.map-modes');
+            spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-list-btn'].map(q), p = q('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad'), m = q('.map-modes');
               return { room: Math.min(-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight), side: Math.min(...b.map(x => Math.min(x.left, innerWidth - x.right))), gap: Math.min(...b.map(x => x.top)) - m.bottom, tall: Math.min(...b.map(x => x.height)), row: Math.max(...b.map(x => x.top)) - Math.min(...b.map(x => x.top)), top: m.top }; }""")
             check(f'garage {w}x{h}, {look}: the room fills the screen and the buttons sit in a row under the switch', spot['room'] >= -1 and spot['side'] >= 4 and spot['gap'] >= 0 and spot['tall'] >= 40 and spot['row'] < 2 and spot['top'] >= 4, str(spot))
         if '_local' not in page.url:
-            him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()]; return [Math.min(...rs.map(r => r.left)), Math.max(...rs.map(r => r.right)), Math.min(...rs.map(r => r.top)), Math.max(...rs.map(r => r.bottom))].map(Math.round).concat(Math.round(document.querySelector('.map-turn').getBoundingClientRect().bottom), Math.round(document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top), innerHeight); })()")
+            him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()]; return [Math.min(...rs.map(r => r.left)), Math.max(...rs.map(r => r.right)), Math.min(...rs.map(r => r.top)), Math.max(...rs.map(r => r.bottom))].map(Math.round).concat(Math.round(document.querySelector('.map-list-btn').getBoundingClientRect().bottom), Math.round(document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top), innerHeight); })()")
             check(f'garage {w}x{h}: all of him shows, between the buttons and the notebook', him[0] >= 0 and him[1] <= w and him[2] >= him[4] - 2 and him[3] <= him[5] + 2, str(him))
             check(f'garage {w}x{h}: he stands in the middle of the screen', abs((him[2] + him[3]) / 2 - h / 2) < h * .07, str(him))
         check(f'garage {w}x{h}: no errors', not errors, '; '.join(errors[:4]))
@@ -1655,7 +1671,7 @@ with sync_playwright() as p:
         covers = "(() => { const r = document.getElementById('room').getBoundingClientRect(); return [-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight].map(Math.round); })()"
         check('3D: the garage fills the screen behind him', page.locator('.garage-view .map-3d').count() + page.locator('.garage-view canvas').count() > 0 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the still picture of him has stepped out, so there is one of him', page.evaluate("document.getElementById('him').hidden"))
-        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
+        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
         check('3D: the garage picture loads, sharp enough for a phone', pic[0] >= 1400, str(pic)[:80])
         if '_local' not in page.url:
             show = page.evaluate("async () => (await import(new URL('app/figure/map3d.js', document.baseURI))).reach()")
@@ -1666,6 +1682,8 @@ with sync_playwright() as p:
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
         check('3D: stepping back for the card, the garage still fills the screen', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
+        try: page.wait_for_function("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.tc').getBoundingClientRect().bottom >= -2", timeout=5000)      # until it has landed
+        except Exception: pass
         whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
         check('3D: the whole card shows over the tabs, and the notebook is out of its way', min(whole) >= -2, str(whole))
         page.click('.map-flex'); page.wait_for_timeout(300)
@@ -1744,11 +1762,25 @@ with sync_playwright() as p:
         check('3D: every picture of a pose is big enough to tap, and off the sheet', page.locator('.map-pose').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)") and page.evaluate("fetch('art/poses.webp').then(r => r.ok)"))
         page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
         check('3D: the strip puts away', page.get_attribute('.map-pose-btn', 'aria-expanded') == 'false')
-        page.click('.map-turn'); page.wait_for_timeout(1000)
-        check('3D: Turn around spins it to the front', page.text_content('.map-heading') == 'Front')
+        check('3D: there is no Turn button, a finger turns him', not page.locator('.map-turn').is_visible())
         cx, cy = st['x'] + st['width'] / 2, st['y'] + st['height'] * 0.6
         page.mouse.move(cx + 80, cy); page.mouse.down(); page.mouse.move(cx - 120, cy, steps=12); page.mouse.up(); page.wait_for_timeout(300)
         check('3D: dragging spins it', page.text_content('.map-heading') in ('Front', 'Back'))
+        # the ground: his feet stay on one spot, whichever way he is dragged
+        room = "[...document.querySelectorAll('#room-wall, #room-floor')].map(e => getComputedStyle(e).transform).join()"
+        if '_local' not in page.url:
+            # the floor between his feet as it shows on the screen (across, down), and how high his lowest toes are, in mm
+            feet = """(async () => { const m = await import('./app/figure/map3d.js'), { fig } = await m.figure(); fig.render(); const rig = fig.rig, c = fig.renderer.domElement;
+                const at = ['foot.l', 'toes.l', 'foot.r', 'toes.r'].map(n => rig.index(n)).flatMap(i => [rig.posHead[i], rig.posTail[i]]);
+                const p = at[0].clone(); p.set(at.reduce((t, a) => t + a.x / 8, 0), 0, at.reduce((t, a) => t + a.z / 8, 0)); p.project(fig.camera);
+                return [(p.x + 1) / 2 * c.clientWidth, (1 - p.y) / 2 * c.clientHeight, 1000 * Math.min(...at.map(a => a.y))]; })()"""
+            page.click('.map-pose-btn'); page.click('.map-pose:has-text("Stand relaxed")'); page.wait_for_timeout(1300)      # both feet flat: a pose may have him up on his toes
+            page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
+            page.wait_for_timeout(700); f0 = page.evaluate(feet); r0 = page.evaluate(room)
+            page.mouse.move(cx - 70, cy); page.mouse.down(); page.mouse.move(cx + 40, cy, steps=10); page.wait_for_timeout(120); f1 = page.evaluate(feet); r1 = page.evaluate(room); page.mouse.up(); page.wait_for_timeout(1300)
+            check('3D: dragged sideways he turns on the spot, and the room keeps still', all(abs(x - y) < 3 for x, y in zip(f0, f1)) and r0 == r1, f'{f0} {f1} {r0 == r1}')
+            page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx, cy + 90, steps=10); page.wait_for_timeout(120); f2 = page.evaluate(feet); r2 = page.evaluate(room); page.mouse.up(); page.wait_for_timeout(900)
+            check('3D: dragged up or down only the camera moves: his feet stay on their spot, and the room tips with him', all(abs(x - y) < 3 for x, y in zip(f1, f2)) and r2 != r1, f'{f1} {f2} {r2 != r1}')
         page.click('.map-mode >> nth=1'); page.wait_for_timeout(300)
         check('3D: This week still works with the 3D figure', page.locator('.map-stage.is-week').count() == 1)
         page.click('.map-list-btn'); settle(page, 'list'); page.wait_for_timeout(700)
@@ -1756,6 +1788,11 @@ with sync_playwright() as p:
         check('3D: This week shades the list too, and the Map tab stays marked', page.get_attribute('.tab[data-tab=map]', 'aria-current') == 'page')
         page.click('.map-part[data-part="soleus"]'); settle(page, 'map'); page.wait_for_timeout(900)
         check('3D: a muscle picked in the list brings the notebook down with its card up', page.locator('.map-dock.is-open').count() == 1 and page.locator('.tc[data-part="soleus"]').count() == 1)
+        hides = page.evaluate("""async () => { const c = document.querySelector('.tc'), bad = [];
+          for (const x of [-1.1, -.5, 0, .5, 1.1]) for (const y of [-1.1, 0, 1.1]) { c.style.setProperty('--x', x); c.style.setProperty('--y', y); await new Promise(r => requestAnimationFrame(r));
+            for (const q of ['.tc-name', '.tc-team', '.tc-badge', '.tc-flip.on-front']) { const r = c.querySelector(q).getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!e || !e.closest(q === '.tc-name' ? '.tc-stripe' : q)) bad.push([q, x, y, e && e.className]); } }
+          return bad; }""")
+        check('3D: the name, the group, the number and "tap to flip" show however the card leans', hides == [], str(hides[:4]))
         page.click('.tc-close'); tab(page, 'today'); tab(page, 'map'); page.wait_for_timeout(500)
         check('3D: coming back finds it at once, without loading the model again', page.locator('.map-stage.is-3d').count() == 1 and len([u for u in loads if u.endswith(('.bin', 'figure-0.txt'))]) == 1, str(loads))
     check('3D: no console errors', not errors, '; '.join(errors[:4]))

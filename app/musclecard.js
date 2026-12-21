@@ -2,7 +2,8 @@
 // real depth: a thick board, a window cut in it, the printed sunburst at the
 // bottom, the clay figure squeezing that muscle above it, and a pane of glass
 // over him. The name stripe, the team (its group) and the round number badge
-// stand on top. Lean it with a finger and the layers slide past each other.
+// stand on top, inside a gold line with gold corners. Lean it with a finger and
+// the layers slide past each other; the writing never leaves the front.
 // Flip it for the back, printed like a seventies card: his picture in a ring
 // with racing stripes, what the muscle does, "Did you know?", sets this week,
 // the day it was last trained, and a button for the lifts that train it.
@@ -15,6 +16,10 @@
 import { h } from './ui.js';
 import { PARTS, partById, groupById } from './muscles.js';
 import { niceDate, dateKey, tidy } from './log.js';
+import { BLUE_CARDS } from './bluecards.js';
+
+// The picture for a card. By day his trunks are blue, where they show; in the garage look, maroon.
+const picture = id => `art/card-${id}${BLUE_CARDS.includes(id) && document.documentElement.dataset.look !== 'garage' ? '-blue' : ''}.webp`;
 
 const still = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -134,7 +139,7 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
   // ----- the front: the art, the stripe, the badge -----
   const photo = h('div', { class: 'tc-photo' },
     h('div', { class: 'tc-sun', 'aria-hidden': 'true' }),
-    h('img', { class: 'tc-art', src: `art/card-${partId}.webp`, width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' }),
+    h('img', { class: 'tc-art', src: picture(partId), width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' }),
     h('div', { class: 'tc-glass', 'aria-hidden': 'true' }));
   const name = h('h2', { class: 'tc-name' }, part.name);
   const stripe = h('div', { class: 'tc-stripe' }, name);
@@ -144,6 +149,7 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
     h('p', { class: 'tc-team' }, group.name),
     stripe,
     flipButton('on-front'),
+    [1, 2, 3, 4].map(i => h('i', { class: `tc-corner is-${i}`, 'aria-hidden': 'true' })),
   );
 
   // ----- the back: racing stripes and his picture in a ring -----
@@ -187,7 +193,7 @@ export function muscleCard({ ctx, partId, info, onLift, onClose }) {
     h('div', { class: 'tc-back-in' },
       h('div', { class: 'tc-bands', 'aria-hidden': 'true' }),
       h('div', { class: 'tc-ring', 'aria-hidden': 'true' },
-        h('img', { src: `art/card-${partId}.webp`, width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' })),
+        h('img', { src: picture(partId), width: 736, height: 530, alt: '', decoding: 'async', draggable: 'false' })),
       h('div', { class: 'tc-back-head' },
         h('h2', { class: 'tc-back-name' }, part.name),
         h('span', { class: 'tc-back-team' }, `${w.cardNumber} ${number} · ${group.name}`),

@@ -18,4 +18,5 @@ f=a['flex'].copy(); f[:,3]=np.clip(f[:,3],0,127)
 for c in range(4): put(np.int64(np.clip(np.round(f[:,c]),-127,127))&255)
 for c in range(3): put(np.int64(np.clip(np.round(a['vac'][:,c]),-127,127))&255)
 put(a['side']); put(np.round(np.clip(a['sure'],0,1)*63)*4)      # the muscle next door, and how far from the border
+put(np.where(a['veinm']>0,np.round(a['vein']*31)*4+128,128)); put(np.round(np.clip(a['veinm'],0,1)*63)*4)      # how far off the nearest vein, to one side or the other, and how big it is
 body=struct.pack('<III4f',0x35504d43,n,m,*lo,step)+b''.join(pl); z=gzip.compress(body,9,mtime=0); open(sys.argv[2],'wb').write(z); print(n,m//3,len(body)//1024,'KB ->',len(z)//1024,'KB')

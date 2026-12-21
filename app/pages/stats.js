@@ -127,6 +127,7 @@ function liftsPart(ctx) {
       h('span', { class: 'label' }, w.standardsFor),
       h('div', { class: 'chips' }, sexButtons),
     ),
+    BIG_THREE.every(id => !best[id].max) && h('p', { class: 'quiet empty-note' }, w.liftsEmpty),
     h('div', { class: 'b3' }, BIG_THREE.map(liftRow)),
     banner,
     h('div', { class: 'wrap' },

@@ -51,7 +51,7 @@ sound.setMuted(!store.get().settings.sound);
 export function applyLook(look) {
   document.documentElement.dataset.look = look;
   const bar = document.querySelector('meta[name="theme-color"]');
-  if (bar) bar.content = look === 'garage' ? '#140E16' : '#1C120A';
+  if (bar) bar.content = look === 'garage' ? '#140E16' : '#A7927E';
 }
 applyLook(store.get().settings.look);
 
@@ -91,7 +91,7 @@ try {
 rest.initRest(document.getElementById('rest'), ctx);
 
 // Anything earned that was never handed out (say, after a restore) is
-// handed out now, and slapped on the cover the next time it opens.
+// handed out now, and slapped on the back cover the next time it opens.
 store.update(d => { ctx.state.newStickers = collect(d); });
 
 // The notebook itself, up or down.

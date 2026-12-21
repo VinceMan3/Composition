@@ -106,18 +106,31 @@ export function makePoser(fig, { groups, parts }) {
   }
 
   // ----- moving -----
-  const cur = { q: rig.q.map(x => x.clone()), flex: new Float32Array(48), vac: 0 };
+  // at: how far he is moved over, so the middle of his feet is on the one spot he turns on
+  const cur = { q: rig.q.map(x => x.clone()), flex: new Float32Array(48), vac: 0, at: [0, 0] };
+  const stood = at => { rig.root.x = at[0]; rig.root.z = at[1]; };
+  function spotOf(q) {
+    stood([0, 0]);
+    footprints(rig, q);
+    const at = [0, 0];
+    for (const s of ['l', 'r']) for (const b of [`foot.${s}`, `toes.${s}`]) { const i = I(b); at[0] -= (rig.posHead[i].x + rig.posTail[i].x) / 8; at[1] -= (rig.posHead[i].z + rig.posTail[i].z) / 8; }
+    stood(at);
+    return { at, prints: footprints(rig, q) };
+  }
   let anim = 0, job = null;
   const soft = t => { const c = Math.min(1, Math.max(0, t)); return c * c * (3 - 2 * c); };
   const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
   function go(spec, { dur = 900, squeeze = true, onFrame, after } = {}) {
     cancelAnimationFrame(anim);
-    const from = { q: cur.q.map(x => x.clone()), flex: cur.flex.slice(), vac: cur.vac };
-    const to = { q: quats(spec), flex: flexOf(spec), vac: spec.vac || 0 };
+    const from = { q: cur.q.map(x => x.clone()), flex: cur.flex.slice(), vac: cur.vac, at: [...cur.at] };
+    const to = { q: quats(spec), flex: flexOf(spec), vac: spec.vac || 0 }, there = spotOf(to.q);
+    to.at = there.at;
+    stood(from.at);
+    const here = footprints(rig, from.q);
     // both feet on the floor before and after: he steps across instead of sliding
     const loose = s => Object.values(s?.leg || {}).some(l => l.air || l.kneel);
-    const steps = !loose(spec) && !loose(job?.spec) && { from: footprints(rig, from.q), to: footprints(rig, to.q) };
+    const steps = !loose(spec) && !loose(job?.spec) && { from: here, to: there.prints };
     const t0 = performance.now();
     const shakeBones = ['spine2', 'spine3', 'upperarm.l', 'upperarm.r', 'neck'].map(I);
     const tmp = new THREE.Quaternion();
@@ -126,6 +139,8 @@ export function makePoser(fig, { groups, parts }) {
       const t = Math.min(1, (now - t0) / dur);
       const e = ease(t);
       for (let i = 0; i < rig.n; i++) cur.q[i].slerpQuaternions(from.q[i], to.q[i], e);
+      cur.at = [0, 1].map(i => from.at[i] + (to.at[i] - from.at[i]) * e);
+      stood(cur.at);
       if (steps && t < 1) stepFeet(rig, cur.q, steps.from, steps.to, t);
       // the squeeze: half tight on the way in, then it hits hard as the pose lands, pops past
       // full for a moment with a shake, and holds at full until the next pose
@@ -173,6 +188,8 @@ export function makePoser(fig, { groups, parts }) {
     cancelAnimationFrame(anim);
     const q = quats(spec), f = flexOf(spec);
     for (let i = 0; i < rig.n; i++) { cur.q[i].copy(q[i]); rig.q[i].copy(q[i]); }
+    cur.at = spotOf(q).at;
+    for (let i = 0; i < rig.n; i++) rig.q[i].copy(q[i]);
     cur.flex = f; cur.vac = spec.vac || 0;
     for (let i = 0; i < 48; i++) fig.flex[i] = f[i];
     job = { spec };

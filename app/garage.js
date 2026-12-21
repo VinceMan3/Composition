@@ -11,12 +11,17 @@ const $ = s => document.querySelector(s);
 // them he stands, as a share of the width and height. A wide screen gets a
 // wider picture of the same room; the switch is in content/colors.css too.
 const ROOM = { wide: 2.594, tall: 4.4, x: 0.5, y: 3.05 / 4.4 }, WIDER = 6.046;
+// How the picture was taken (tools/art/clay/scene.py): the camera this far back from
+// him and this high, and the back wall this far behind him. From that the picture is
+// folded into a real floor and a real wall, so looking down on him tilts the room too.
+const TAKEN = { back: 6.6, high: 0.95, wall: 3.16 };
+const FOLD = (ROOM.y * ROOM.tall - TAKEN.high * TAKEN.wall / (TAKEN.back + TAKEN.wall)) / ROOM.tall;   // where the floor meets the wall, down the picture
 const wideScreen = matchMedia('(min-width: 620px)');
 
 // Him, standing easy: how tall and wide the 3D figure counts him, in meters, and
 // how far the spot between his feet is from the middle. tools/art/clay/still.py
 // takes the still picture and prints these numbers.
-const HIM = { tall: 1.7479, wide: 1.1695, footX: 0, footY: 0.8734, left: 0.6095, above: 1.9205, w: 1.219, h: 2.1411 };
+const HIM = { tall: 1.7263, wide: 1.1695, footX: 0.0, footY: 0.8632, left: 0.6081, above: 1.9201, w: 1.2163, h: 2.1394 };
 
 // How many pixels are taken at the bottom of the screen: floor is the tabs (and
 // the rest timer), peek the edge of the notebook that shows above them.
@@ -38,22 +43,34 @@ export function setTaken(floor, peek) {
 const safeTop = () => parseFloat(getComputedStyle(document.documentElement).paddingTop) || 0;
 export const space = { top: () => safeTop() + 110, bottom: () => taken.floor + taken.peek + 36, card: () => safeTop() + 22 };
 
-// Keeps the room in step with him. The 3D figure calls this after every
-// drawing; before that, stand() works the same numbers out on its own.
-export function placeRoom({ ppm, floorX, floorY, w, h, view }) {
-  const room = $('#room');
-  const z = 1 + (view.zoom - 1) * 0.45;       // the wall is further off, so it grows less
+// Keeps the room in step with him. The 3D figure calls this after every drawing;
+// before that, stand() does. x and y are where on the screen the camera looks: a
+// point camera-high above the spot he stands on. Nothing here changes while he spins.
+const mul = (a, b) => [0, 1, 2].map(r => [0, 1, 2].map(c => a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c]));
+const css = m => { const k = m[2][2], v = [m[0][0], m[1][0], 0, m[2][0], m[0][1], m[1][1], 0, m[2][1], 0, 0, k, 0, m[0][2], m[1][2], 0, k]; return `matrix3d(${v.map(n => +(n / k).toFixed(9)).join(',')})`; };
+let last = '';
+export function placeRoom({ ppm, x, y, w, h, view }) {
   const across = wideScreen.matches ? WIDER : ROOM.wide;
-  const wide = Math.max(across * ppm, w * 1.06), tall = wide * ROOM.tall / across;
-  // with Reduce Motion on, the wall holds still from side to side while he turns
-  const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const x = w / 2 + (calm ? 0 : floorX - w / 2) * z - view.panX * ppm * 0.45 * z;
-  const y = h / 2 + (floorY - h / 2) * z + view.panY * ppm * 0.45 * z + view.lift;
-  // never past the picture's own edges
-  const left = Math.min(0, Math.max(w - wide * z, x - ROOM.x * wide * z));
-  room.style.width = `${wide}px`;
-  room.style.height = `${tall}px`;
-  room.style.transform = `translate(${left.toFixed(2)}px, ${Math.min(0, y - ROOM.y * tall * z).toFixed(2)}px) scale(${z.toFixed(4)})`;
+  const key = [ppm, x, y, w, view.zoom, view.pitch, view.panX, view.panY, across].map(n => n.toFixed(4)).join();
+  if (key === last) return;
+  last = key;
+  const { back: D, high: E, wall: W } = TAKEN, s = Math.sin(view.pitch), c = Math.cos(view.pitch);
+  const p = ppm * Math.max(1, w * 1.06 / (across * ppm)), wide = across * p, tall = ROOM.tall * p;
+  // a dot of the picture, as a line of sight: meters from the middle of the lens
+  const seen = [[1 / p, 0, -ROOM.x * across], [0, -1 / p, ROOM.y * ROOM.tall - E], [0, 0, 1]];
+  // that line of sight, to the place in the room it hits: x, up, toward us, and a scale. The camera then looks from its new place.
+  const look = (X, U, Z, K) => {
+    // from what the camera looks at (he may have been moved over): right, up and away
+    const u = [0, 1, 2].map(i => U[i] - (E + view.panY) * K[i]), f = p * view.zoom * D;
+    const q = X.map((n, i) => n - view.panX * K[i]), up = u.map((n, i) => n * c - Z[i] * s), far = K.map((n, i) => D * n - u[i] * s - Z[i] * c);
+    return [q.map((n, i) => f * n + x * far[i]), up.map((n, i) => -f * n + y * far[i]), far];
+  };
+  const t = (D + W) / D, floor = look([-E, 0, 0], [0, 0, 0], [0, D, D * E], [0, 1, 0]), wall = look([t, 0, 0], [0, t, E], [0, 0, -W], [0, 0, 1]);
+  const room = $('#room'), top = FOLD * tall;
+  room.style.setProperty('--w', `${wide}px`);
+  room.style.setProperty('--h', `${tall}px`);
+  $('#room-wall').style.transform = css(mul(wall, seen));
+  $('#room-floor').style.transform = css(mul(mul(floor, seen), [[1, 0, 0], [0, 1, top], [0, 0, 1]]));
   room.style.setProperty('--soft', Math.max(0, Math.min(1, (view.zoom - 1.05) / 0.7)).toFixed(3));
 }
 
@@ -62,13 +79,14 @@ export function placeRoom({ ppm, floorX, floorY, w, h, view }) {
 let live = false;
 export function stand() {
   if (live) return;
+  $('#room').style.setProperty('--fold', FOLD);
   const el = $('#garage'), w = el.clientWidth, h = el.clientHeight;
   if (!w || !h) return;
   const top = space.top(), bottom = space.bottom(), free = Math.max(80, h - top - bottom);
   const half = Math.max(HIM.tall * 0.515, HIM.wide * 0.52 * free / Math.max(80, w)) * h / free;
   const ppm = h / (2 * half), over = free - HIM.tall * 1.03 * ppm;
   const floorX = w / 2 + HIM.footX * ppm, floorY = h / 2 + (top - bottom) / 2 + Math.max(0, over) * 0.36 + HIM.footY * ppm;
-  placeRoom({ ppm, floorX, floorY, w, h, view: { zoom: 1, panX: 0, panY: 0, lift: 0 } });
+  placeRoom({ ppm, x: floorX, y: floorY - TAKEN.high * ppm, w, h, view: { zoom: 1, panX: 0, panY: 0, pitch: 0 } });
   Object.assign($('#him').style, { left: `${floorX - HIM.left * ppm}px`, top: `${floorY - HIM.above * ppm}px`, width: `${HIM.w * ppm}px`, height: `${HIM.h * ppm}px` });
 }
 // The live figure has been drawn: the still picture steps out on the next
