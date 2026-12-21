@@ -5,6 +5,9 @@
 // so he can stand on it. Until the live 3D figure is ready (app/figure/) a
 // still picture of him stands on the very same spot.
 
+import { GYM, lookOf, spotOf, wallOf } from './gym.js';
+import { PLACES } from './gymplaces.js';
+
 const $ = s => document.querySelector(s);
 
 // The garage pictures (art/garage-*.webp): meters across and up, and where on
@@ -21,7 +24,7 @@ const wideScreen = matchMedia('(min-width: 620px)');
 // Him, standing easy: how tall and wide the 3D figure counts him, in meters, and
 // how far the spot between his feet is from the middle. tools/art/clay/still.py
 // takes the still picture and prints these numbers.
-const HIM = { tall: 1.7263, wide: 1.1695, footX: 0.0, footY: 0.8632, left: 0.6081, above: 1.9201, w: 1.2163, h: 2.1394 };
+const HIM = { tall: 1.7263, wide: 1.1695, footX: 0.0, footY: 0.8632, left: 0.6081, above: 1.92, w: 1.2163, h: 2.1394 };
 
 // How many pixels are taken at the bottom of the screen: floor is the tabs (and
 // the rest timer), peek the edge of the notebook that shows above them.
@@ -48,8 +51,9 @@ export const space = { top: () => safeTop() + 110, bottom: () => taken.floor + t
 // point camera-high above the spot he stands on. Nothing here changes while he spins.
 const mul = (a, b) => [0, 1, 2].map(r => [0, 1, 2].map(c => a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c]));
 const css = m => { const k = m[2][2], v = [m[0][0], m[1][0], 0, m[2][0], m[0][1], m[1][1], 0, m[2][1], 0, 0, k, 0, m[0][2], m[1][2], 0, k]; return `matrix3d(${v.map(n => +(n / k).toFixed(9)).join(',')})`; };
-let last = '';
-export function placeRoom({ ppm, x, y, w, h, view }) {
+let last = '', seenFrom = null;
+export function placeRoom(from) {
+  const { ppm, x, y, w, view } = seenFrom = from;
   const across = wideScreen.matches ? WIDER : ROOM.wide;
   const key = [ppm, x, y, w, view.zoom, view.pitch, view.panX, view.panY, across].map(n => n.toFixed(4)).join();
   if (key === last) return;
@@ -71,6 +75,11 @@ export function placeRoom({ ppm, x, y, w, h, view }) {
   room.style.setProperty('--h', `${tall}px`);
   $('#room-wall').style.transform = css(mul(wall, seen));
   $('#room-floor').style.transform = css(mul(mul(floor, seen), [[1, 0, 0], [0, 1, top], [0, 0, 1]]));
+  for (const { el, place: [across_, down, wide_, tall_, deep] } of pieces.values()) {      // an upright sheet at its own distance
+    const far = (D + deep) / D, sheet = look([far, 0, 0], [0, far, E], [0, 0, -deep], [0, 0, 1]);
+    el.style.width = `${wide_ * p}px`; el.style.height = `${tall_ * p}px`;
+    el.style.transform = css(mul(mul(sheet, seen), [[1, 0, (ROOM.x * across + across_ - wide_ / 2) * p], [0, 1, down * p], [0, 0, 1]]));
+  }
   room.style.setProperty('--soft', Math.max(0, Math.min(1, (view.zoom - 1.05) / 0.7)).toFixed(3));
 }
 
@@ -97,8 +106,85 @@ export function heIsHere() {
   requestAnimationFrame(() => requestAnimationFrame(() => { $('#him').hidden = true; }));
 }
 
-export function startGarage({ withHim }) {
+// The things in the gym (app/gym.js), each standing by itself at its own distance, so they stay
+// upright when the floor tips.
+const pieces = new Map();      // which thing -> { el, place }
+const dark = () => document.documentElement.dataset.look === 'garage';
+const file = look => `art/gym-${look}${dark() ? '-down' : ''}.webp`;
+export function gymPicture(look) {
+  const img = document.createElement('img');
+  img.alt = ''; img.decoding = 'async'; img.dataset.gym = look; img.src = file(look);
+  return img;
+}
+// The small picture of a place, or of a wall, for the strip on the Map.
+export function roomPicture(kind, id) {
+  const img = document.createElement('img');
+  img.alt = ''; img.decoding = 'async'; img.dataset.gym = `${kind}-${id}`; img.src = file(img.dataset.gym);
+  return img;
+}
+let notebook = () => ({ pages: [] });
+// What stands in the place he is in: every thing the way it has been earned, by name and picture.
+function standingIn(data, spot) {
+  const out = new Map(GYM.filter(t => t.spot === spot.id).map(t => [t.id, lookOf(data, t)]));
+  for (const id of [...spot.always, ...(wideScreen.matches ? spot.wide : [])]) out.set(id, id);
+  return out;
+}
+// Puts it all out. Done again when the Map opens.
+export function fillRoom() {
+  const data = notebook(), spot = spotOf(data), out = standingIn(data, spot), el = $('#garage');
+  el.dataset.spot = spot.id; el.dataset.wall = wallOf(data, spot);      // which room and shadows: styles/rooms.css
+  for (const [id, { el }] of pieces) if (!out.has(id)) { el.remove(); pieces.delete(id); }
+  let fresh = false;
+  for (const [id, look] of out) {
+    const had = pieces.get(id);
+    if (had?.el.dataset.gym === look) continue;
+    const el = had?.el || gymPicture(look);
+    el.dataset.gym = look; el.src = file(look); el.dataset.thing = id; el.className = 'room-thing';
+    pieces.set(id, { el, place: PLACES[look] });
+    fresh = true;
+  }
+  if (!fresh) return;
+  // the ones farther back first, so the nearer ones stand in front of them
+  $('#room-things').replaceChildren(...[...pieces.values()].sort((a, b) => b.place[4] - a.place[4]).map(p => p.el));
+  last = ''; if (seenFrom) placeRoom(seenFrom);
+}
+// He walks to another place, or the walls change: the lights dip, and come up on it. The new
+// pictures are ready before the lights go, so nothing fills in while you watch.
+let walking = 0;
+export async function changeRoom(change) {
+  const turn = ++walking, dip = $('#room-dip'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  change();
+  const data = notebook(), spot = spotOf(data), probe = document.createElement('i');
+  probe.className = 'room-probe'; probe.dataset.spot = spot.id; probe.dataset.wall = wallOf(data, spot); document.body.append(probe);
+  const seen = getComputedStyle(probe).backgroundImage; probe.remove();
+  const wait = [...[...seen.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]), ...[...standingIn(data, spot).values()].map(file)]
+    .map(src => { const img = new Image(); img.src = src; return img.decode().catch(() => {}); });
+  const fade = (to, ms) => dip.animate([{ opacity: getComputedStyle(dip).opacity }, { opacity: to }], { duration: still ? 1 : ms, easing: 'ease', fill: 'forwards' }).finished.catch(() => {});
+  await Promise.race([Promise.all(wait), new Promise(done => setTimeout(done, 4000))]);
+  if (turn !== walking) return;
+  await fade(1, 170);
+  if (turn !== walking) return;
+  fillRoom();
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  if (turn === walking) await fade(0, 320);
+}
+// Which thing is at this spot of the screen: the smallest one there. { id, box }
+export function thingAt(x, y) {
+  let best = null;
+  for (const [id, { el }] of pieces) {
+    if (!GYM.some(t => t.id === id)) continue;
+    const box = el.getBoundingClientRect(), slack = Math.max(0, (44 - Math.min(box.width, box.height)) / 2), area = box.width * box.height;
+    if (x > box.left - slack && x < box.right + slack && y > box.top - slack && y < box.bottom + slack && (!best || area < best.area)) best = { id, box, area };
+  }
+  return best;
+}
+
+export function startGarage({ withHim, data }) {
+  notebook = data;
   $('#him').hidden = !withHim;
   stand();
-  addEventListener('resize', stand);
+  fillRoom();
+  addEventListener('resize', () => { stand(); fillRoom(); });
+  // the lights go up or down: the same things, drawn in the other light
+  new MutationObserver(() => { for (const img of document.querySelectorAll('img[data-gym]')) img.src = file(img.dataset.gym); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
 }

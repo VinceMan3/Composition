@@ -59,7 +59,6 @@
 /* ---------- the heading at the top, beside its picture ---------- */
 .head-fig { position: absolute; z-index: 1; right: 14px; top: 18px; width: 96px; margin: 0; display: flex; flex-direction: column; gap: 6px; pointer-events: none; }
 .head-fig .b3-frame { transform: rotate(2.5deg); }
-.head-fig .b3-frame img { left: -14%; top: 2%; width: 128%; }   /* drawn big enough to fill the frame */
 .head-fig figcaption { align-self: center; white-space: nowrap; font-family: var(--f-type); font-size: 10px; letter-spacing: 0; text-transform: uppercase; }
 .divided-part .head-fig { right: 1px; top: 14px; }
 .head-block { display: flex; flex-direction: column; gap: 4px; }
@@ -271,27 +270,4 @@ button.filed-row { display: grid; grid-template-columns: 46px minmax(0, 1fr) aut
 .setting { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 58px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 18%, transparent); }
 .setting:last-child { border-bottom: 0; }
 .setting .seg button { min-width: 62px; white-space: nowrap; }
-.book { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px 8px; }
-.book-card { padding: 0 0 2px; border: 0; background: none; box-shadow: none; gap: 5px; }
-.book-art { width: 84px; height: 84px; aspect-ratio: auto; grid-template: 100% / 100%; }
-.book-label { font-size: var(--t-small); font-weight: 700; line-height: 1.15; text-wrap: balance; }
-.book-card.is-locked .book-label { color: var(--ink-soft); }
-:root[data-look="garage"] .book-card.is-locked .book-art img { filter: grayscale(1) brightness(.75) opacity(.38); }
-.book-card[aria-expanded="true"] .book-label { text-decoration: underline; text-underline-offset: 3px; }
-.book-about {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 11px 14px;
-  border: 1px solid var(--edge);
-  border-radius: 5px;
-  background: url(../art/paper-grain.webp) 30px 140px / 420px 420px, var(--card);
-  box-shadow: var(--lift);
-}
-.book-about .btn { flex: none; max-width: 120px; line-height: 1.1; }
-.book-starters { margin-top: 8px; }
-.book.is-starters { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.is-starters .book-art { width: 70px; height: 70px; }
 @media (max-width: 350px) { .panel.settings { padding: 2px 8px; } .setting .seg button { min-width: 46px; padding: 0 7px; } .setting .label { font-size: var(--t-tiny); letter-spacing: .06em; } }

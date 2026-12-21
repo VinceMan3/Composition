@@ -1,4 +1,4 @@
-import sys,os,time; from lib import *
+import sys,os,time; from lib import *; from mathutils import Matrix
 style,pose,out=sys.argv[1:4]; MAP=len(sys.argv)>6 and sys.argv[6] in ('map','mapwide'); EMPTY=MAP or len(sys.argv)>6 and sys.argv[6] in ('room','hall'); q=float(sys.argv[4]) if len(sys.argv)>4 else .5
 CAM=sys.argv[6] if len(sys.argv)>6 else 'wide'; Q=dict(wide=(1080,1440),torso=(1200,1200),arm=(1200,1000),plates=(1000,1300),walls=(1300,1000),face=(1000,1000),beams=(1400,900),feet=(1300,800),hands=(1300,700),room=(780,1688),hall=(1600,1000),map=(1480,2510),mapwide=(3450,2510)); random.seed(4); RES=tuple(int(v*q)//2*2 for v in Q[CAM]); sc=start(int(sys.argv[5]) if len(sys.argv)>5 else 40,RES); t0=time.time()
 S=dict(
@@ -29,15 +29,49 @@ beamw=woodmat('beam',((.045,.019,.009),(.15,.070,.032)),0,.72,1.0); roofw=woodma
 iron_=mat('iron',(.022,.021,.022),.42,.75,bump=.35,scale=150,var=.45); raised=mat('raised',(.30,.28,.25),.5,.6,bump=.2,scale=200,var=.3)
 chrome=mat('chrome',(.62,.61,.60),.2,1,bump=.03,scale=90); silver=mat('silver',(.50,.50,.50),.33,1,bump=.10,scale=160,var=.22); cord=mat('cord',(.012,.011,.011),.5); brass=mat('brass',(.35,.20,.07),.35,1); nail=mat('nail',(.09,.08,.075),.5,.9)
 WY=3.16                       # the face of the back wall
+# the walls and floor of the Map's gym: ROOM=planks (Papa's garage), brick, hall, concrete or tin. SPACE says which things stand in it
+LAYERS=os.environ.get('LAYERS'); ROOM=os.environ.get('ROOM','planks'); SPACE=os.environ.get('SPACE','rack'); plain_=mat_ if style=='day' else mat; dk=.42 if style!='day' else 1      # the dark look has the same walls, only deeper
+if ROOM!='planks':
+    fl=dict(brick=(.045,.047,.05),hall=(.42,.24,.11),concrete=(.035,.037,.04),tin=(.21,.205,.195))[ROOM]; floor=plain_('floor2',[c*dk for c in fl],.55 if ROOM!='hall' else .3,bump=.5 if ROOM!='hall' else .1,scale=160 if ROOM!='tin' else 14,var=.3)
 box((0,-2,-.05),(7,11,.1),floor,bev=0)
 for x in (-1.22,1.22): box((x,-2,.001),(.008,11,.003),paint,bev=0)
 for y in (-2.2,.2,2.6): box((0,y,.001),(7,.008,.003),paint,bev=0)
 box((0,3.35,1.9),(7,.1,3.8),paint,bev=0); box((-3.2,-2,1.6),(.1,11,3.4),wall,bev=0); box((3.2,-2,1.6),(.1,11,3.4),wall,bev=0)
-R_=random.Random(8); x=-2.6; seams=[]
+R_=random.Random(8); x=-2.6 if ROOM=='planks' else 9; seams=[]
 while x<2.6:                  # boards of different widths, not quite flush
     w=R_.uniform(.135,.20); y=WY+.02+R_.uniform(0,.006); box((x+w/2,y,1.25),(w-.005,.04,2.5),plank,rot=(0,R_.uniform(-.0015,.0015),0),bev=.0035); seams.append((x,w)); x+=w
+if ROOM!='planks':
+    Rb=random.Random(3); HEAP={}; hue=lambda c:[v*dk for v in c]
+    def slab(c,d,m):      # thousands of these: one mesh for each material
+        V,F=HEAP.setdefault(m.name,(m,[],[]))[1:]; n=len(V)
+        V+=[(c[0]+a*d[0]/2,c[1]+b*d[1]/2,c[2]+e*d[2]/2) for a in (-1,1) for b in (-1,1) for e in (-1,1)]; F+=[[n+i for i in f] for f in ((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3))]
+    def course(put,L,h,w,H,g,mt):
+        for j in range(int(H/h)+1):
+            u=-L/2-(j%2)*w/2
+            while u<L/2: put(u+w/2,(j+.5)*h,w-g,h-g,mt(j,u)); u+=w
+    if ROOM=='tin':      # corrugated sheets, a seam every so often, screws along the rails
+        tin=plain_('tin',hue((.50,.53,.55)),.42,.75,bump=.25,scale=40,var=.22)
+        def sheet(L,put):
+            n=int(L/.0095); V=[];F=[]
+            for i in range(n+1): u=-L/2+L*i/n; d_=.011*math.sin(u*2*math.pi/.076)-.004*(int((u+L/2)/.76)%2); V+=[put(u,d_,0),put(u,d_,2.5)]
+            me=bpy.data.meshes.new('tin'); me.from_pydata(V,[],[(2*i,2*i+2,2*i+3,2*i+1) for i in range(n)]); me.shade_smooth(); o=bpy.data.objects.new('tin',me); bpy.context.scene.collection.objects.link(o); me.materials.append(tin)
+        sheet(6.24,lambda u,d_,z:(u,WY+.012+d_,z)); [sheet(6.4,lambda u,d_,z,s=s:(s*(3.115+d_),u,z)) for s in (-1,1)]
+        for z in (.75,1.55):
+            for i in range(80): cyl((-3.02+i*.076,WY+.004,z),(-3.02+i*.076,WY-.004,z),.0052,nail,8)
+    else:
+        bricks=[plain_(f'br{i}',hue(c),.85,bump=.6,scale=70,var=.35) for i,c in enumerate(((.30,.095,.055),(.24,.075,.045),(.36,.13,.075),(.20,.07,.05)))]; mortar=plain_('mortar',hue((.42,.38,.33)),.95,bump=.5,scale=90)
+        # the block walls: cream over blue by day, and over deep maroon with the lights down
+        over_=plain_('blockcream',hue((.66,.58,.42)),.6,bump=.25,scale=60,var=.12); low_=plain_('blockblue',(.045,.12,.21) if style=='day' else (.075,.009,.018),.45,bump=.25,scale=60,var=.15); conc=plain_('conc',hue((.27,.27,.265)),.9,bump=.9,scale=9,var=.45)
+        h_,w_,g_,mt_=dict(brick=(.075,.225,.012,lambda j,u:Rb.choice(bricks)),hall=(.20,.40,.008,lambda j,u:low_ if j<6 else over_),concrete=(1.25,1.25,.012,lambda j,u:conc))[ROOM]
+        box((0,WY+.045,1.25),(6.4,.04,2.6),mortar,bev=0); box((-3.135,-.0,1.25),(.03,6.6,2.6),mortar,bev=0); box((3.135,0,1.25),(.03,6.6,2.6),mortar,bev=0)
+        course(lambda u,z,a,b,m:slab((u,WY+.02+Rb.uniform(0,.006),z),(a,.04,b),m),6.2,h_,w_,2.45,g_,mt_)
+        for sd in (-1,1): course(lambda u,z,a,b,m:slab((sd*3.115,u,z),(.04,a,b),m),6.2,h_,w_,2.45,g_,mt_)
+        for nm,(m,V_,F_) in HEAP.items(): me=bpy.data.meshes.new(nm); me.from_pydata(V_,[],F_); o=bpy.data.objects.new(nm,me); bpy.context.scene.collection.objects.link(o); me.materials.append(m)
+    if ROOM=='hall':
+        oaks=[plain_(f'fp{i}',hue(c),.28,bump=.08,scale=30,var=.3) for i,c in enumerate(((.42,.24,.11),(.36,.20,.09),(.46,.27,.13),(.39,.22,.10),(.33,.18,.08)))]
+        for i in range(52): box((-3.05+i*.118,-.5,.0015),(.112,8,.004),oaks[i%5],bev=0)
 for s in (-1,1):
-    y=-3.0
+    y=-3.0 if ROOM=='planks' else 9
     while y<3.1: w=R_.uniform(.15,.22); box((s*3.13,y+w/2,1.25),(.04,w-.005,2.5),plank,bev=.0035); y+=w
 for z in (.085,2.27): box((0,WY-.018,z),(6.2,.036,.14),rail,bev=.005)
 for x,w in seams:
@@ -92,7 +126,7 @@ def bar(y,z,cx,half,lbs,sleeve=.26):
 SPOT=dict(rack=(1.20,1.55),bench=(.90,.38),tree=(-.93,.50),floorbar=1.15,bells=((-.60,-.36,.35),(-.50,-.66,.10)),kettles=((.44,-.42,.085),),bag=(-1.62,1.9))
 THINGS={}; _seen=set()
 def thing(name):      # everything made since the last call belongs to this one
-    new=[o for o in bpy.data.objects if o.name not in _seen and o.type in ('MESH','CURVE')]; _seen.update(o.name for o in bpy.data.objects)
+    new=[o for o in bpy.data.objects if o.name not in _seen and o.type in ('MESH','CURVE','FONT')]; _seen.update(o.name for o in bpy.data.objects)
     if name: THINGS[name]=new
 thing(None)
 # power rack, back right, with the bar sitting in its hooks
@@ -126,7 +160,7 @@ def lean(x,lb,spin=0):
     th=math.atan(.24); r=RAD[lb]; h=TH[lb]/2; disc((x,WY-.037-(r*math.sin(th)+h*math.cos(th)),r*math.cos(th)+h*math.sin(th)),(0,-math.cos(th),math.sin(th)),lb,iron_,raised,spin)
 if not MAP: lean(-.56,45,.15); thing('wall plate 1'); lean(-.02,35,-.1); thing('wall plate 2'); lean(.50,45,-.2); thing('wall plate 3')
 # one jump rope over a hook
-def rope(x,z):
+def rope(x,z,WY=WY):      # WY: the face of what it hangs on
     lea=mat('rope',(.20,.11,.05),.55,bump=.3,scale=300); hnd=woodmat('handle',((.12,.05,.02),(.25,.12,.05)),2,.4,.2)
     cyl((x,WY,z),(x,WY-.085,z),.007,nail,14); cyl((x,WY-.085,z-.002),(x,WY-.085,z+.022),.007,nail,14); cyl((x,WY+.001,z),(x,WY-.006,z),.022,nail,24)
     cu=bpy.data.curves.new('rope','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0055; cu.bevel_resolution=4
@@ -222,7 +256,7 @@ def rack(cx,cy,w,d=1.0,h=2.18,bz=1.42,lbs=(45,45,35),barred=True):
     box((cx,cy+d,.06),(w-.07,.075,.10),paint)
     if barred:
         for x in (a,b): box((x,cy-.065,bz-.032),(.05,.075,.035),nail); box((x,cy-.098,bz),(.05,.012,.06),nail)
-        bar(cy-.0725,bz,cx,w/2+.045,lbs,.24)
+        if lbs: bar(cy-.0725,bz,cx,w/2+.045,lbs,.24)
 def dbrack(cx,cy,w,tiers=(.24,.54,.84),n=5):      # angled shelves of silver dumbbells, ends toward us
     paint=iron if style=='day' else globals()['paint']      # dark by day, or it is lost against the white wall
     for s in (-1,1):
@@ -279,14 +313,16 @@ def towel(x,y,z,w=.16,l=.34):      # thrown over the bar: down the front, down t
             V.append((x+a*w*(1-.10*min(1,s*3)),y+y_,z+(.019*math.cos(min(1,s/.03)*math.pi/2))-max(0,s-.03)*(1 if t<0 else .8)))
     F=[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(m) for i in range(n)]
     me=bpy.data.meshes.new('towel'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('towel',me); bpy.context.collection.objects.link(o); me.materials.append(cloth_); k=o.modifiers.new('s','SOLIDIFY'); k.thickness=.006
-if MAP:
+if MAP and SPACE!='rack': thing(None); exec(open('machines.py').read()); spaces(SPACE)
+elif MAP:
     thing(None)
-    rack(0,1.55,1.16,bz=1.46,lbs=(45,35)); towel(.40,1.4775,1.46); thing('rack')
+    rack(0,1.55,1.16,bz=1.46,lbs=None); thing('rack')
+    bar(1.4775,1.46,0,1.16/2+.045,(45,35),.24); thing('bar'); towel(.40,1.4775,1.46); thing('towel')
     dbrack(-1.10,2.86,.86); thing('dumbbell rack')
     lean(.42,45,.2); thing('wall plate 1'); lean(.86,35,-.1); thing('wall plate 2')
     tree(2.78,.62); thing('plate tree')
     bench(.66,-.95,math.radians(-158)); thing('bench')
-    bell(-.46,-.55,.5); thing('dumbbell'); kettle(-.80,.12,.085); thing('kettlebell')
+    bell(-.46,-.55,.5); thing('dumbbell'); kettle(-.62,.12,.085); thing('kettlebell')
     legpress(1.98,1.75); thing('leg press'); cable_(-2.02,2.60); thing('cables'); calf(-2.52,1.22); thing('calf raise')
     preacher(-1.95,.10,math.radians(25)); thing('preacher curl'); bag(1.28,2.55,1.62,.92,.15); thing('bag')
     lean(-.05,45,.5); thing('wall plate 3'); kettle(1.42,.55,.095); thing('kettlebell 2'); bell(1.55,.05,1.0); thing('dumbbell 2')
@@ -295,8 +331,36 @@ if MAP:
                     ('ph-archer',-1.10,1.45,.20),('ph-lat-spread',-.46,1.43,.185),('ph-triceps',-.16,1.43,.17),('ph-kneel',.14,1.43,.17),('ph-biceps',.45,1.43,.20),
                     ('ph-vacuum',-1.46,1.93,.19),('ph-atlas',-1.42,1.46,.18),('ph-thighs',1.72,1.95,.20),('ph-mantis',2.62,1.50,.20)):
         im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
-    thing('photographs'); flag('flag',2.28,1.93,.56,.36); thing('flag'); clock(1.24,2.06,.09); thing('clock'); rope(1.02,1.46); thing('rope')
-    shelf(-2.35,1.62,.56); thing('shelf')
+    flag('flag',2.28,1.93,.56,.36); clock(1.24,2.06,.09); shelf(-2.35,1.62,.56); thing('wall'); rope(-.583,1.25,1.55-.036); thing('rope')      # on the left post of the rack, as the gloves are on the right one
+    # what can be earned (app/gym.js): the places that wait for it, and the things. They are only seen in their own pictures (LAYERS)
+    if LAYERS:
+        gx,gz=.583,.745; gy=1.55-.036      # a peg on the front of the right rack post, below his hand
+        cyl((gx,gy,gz),(gx,gy-.05,gz+.006),.006,chrome,16); cyl((gx,gy-.05,gz+.006),(gx,gy-.054,gz+.0065),.011,chrome,20); thing('peg')
+        px,pz,pw=-.40,.80,.155; ph=pw*1.35
+        fw=.035; y=WY-.016
+        for s_ in (-1,1): box((px+s_*(pw/2+fw/2),y,pz),(fw,.032,ph+2*fw),frame,bev=.005); box((px,y,pz+s_*(ph/2+fw/2)),(pw+.002,.032,fw),frame,bev=.005)
+        thing('frame'); box((px,WY-.006,pz),(pw+.004,.008,ph+.004),mat('backing',(.30,.21,.12),.9,bump=.3,scale=300,var=.1)); thing('backing')
+        bpy.ops.mesh.primitive_plane_add(size=1,location=(px,WY-.012,pz),rotation=(math.pi/2,0,0)); o=bpy.context.object; o.scale=(pw+.004,ph+.004,1); m=mat('p_earned',(1,1,1),.28,spec=.35); n=NT(m); im=n.add('TexImage'); im.image=bpy.data.images.load(os.path.abspath('pic-ph-earned.png')); n.link(im.outputs[0],n.n['Principled BSDF'].inputs['Base Color']); o.data.materials.append(m); thing('photo')
+        # a cup on a wooden block, between his leg and the rack
+        tx,ty=-.43,.95; box((tx,ty,.05),(.20,.20,.10),wood2,bev=.008); box((tx,ty-.101,.05),(.09,.004,.035),brass,bev=.001); thing('block')
+        def turned(pr,m_,sg=56):
+            V=[(r*math.cos(2*math.pi*i/sg),r*math.sin(2*math.pi*i/sg),h) for i in range(sg) for r,h in pr]; k_=len(pr)
+            F=[(i*k_+j,((i+1)%sg)*k_+j,((i+1)%sg)*k_+j+1,i*k_+j+1) for i in range(sg) for j in range(k_-1)]
+            me=bpy.data.meshes.new('cup'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('cup',me); o.location=(tx,ty,.10); bpy.context.collection.objects.link(o); me.materials.append(m_)
+        turned([(.0005,.0),(.062,.0),(.062,.018),(.050,.026),(.024,.036),(.014,.060),(.012,.085),(.021,.095),(.021,.104),(.012,.114),(.014,.130),(.034,.146),(.058,.172),(.071,.205),(.078,.245),(.084,.285),(.090,.290),(.090,.297),(.079,.297),(.070,.245),(.050,.18),(.0005,.150)],chrome)
+        for s_ in (-1,1):
+            cu=bpy.data.curves.new('ear','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0062; cu.bevel_resolution=5; sp=cu.splines.new('NURBS'); sp.points.add(5); sp.use_endpoint_u=True; sp.order_u=4
+            for p,q_ in zip(sp.points,((.078,.270),(.118,.285),(.135,.245),(.112,.200),(.080,.190),(.060,.180))): p.co=(tx+s_*q_[0],ty,.10+q_[1],1)
+            o=bpy.data.objects.new('ear',cu); bpy.context.collection.objects.link(o); cu.materials.append(chrome)
+        thing('cup')
+        if True:
+            with bpy.data.libraries.load(os.path.abspath('gloves.blend')) as (src,dst): dst.objects=[n for n in src.objects if src.objects]
+            K=.074; M=Matrix.Translation((gx,gy-.052,gz-1.42*K+.004))@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Scale(K,4)
+            G=[o for o in dst.objects if o and o.type in ('MESH','CURVE')]
+            for o in G: bpy.context.collection.objects.link(o)
+            bpy.context.view_layer.update()
+            for o in G: o.matrix_world=M@o.matrix_world
+            bpy.context.view_layer.update(); thing('gloves')
 if os.environ.get('CHECK'):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); box((0,0,.9),(.62,.40,1.8),red); thing('him')
@@ -340,7 +404,9 @@ if MAP: cam.data.shift_y=-.10/4.40      # the picture runs from 1.35 m below his
 
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.7 if CAM=='plates' else 0
 sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='16'
+if MAP and LAYERS: exec(open('layers.py').read()); sys.exit()
 sc.render.filepath=os.path.abspath(out+'-c.png'); print('built',time.time()-t0); bpy.ops.render.render(write_still=True); print('colour',time.time()-t0)
+if os.environ.get('QUICK'): sys.exit()      # a rough look, without the ink
 # what the ink pass reads: object, crease, depth; then which way things face
 def over(kind):
     m=bpy.data.materials.new(kind); m.use_nodes=True; n=NT(m); n.n.clear(); e=n.add('Emission'); o=n.add('OutputMaterial'); c=n.add('CombineColor'); n.link(c.outputs[0],e.inputs[0]); n.link(e.outputs[0],o.inputs[0])

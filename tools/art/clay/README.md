@@ -68,5 +68,28 @@ whenever the model changes, and copy the results into `art/`.
   each that shows his trunks (`app/bluecards.js` lists those). `cards.json` has
   the pose, side and closeness for the parts that needed choosing by eye; the
   rest pick their own best side.
-- `sketch.py outdir [name ...]`: the ballpoint sketches on the pages, inked by
-  `ballpoint.py`. The back double biceps on Stats is hand drawn; leave it be.
+- `sketch.py outdir [name ...]`: the drawings in the corners of the pages, like the
+  plates in an old muscle magazine. `ballpoint.py` does the pen work. He is always cut
+  to the middle of his picture.
+
+## The gym and everything in it
+
+Every thing in the gym is its own picture, so it can turn to chrome or gold, be put
+away, and stand up straight when the camera tips.
+
+1. Once: `SAVE=gloves.blend` in front of `stickers3d.py` for the boxing sticker keeps the
+   modeled gloves. Put the file next to `scene.py`.
+2. Draw them all: `bash gym.sh some-folder` (or `bash gym.sh some-folder day` for one look),
+   in a working copy of this folder that also has the wall pictures (`pic-*.png`). It draws
+   five empty rooms, one for each kind of wall, and then the five places to train: their
+   shadows alone, and each thing alone in each metal. What is done is kept, so a stopped run
+   carries on; delete a `.done` file to have that part drawn again.
+3. `python cut.py some-folder path/to/art` cuts them out, dims the dark ones, makes the small
+   pictures for the Move strip, and prints `PLACES` for `app/gymplaces.js`. It also saves
+   `day-rack.png` and so on, each place put back together, to look at.
+
+The machines are modeled in `machines.py`, part by part and in real sizes; `spaces()` at the
+end says what stands where. For a quick look at one place:
+`SPACE=legs ROOM=tin QUICK=1 python scene.py day x out .34 32 mapwide`.
+
+What each thing stands for is in `app/gym.js`; the plan is in `notes/gym-unlocks.md`.

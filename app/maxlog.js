@@ -2,7 +2,7 @@
 // single. Used on a Big Three lift's history page.
 
 import { h } from './ui.js';
-import { collect, findSticker } from './awards.js';
+import { collect } from './gym.js';
 import { dateKey, num, tidy } from './log.js';
 import { bests } from './strength.js';
 import { unitOf, toLbFrom } from './units.js';
@@ -28,8 +28,7 @@ export function maxLogger(ctx, liftId, liftName) {
     sound.play('stamp');
     const parts = [toLbFrom(value, unit) > before + 0.01 ? `${w.logRecord} ${liftName} ${tidy(value)} ${unit}` : w.logSaved];
     if (fresh.length) {
-      ctx.state.newStickers = [...(ctx.state.newStickers || []), ...fresh];
-      parts.push(`${w.newSticker} ${fresh.map(id => findSticker(id).name).join(', ')}`);
+      parts.push(`${words.gym.newToast} ${fresh.map(look => words.gym.things[look.split('-')[0]].steps[look]).join(', ')}`);
     }
     toast(parts.join(' '));
     ctx.refresh();

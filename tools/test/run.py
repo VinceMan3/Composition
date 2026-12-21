@@ -118,7 +118,7 @@ with sync_playwright() as p:
         page.click('text=Fix this page'); page.wait_for_selector('.title-input'); fits('page-fix'); page.click('text=Back without saving')
         page.click('.lift-link >> nth=0'); settle(page, 'lift'); fits('lift')
         go(page, 'library'); fits('library')
-        go(page, 'stickers'); fits('stickers'); page.click('.book-card >> nth=1'); fits('sticker-open'); part(page, 'backup'); fits('backup'); part(page, 'settings')
+        go(page, 'gym'); fits('gym'); part(page, 'backup'); fits('backup'); part(page, 'settings')
         go(page, 'stats'); fits('stats-full')
         for d in ['body', 'calendar', 'records', 'lifts']: part(page, d); fits('stats-' + d)
         go(page, 'calc'); fits('calc')
@@ -165,10 +165,9 @@ with sync_playwright() as p:
     page.evaluate("location.hash = 'filed'"); settle(page, 'today'); check('page filed with nothing filed goes to today', page.evaluate("location.hash") == '#today')
     page.evaluate("location.hash = 'nonsense'"); settle(page, 'cover')
     check('unknown address falls back to cover', True)
-    go(page, 'more'); part(page, 'stickers')
-    page.wait_for_function("[...document.querySelectorAll('.page .book-art img')].every(i => i.complete)")
-    over = page.evaluate("[...document.querySelectorAll('.page .book-card')].filter(c => c.querySelector('img').getBoundingClientRect().bottom > c.querySelector('.book-label').getBoundingClientRect().top + 1).map(c => c.dataset.sticker)")
-    check('sticker book: no picture lies over its name', over == [], str(over))
+    go(page, 'more'); part(page, 'gym')
+    page.wait_for_function("[...document.querySelectorAll('.page .gym-view img')].every(i => i.complete)")
+    check('gym page: every thing has its picture', page.evaluate("[...document.querySelectorAll('.page .gym-view img')].filter(i => i.naturalWidth > 0).length") == 23)
     part(page, 'settings')
     check('turning pages: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
@@ -286,8 +285,8 @@ with sync_playwright() as p:
     totals = [t.replace(',', '') for t in page.locator('.total-n').all_text_contents()]
     check('totals: 1 lift, 2 sets, 1850 lb', totals[:3] == ['1', '2', '1850'], str(totals))
     check('stamp lands', page.evaluate("getComputedStyle(document.querySelector('.stamp-big')).visibility") == 'visible')
-    check('first page has no records', page.locator('.record:not(.is-sticker)').count() == 0 and page.text_content('.compare-change') == 'first time')
-    check('one page earns no sticker: they are hard to earn', page.locator('.record.is-sticker').count() == 0 and saved(page)['earned'] == {}, str(saved(page)['earned']))
+    check('first page has no records', page.locator('.record:not(.is-gym)').count() == 0 and page.text_content('.compare-change') == 'first time')
+    check('one page earns nothing for the gym: it is hard to earn', page.locator('.record.is-gym').count() == 0 and saved(page)['gym']['earned'] == {}, str(saved(page)['gym']))
     tab(page, 'notebook'); check('notebook lists the page', 'Push day' in page.inner_text('.filed-list') and '1 lift · 2 sets' in page.inner_text('.filed-list'))
     go(page, 'cover'); check('cover says filed today', 'Filed today'.upper() in page.inner_text('.cover-card').upper())
     check('first page: no console errors', not errors, '; '.join(errors[:4]))
@@ -320,7 +319,7 @@ with sync_playwright() as p:
     check('tapping a folded lift opens it; a timed one counts seconds', page.locator('.lift.is-open').count() == 1 and 'SEC' in page.inner_text('.set-cols').upper())
     check('and the one you left says how far it got', '1 of 2' in page.inner_text('.lift:has-text("Dumbbell Fly")'))
     page.click('text=File page'); page.click('css=.page-foot >> text=Tap again'); settle(page, 'filed'); page.wait_for_timeout(700)
-    check('record is called out', page.locator('.record:not(.is-sticker)').count() == 1 and 'Bench Press' in page.inner_text('.record:not(.is-sticker)') and 'est. max 222 lb · was 216' in page.inner_text('.record:not(.is-sticker)'), page.locator('.record').first.inner_text() if page.locator('.record').count() else 'none')
+    check('record is called out', page.locator('.record:not(.is-gym)').count() == 1 and 'Bench Press' in page.inner_text('.record:not(.is-gym)') and 'est. max 222 lb · was 216' in page.inner_text('.record:not(.is-gym)'), page.locator('.record').first.inner_text() if page.locator('.record').count() else 'none')
     rows = page.locator('.compare-row').all_inner_texts()
     check('each lift compares with last time', len(rows) == 2 and '+5 lb' in rows[0] and 'same' in rows[1], str(rows))
     page.screenshot(path=f'{OUT}/filed-record.png')
@@ -379,53 +378,20 @@ with sync_playwright() as p:
     check('settings: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
-    # ---------- the gold plate on the cover, the stickers on the back cover ----------
+    # ---------- the gold plate on the cover, the gym page ----------
     ctx, page, errors = open_app(browser)
-    check('the front cover has no stickers on it', page.locator('.page-cover .sticker').count() == 0)
     check('the gold plate greets someone new', 'Page one is waiting' in page.inner_text('.gold'), page.inner_text('.gold'))
     lies = page.evaluate("""() => { const b = ['.verse', '.gold', '.cover-card'].map(q => document.querySelector(q).getBoundingClientRect()); return [b[1].top - b[0].bottom, b[2].top - b[1].bottom, b[1].left, innerWidth - b[1].right]; }""")
     check('the plate lies between the verse and the card, touching neither', min(lies[:2]) >= 4 and min(lies[2:]) > 10, str(lies))
     check('the today card is small', page.evaluate("document.querySelector('.cover-card').offsetHeight") < 90)
-    go(page, 'stickers')
-    check('four stickers come with the notebook', page.locator('.sticker-layer .sticker').count() == 4)
-    ready = "document.fonts.status === 'loaded' && document.querySelector('.sticker-layer') && [...document.querySelectorAll('.sticker-layer img')].every(i => i.complete && i.naturalWidth)"
-    page.wait_for_function(ready); page.wait_for_timeout(400)
-    boxes = page.evaluate("[...document.querySelectorAll('.sticker-layer .sticker')].map(s => [s.offsetLeft, s.offsetTop, s.offsetWidth, s.offsetHeight])")
-    spread = max(b[1] for b in boxes) - min(b[1] for b in boxes)
-    check('stickers are scattered, not in a row', spread > 90 and min(b[2] for b in boxes) >= 60, str(boxes))
-    on = page.evaluate("(() => { const L = document.querySelector('.sticker-layer'); return [...L.children].every(s => s.offsetLeft >= 0 && s.offsetTop >= 0 && s.offsetLeft + s.offsetWidth <= L.clientWidth + 1 && s.offsetTop + s.offsetHeight <= L.clientHeight + 1); })()")
-    check('every sticker is on the board', on, str(boxes))
-    spots = "[...document.querySelectorAll('.sticker-layer .sticker')].map(s => [s.offsetLeft, s.offsetTop, s.offsetWidth])"
-    first = page.evaluate(spots); off = []
-    for name in ['today', 'cover']:
-        tab(page, name); go(page, 'stickers'); page.wait_for_function(ready); page.wait_for_timeout(200); again = page.evaluate(spots)
-        if any(abs(a - b) >= 2 for p, q in zip(first, again) for a, b in zip(p, q)): off.append((name, again))
-    check('stickers nobody has moved are in the same spots each time', not off, f'{first} {off}')
-    gl_ = '.sticker[aria-label="Hanging Gloves sticker"]'
-    g = page.locator(gl_); g.scroll_into_view_if_needed(); b0 = g.bounding_box()
-    page.mouse.move(b0['x'] + b0['width'] / 2, b0['y'] + b0['height'] / 2); page.mouse.down()
-    page.mouse.move(b0['x'] + b0['width'] / 2 + 60, b0['y'] + b0['height'] / 2 + 70, steps=8); page.mouse.up()
-    page.wait_for_timeout(650)   # it settles back from its lean
-    b1 = g.bounding_box(); pos = saved(page)['stickers'].get('gloves'); at = lambda: page.evaluate("(s => [s.offsetLeft, s.offsetTop])(document.querySelector('.sticker[aria-label=\"Hanging Gloves sticker\"]'))"); a1 = at()
-    check('a sticker can be dragged', abs(b1['x'] - b0['x'] - 60) < 6 and abs(b1['y'] - b0['y'] - 70) < 6 and pos is not None, str(pos))
-    page.reload(); page.wait_for_selector('.page'); go(page, 'stickers'); page.wait_for_function(ready); page.wait_for_timeout(200)
-    a2 = at(); check('it stays where it was put', abs(a2[0] - a1[0]) < 3 and abs(a2[1] - a1[1]) < 3, f"{a1} {a2}")
-    page.locator('.sticker[aria-label="Contest Ribbons sticker"]').click()
-    check('a tap names the sticker', toast(page) == 'Contest Ribbons')
-    # the sticker book
-    n_all = page.locator('.book-card').count()
-    check('book lists every sticker, all but the four that came with it still locked', n_all == page.locator('.book-card.is-locked').count() + 4 and f'0 of {n_all - 4}' in page.inner_text('.page'), page.inner_text('.page')[:60])
-    page.click('.book-card[data-sticker=bench-225]')
-    check('tapping a locked sticker says how to earn it', 'Bench press 225 lb.' in page.inner_text('.book-about') and page.locator('.book-about .btn').count() == 0)
-    page.click('.book-card[data-sticker=gloves]'); page.click('.book-about .btn')
-    check('a sticker can be peeled off the cover', saved(page)['stickers']['gloves'].get('off') is True and page.locator('.book-card.is-off').count() == 1 and page.inner_text('.book-about .btn').upper() == 'STICK IT ON THE COVER')
-    check('and it is gone from the board at once', page.locator('.sticker-layer .sticker').count() == 3)
-    page.click('.book-about .btn'); page.wait_for_function(ready); a3 = at()
-    check('and stuck back on, in the same place', page.locator('.sticker-layer .sticker').count() == 4 and abs(a3[0] - a1[0]) < 3, str(a3))
-    check('stickers: no console errors', not errors, '; '.join(errors[:4]))
+    go(page, 'gym')
+    check('the gym page lists 23 things in five places, none earned yet', page.locator('.gym-card').count() == 23 and page.locator('.gym-place').count() == 5 and page.locator('.gym-card.is-plain').count() == 23 and '0 of 44' in page.inner_text('.page'), page.inner_text('.page')[:80])
+    check('each says what it takes', all(t in page.inner_text('.gym-card[data-thing=bar]') for t in ('1000', '1250', '1500', '0 of 1000 lb')), page.inner_text('.gym-card[data-thing=bar]'))
+    check('nothing to put away yet', page.locator('.gym-card .btn').count() == 0)
+    check('gym page: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
-    # ---------- earning stickers ----------
+    # ---------- earning things for the gym ----------
     EARN = """() => {
       const set = (w, r) => ({ w: String(w), r: String(r), rpe: '', done: true });
       const day = n => '2026-10-' + String(n).padStart(2, '0');
@@ -443,12 +409,18 @@ with sync_playwright() as p:
     }"""
     ctx, page, errors = open_app(browser)
     page.evaluate(EARN); page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(900)
-    earned = sorted(saved(page)['earned'])
-    want = sorted(['bench-225', 'squat-315', 'dead-405', 'club-1000'])
-    check('past training earns the right stickers', earned == want, str(earned))
-    check('not the ones still out of reach', not {'pages-100', 'bag-50', 'road-100', 'bench-315', 'squat-495', 'dead-585'} & set(earned))
+    earned = sorted(saved(page)['gym']['earned'])
+    want = sorted(['bench-chrome', 'rack-chrome', 'plates-chrome', 'bar-chrome'])
+    check('past training earns the right metals', earned == want, str(earned))
+    check('and each keeps the day it happened', saved(page)['gym']['earned'] == {'rack-chrome': '2026-10-01', 'bench-chrome': '2026-10-03', 'plates-chrome': '2026-10-05', 'bar-chrome': '2026-10-05'}, str(saved(page)['gym']['earned']))
     check('the gold plate shows the Big Three and the next club', page.inner_text('.gold').split()[-2:] == ['pound', 'club'] and 'BIG THREE' in page.inner_text('.gold').upper(), page.inner_text('.gold'))
-    go(page, 'stickers'); check('earned stickers are on the back cover', page.locator('.sticker-layer .sticker').count() == 8); tab(page, 'cover')
+    go(page, 'gym'); page.wait_for_timeout(200)
+    src = "document.querySelector('.gym-card[data-thing=bench] img').src.split('/').pop()"
+    if '_local' not in BASE: check('an earned bench is shown in chrome', page.evaluate(src).startswith('gym-bench-chrome'), page.evaluate(src))
+    page.click('.gym-card[data-thing=bench] .btn')
+    check('it can be put away, and goes back to plain', saved(page)['gym']['away'] == {'bench': True} and page.inner_text('.gym-card[data-thing=bench] .btn').upper() == 'PUT IT OUT' and 'bench-chrome' in saved(page)['gym']['earned'], str(saved(page)['gym']))
+    page.click('.gym-card[data-thing=bench] .btn'); check('and put out again', saved(page)['gym']['away'] == {'bench': False})
+    tab(page, 'cover')
     page.screenshot(path=f'{OUT}/cover-full.png')
     check('earning: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
@@ -539,7 +511,7 @@ with sync_playwright() as p:
     check('step 3: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
-    # ---------- tougher stickers ----------
+    # ---------- harder things to earn ----------
     STRONG = """() => {
       const set = (w, r) => ({ w: String(w), r: String(r), rpe: '', done: true });
       const lifts = [{ liftId: 'squat', sets: [set(405, 1)] }, { liftId: 'bench-press', sets: [set(275, 1), set(225, 12)] }, { liftId: 'deadlift', sets: [set(500, 1)] }];
@@ -548,43 +520,69 @@ with sync_playwright() as p:
     }"""
     ctx, page, errors = open_app(browser)
     page.evaluate(STRONG); page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300)
-    e = saved(page)['earned']
-    check('clubs count real lifts: 1180 earns the 1000 club only', 'club-1000' in e and 'club-1250' not in e, str(sorted(e)))
-    check('an estimated max does not earn a club', 'club-1500' not in e)
+    e = saved(page)['gym']['earned']
+    check('clubs count real lifts: 1180 earns chrome plates only', 'bar-chrome' in e and 'bar-black' not in e, str(sorted(e)))
+    check('an estimated max does not earn a club', 'bar-gold' not in e)
     tab(page, 'stats'); part(page, 'body'); page.fill('.weigh-in', '180'); page.click('.weigh-row .btn'); page.wait_for_timeout(250)
-    e = saved(page)['earned']
+    e = saved(page)['gym']['earned']
     check('weighing in is saved', saved(page)['weighins'][-1]['w'] == 180)
-    check('no Elite stickers until the standards are picked', not any(k.startswith('elite-') for k in saved(page)['earned']))
+    check('no cup until the standards are picked', not any(k.startswith('cup-') for k in saved(page)['gym']['earned']))
     part(page, 'lifts'); page.click('.standards-row .chip:text-is("Men")'); page.wait_for_timeout(300); part(page, 'body')
     page.fill('.weigh-in', '180'); page.click('.weigh-row .btn'); page.wait_for_timeout(250)
-    e = saved(page)['earned']
+    e = saved(page)['gym']['earned']
     said = toast(page)
-    check('Elite stickers go by the standards: a 500 deadlift at 180 lb is Elite, a 405 squat and 275 bench are not yet', 'elite-dead' in e and 'elite-squat' not in e and 'elite-bench' not in e, str(sorted(e)))
-    check('earning one says so, even from the Stats page', 'New sticker' in said, said)
+    check('the cup goes by the standards: a 500 deadlift at 180 lb is Elite, a 405 squat and 275 bench are not yet', 'cup-chrome' in e and 'cup-gold' not in e, str(sorted(e)))
+    check('earning one says so, even from the Stats page', 'Silver cup' in said, said)
     page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1'));
       d.pages[0].lifts[1].sets.push({ w: '225', r: '12', rpe: '', done: true });
       localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
     page.reload(); page.wait_for_selector('.page')
-    check('a million pounds is still far off', 'million' not in saved(page)['earned'])
+    check('a million pounds is still far off', 'bells-gold' not in saved(page)['gym']['earned'])
     page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1'));
       const set = { w: '400', r: '10', rpe: '', done: true };
       for (let i = 0; i < 250; i++) d.pages.push({ id: 'm' + i, date: '2026-11-01', title: 'Volume', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [{ liftId: 'squat', sets: [set] }], cardio: [] });
       localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
     page.reload(); page.wait_for_selector('.page')
-    check('a million pounds moved earns its sticker', 'million' in saved(page)['earned'])
-    # the fresh start: stickers from the old list come off, and the lifting ones have to be lifted for again
-    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); delete d.stickersSince;
-      d.earned = { 'first-page': '2026-10-01', 'bench-225': '2026-10-01' }; d.stickers = { 'bench-225': { x: .1, y: .1, z: 3 }, gloves: { x: .2, y: .5, z: 2 } };
+    check('a million pounds moved turns the dumbbells gold', 'bells-gold' in saved(page)['gym']['earned'])
+    # someone who had stickers: they are kept safe in the notebook, and the gym counts everything they ever did
+    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); delete d.gym;
+      d.earned = { 'bench-225': '2026-10-01' }; d.stickers = { gloves: { x: .2, y: .5, z: 2 } }; d.stickersSince = '2026-11-01';
       d.pages = d.pages.slice(0, 120); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
     page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300); d = saved(page)
-    check('fresh start: old stickers come off, pages stay, and the long hauls still count', list(d['earned']) == ['pages-100'] and len(d['pages']) == 120 and d['stickersSince'] == TODAY[:10] and 'gloves' in d['stickers'] and 'bench-225' not in d['stickers'], str([d['earned'], d['stickersSince'], d['stickers']]))
-    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1'));
-      d.pages.push({ id: 'new', date: '2026-11-13', title: 'New', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [{ liftId: 'bench-press', sets: [{ w: '230', r: '1', rpe: '', done: true }] }], cardio: [] }); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
-    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(900)
-    check('fresh start: lifting it again earns it, and the wipe happens only once', sorted(saved(page)['earned']) == ['bench-225', 'pages-100'], str(saved(page)['earned']))
-    go(page, 'stickers'); page.wait_for_timeout(900)
-    check('a new sticker is slapped on the back cover', page.evaluate("(s => s.classList.contains('is-slapped') && getComputedStyle(s).visibility === 'visible')(document.querySelector('.sticker[aria-label=\"Two Plate Bench sticker\"]'))"))
-    check('stickers: no console errors', not errors, '; '.join(errors[:4]))
+    check('old stickers are kept safe, and the gym counts from the first page', d['stickers'] == {'gloves': {'x': .2, 'y': .5, 'z': 2}} and d['earned'] == {'bench-225': '2026-10-01'} and {'bench-chrome', 'photo-hung', 'bar-chrome'} <= set(d['gym']['earned']) and len(d['pages']) == 120, str([d['gym'], d['stickers']]))
+    # weeks in a row, miles, and what stays earned
+    page.evaluate("""() => { const p = [], at = n => new Date(Date.UTC(2026, 0, 5) + n * 864e5).toISOString().slice(0, 10);
+      for (let w = 0; w < 13; w++) for (const d of [0, 2, 4]) if (!(w === 6 && d === 4)) p.push({ id: `w${w}${d}`, date: at(w * 7 + d), title: 'Run', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [], cardio: [{ kindId: 'running', values: { miles: '7', minutes: '60' }, done: true }] });
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft: null, customLifts: [], pages: p })); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300)
+    check('250 miles turn the rope gold; a broken week starts the count again', list(saved(page)['gym']['earned']) == ['rope-gold'], str(saved(page)['gym']))
+    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); d.pages.push({ ...d.pages[0], id: 'missing', date: '2026-02-20' }); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300)
+    check('twelve weeks in a row earn the chrome kettlebell, on the day the twelfth was made', saved(page)['gym']['earned'].get('kettle-chrome') == '2026-03-27', str(saved(page)['gym']))
+    page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); d.pages = d.pages.slice(0, 3); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300)
+    check('what is earned stays earned', set(saved(page)['gym']['earned']) == {'rope-gold', 'kettle-chrome'})
+    # the page that earns it: the filed page shows the thing itself
+    page.evaluate("""() => { const p = Array.from({ length: 49 }, (_, i) => ({ id: 'h' + i, date: new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10), title: 'Day', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [], cardio: [] }));
+      const draft = { id: 'fifty', date: '2026-11-13', title: 'Fifty', startedAt: 1, lifts: [{ liftId: 'squat', sets: [{ w: '200', r: '5', rpe: '', done: true }] }], cardio: [] };
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft, customLifts: [], pages: p })); }""")
+    page.reload(); page.wait_for_selector('.page'); tab(page, 'today')
+    page.click('text=File page')
+    settle(page, 'filed'); page.wait_for_timeout(700)
+    check('filing the 50th page hangs your photograph, and says so there and then', page.locator('.record.is-gym').count() == 1 and 'Your photograph' in page.inner_text('.record.is-gym') and page.evaluate("document.querySelector('.record.is-gym img').naturalWidth") > 0, page.inner_text('.page')[:200])
+    page.screenshot(path=f'{OUT}/filed-earned.png')
+    # the machines: each goes by its own lift, cables by sets, the deadlift bar by bodyweight
+    page.evaluate("""() => { const set = (w, n = 1) => Array.from({ length: n }, () => ({ w: String(w), r: '5', rpe: '', done: true })), lift = (liftId, w, n) => ({ liftId, sets: set(w, n) });
+      const day = (n, lifts) => ({ id: 'm' + n, date: '2026-10-0' + n, title: 'Day', startedAt: 0, filedAt: 1, unit: 'lb', lifts, cardio: [] });
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft: null, customLifts: [], weighins: [{ date: '2026-09-01', w: 150 }],
+        pages: [day(1, [lift('lat-pulldown', 179), lift('leg-press', 1000), lift('lying-leg-curl', 100), lift('seated-leg-curl', 140), lift('deadlift', 299)]), day(2, [lift('deadlift', 300), lift('lat-pulldown', 180), lift('chest-dip', 90), lift('triceps-pushdown', 50, 498)])] })); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(500); e = saved(page)['gym']['earned']
+    check('each machine goes by its own lift', e == {'sled-chrome': '2026-10-01', 'sled-gold': '2026-10-01', 'legcurl-chrome': '2026-10-01', 'pulldown-chrome': '2026-10-02', 'floorbar-chrome': '2026-10-02', 'dips-chrome': '2026-10-02', 'crossover-chrome': '2026-10-02'}, str(e))
+    # standing somewhere else, from the page
+    go(page, 'gym'); page.click('[data-spot=legs]'); page.wait_for_function("document.getElementById('garage').dataset.spot === 'legs'", timeout=6000)
+    check('Stand here moves him, and the button says he is there', saved(page)['gym']['spot'] == 'legs' and page.locator('button[data-spot=legs]').first.is_disabled() and page.evaluate("document.getElementById('garage').dataset.wall") == 'tin')
+    page.reload(); page.wait_for_selector('.page'); check('and he is still there next time', page.evaluate("document.getElementById('garage').dataset.spot") == 'legs')
+    check('gym: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
     # ---------- the round timer ----------
@@ -940,14 +938,6 @@ with sync_playwright() as p:
     box.click(); page.keyboard.press('Control+End'); page.keyboard.type(' day'); page.keyboard.press('Enter'); page.wait_for_timeout(100)
     check('typing in the title saves, Enter finishes it', saved(page)['draft']['title'] == 'Upper body power and conditioning day' and page.evaluate("document.activeElement.className") != 'title-input')
     page.click('text=Tear out this page'); page.click('text=Tap again to throw it away')
-    # stickers move as a layer, then settle
-    go(page, 'stickers'); page.wait_for_timeout(500)
-    g = page.locator('.sticker[aria-label="Hanging Gloves sticker"]'); g.scroll_into_view_if_needed(); b0 = g.bounding_box()
-    page.mouse.move(b0['x'] + 30, b0['y'] + 30); page.mouse.down(); page.mouse.move(b0['x'] + 90, b0['y'] + 80, steps=5)
-    mid = page.evaluate("(s => [s.style.translate, s.style.left])(document.querySelector('.sticker[aria-label=\"Hanging Gloves sticker\"]'))")
-    page.mouse.up()
-    after = page.evaluate("(s => s.style.translate)(document.querySelector('.sticker[aria-label=\"Hanging Gloves sticker\"]'))")
-    check('a held sticker slides as a layer and lands in place', mid[0] != '' and after == '' and abs(g.bounding_box()['x'] - b0['x'] - 60) < 6, f"{mid} {after}")
     check('round 7 fixes: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -1563,7 +1553,7 @@ with sync_playwright() as p:
     page.evaluate("document.documentElement.dataset.look = 'garage'")
     down = page.evaluate(room)
     check('the room: lights up for the paper look, lights down for the dim garage', 'garage-up' in up and 'garage-down' in down, up + ' / ' + down)
-    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [u.split('"')[1] for u in (up, down)])
+    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [next(x for x in u.split('"') if '/garage-' in x) for u in (up, down)])
     check('the room: both pictures load, sharp enough for a phone', min(sizes) >= 1000, str(sizes))
     check('the room: no errors', errors == [], str(errors))
     ctx.close()
@@ -1657,6 +1647,66 @@ with sync_playwright() as p:
         ctx.close()
     gl.close()
 
+    # ---------- things earned for the garage ----------
+    gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
+    ctx, page, errors = open_app(gl)
+    FILL = """([n, boxed]) => {
+      const pages = Array.from({ length: n }, (_, i) => ({ id: 'g' + i, date: new Date(Date.UTC(2026, 5, 1 + i)).toISOString().slice(0, 10), title: 'Day', startedAt: 0, filedAt: 1, unit: 'lb',
+        lifts: [{ liftId: 'squat', sets: [{ w: '200', r: '5', rpe: '', done: true }] }], cardio: i < boxed ? [{ kindId: 'heavy-bag', values: {}, done: true }, { kindId: 'speed-bag', values: {}, done: true }] : [] }));
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft: null, customLifts: [], pages }));
+    }"""
+    def room_with(n, boxed):
+        page.evaluate(FILL, [n, boxed]); page.reload(); page.wait_for_selector('.page'); tab(page, 'map')
+        page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
+        return page.evaluate("Object.fromEntries([...document.querySelectorAll('.room-thing')].map(e => [e.dataset.thing, e.dataset.gym]))")
+    def read_tag(id):
+        page.evaluate("document.querySelector('.room-tag')?.remove()")
+        at = page.evaluate("""id => { const b = document.querySelector(`.room-thing[data-thing="${id}"]`).getBoundingClientRect();      // a spot on it that he does not stand in front of
+          return [b.left + b.width / 2, b.top + b.height / 2, b.left, b.right, b.top, b.bottom]; }""", id)
+        page.mouse.click(at[0], at[1]); page.wait_for_timeout(500)
+        tag_ = page.locator('.room-tag'); return (tag_.inner_text() if tag_.count() else ''), at
+    loaded = "[...document.querySelectorAll('.room-thing')].filter(i => !i.complete || !i.naturalWidth).map(i => i.dataset.gym)"
+    got = room_with(49, 24); mine = lambda g: {k: g.get(k) for k in ('gloves', 'photo', 'bar', 'cup')}
+    check('garage: every thing has its picture', page.evaluate(loaded) == [], str(page.evaluate(loaded)))
+    check('garage: one short of each number earns nothing', mine(got) == {'gloves': 'gloves', 'photo': 'photo', 'bar': 'bar', 'cup': 'cup'}, str(got))
+    for _id, _says in (('gloves', 'An empty peg'), ('photo', 'An empty frame')):
+        said, at = read_tag(_id)
+        check(f'garage: the empty place for the {_id} is on a phone\'s screen', at[2] >= 0 and at[3] <= 390 and at[4] > 0, str(at))
+        check(f'garage: tapping it says so, and what comes next', _says in said and ('25 days' in said or '50 pages' in said), said)
+    page.wait_for_timeout(4200); check('garage: the tag goes away by itself', page.locator('.room-tag').count() == 0)
+    # tipping the camera: everything keeps its height and its feet stay on the floor
+    SIZES = "Object.fromEntries([...document.querySelectorAll('.room-thing')].map(e => { const b = e.getBoundingClientRect(); return [e.dataset.thing, [b.width / b.height, b.height, b.bottom]]; }))"
+    level = page.evaluate(SIZES)
+    for _way, _to in (('down', 260), ('up', -420)):
+        page.mouse.move(195, 420); page.mouse.down(); page.mouse.move(195, 420 + _to, steps=8); page.mouse.up(); page.wait_for_timeout(700)
+        tipped = page.evaluate(SIZES)
+        off = {k: [round(tipped[k][0] / v[0], 2), round(tipped[k][1] / v[1], 2)] for k, v in level.items() if abs(tipped[k][0] / v[0] - 1) > .12 or abs(tipped[k][1] / v[1] - 1) > .12}
+        check(f'garage: dragging {_way} never stretches or squashes a thing', not off and abs(tipped['bench'][2] - level['bench'][2]) > 3, f"{off} {tipped['bench']} {level['bench']}")
+    got = room_with(50, 25)
+    check('garage: and the earned things theirs', page.evaluate(loaded) == [], str(page.evaluate(loaded)))
+    check('garage: the 25th boxing session and the 50th page earn them', got['gloves'] == 'gloves-red' and got['photo'] == 'photo-hung', str(got))
+    check('garage: on that day', saved(page)['gym']['earned'].get('gloves-red') == '2026-06-25' and saved(page)['gym']['earned'].get('photo-hung') == '2026-07-20', str(saved(page)['gym']))
+    for _id, _says in (('gloves', 'Red gloves'), ('photo', 'Your photograph')):
+        said, at = read_tag(_id); check(f'garage: the tag on the {_id} names it and says what gold takes', _says in said and 'gold' in said.lower(), said)
+    page.screenshot(path=f'{OUT}/garage-earned.png')
+    # moving to every place, and picking the walls
+    page.click('.map-move-btn'); page.wait_for_selector('.map-moves')
+    check('move: five places and five walls, big enough to tap, each with its picture', page.locator('.map-moves .map-pose').count() == 10 and page.locator('.map-moves .map-pose').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)"))
+    page.wait_for_function("[...document.querySelectorAll('.map-moves img')].every(i => i.complete && i.naturalWidth)", timeout=8000)
+    for _spot, _wall, _has in (('platform', 'hall', 'floorbar'), ('cables', 'brick', 'pulldown'), ('legs', 'tin', 'legcurl'), ('iron', 'concrete', 'pecdec'), ('rack', 'planks', 'bar')):
+        page.click(f'.map-moves [data-spot={_spot}]'); page.wait_for_function(f"document.getElementById('garage').dataset.spot === '{_spot}'", timeout=8000); page.wait_for_timeout(600)
+        check(f'move: {_spot} has its own walls and its own things', page.evaluate("document.getElementById('garage').dataset.wall") == _wall and page.locator(f'.room-thing[data-thing={_has}]').count() == 1 and page.evaluate(loaded) == [], str(page.evaluate(loaded)))
+        check(f'move: the lights are up again in {_spot}', page.evaluate("+getComputedStyle(document.getElementById('room-dip')).opacity") == 0)
+        page.screenshot(path=f'{OUT}/garage-{_spot}.png')
+    page.click('.map-moves [data-wall=brick]'); page.wait_for_function("document.getElementById('garage').dataset.wall === 'brick'", timeout=8000)
+    check('move: any wall goes with any place, and it is kept', saved(page)['gym']['walls'] == {'rack': 'brick'} and 'brick' in page.evaluate("getComputedStyle(document.getElementById('room-wall')).backgroundImage")[-200:] if '_local' not in BASE else True)
+    page.click('.map-move-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
+    check('move: the strip puts away', page.get_attribute('.map-move-btn', 'aria-expanded') == 'false')
+    page.mouse.click(170, 270); page.wait_for_timeout(900)
+    check('garage: his muscles still answer, and the tag makes way', page.locator('.map-dock.is-open').count() == 1 and page.locator('.room-tag').count() == 0)
+    check('garage: no errors', not errors, str(errors[:3]))
+    ctx.close(); gl.close()
+
     # ---------- the live 3D figure on the Map tab ----------
     gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
     ctx, page, errors = open_app(gl)
@@ -1676,7 +1726,7 @@ with sync_playwright() as p:
         covers = "(() => { const r = document.getElementById('room').getBoundingClientRect(); return [-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight].map(Math.round); })()"
         check('3D: the garage fills the screen behind him', page.locator('.garage-view .map-3d').count() + page.locator('.garage-view canvas').count() > 0 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the still picture of him has stepped out, so there is one of him', page.evaluate("document.getElementById('him').hidden"))
-        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34))[1]; const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
+        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34)).find(x => x.includes('/garage-')); const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
         check('3D: the garage picture loads, sharp enough for a phone', pic[0] >= 1400, str(pic)[:80])
         if '_local' not in page.url:
             show = page.evaluate("async () => (await import(new URL('app/figure/map3d.js', document.baseURI))).reach()")
@@ -1827,7 +1877,7 @@ with sync_playwright() as p:
     tab(page, 'cover'); check('reduced motion: no console errors', not errors)
     ctx.close()
 
-    # ---------- the feel: switches, tabs, buttons, find boxes, stickers ----------
+    # ---------- the feel: switches, tabs, buttons, find boxes ----------
     ctx, page, errors = open_app(browser)
     page.evaluate(MONTHS); page.reload(); page.wait_for_selector('.page')
     tab(page, 'more')

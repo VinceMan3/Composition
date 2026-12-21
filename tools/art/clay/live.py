@@ -80,7 +80,7 @@ h_=((P-trh)@Rm-[0,1.53,-.01])/1.07+[0,1.53,-.01]; x_=np.abs(h_[:,0]); y_=h_[:,1]
 browy=np.interp(x_,[.010,.030,.050],[.0200,.0248,.0172]); brow=np.exp(-((y_-browy)/.0036)**4)*np.clip((x_-.010)/.004,0,1)*np.clip((.049-x_)/.010,0,1)
 xe_=x_-.0305; ye_=y_-.0050-.08*xe_; w_=np.clip(1-(xe_/.0150)**2,0,1); ball_=np.sqrt(xe_**2+(y_-.0055)**2+(z_-.0625)**2)
 eye_=np.exp(-((ye_-.0042*w_)/.0011)**2)*(w_>0); iris=np.clip(1.5-np.hypot(xe_+.0005,y_-.0060)/.0036,0,1)*(ball_<.0138)
-lip=np.exp(-((y_+.0583+.0010*(x_/.0275))/.0011)**2)*np.clip((.026-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.42,eye_*.85,iris*.80,lip*.45]),0)
+lip=np.exp(-((y_+.0597+.0010*(x_/.0275))/.0011)**2)*np.clip((.026-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.42,eye_*.85,iris*.80,lip*.45]),0)
 _,hi=cKDTree(tv).query(tp,workers=-1); Nt=Nt[hi]; tp=tp+Nt*(.0022*np.clip(t['cut'][hi]/.004,.45,1))[:,None].astype(np.float32)
 D,k=cKDTree(tv).query(P,workers=-1); P=P-N*(np.clip((.016-D)/.006,0,1)*(.35+.65*np.clip((t['cut'][k]-.001)/.004,0,1))*.0050)[:,None]      # tucked in under the cloth
 A=graph(T,ns)
@@ -162,7 +162,9 @@ groove=np.maximum(groove*.85,np.clip(-cav*0,0,1))
 _,kt=cKDTree(P).query(tp,k=6,workers=-1); avg=lambda a:a[kt].mean(1)
 # skin under them was cut away, so ask the first model too
 qt,Wt=near(tp,Nt); Wbt=np.zeros((len(tp),NB),np.float32); j=jn0[qt]; ww=(w0[qt]*Wt[...,None]).reshape(len(tp),-1); np.add.at(Wbt,(np.repeat(np.arange(len(tp)),ww.shape[1]),j.reshape(len(tp),-1).ravel()),ww.ravel())
-At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in('glute-max','glute-med')])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),24,A=At)*calt[:,None]*.45; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
+# these hip muscles show through the cloth when they are picked, or nobody could see them
+UNDER=('glute-max','glute-med','tfl','hip-flexors'); a_,b_=np.array([.108,.945]),np.array([.052,.862]); xy=np.c_[np.abs(tp[:,0]),tp[:,1]]; t_=np.clip(((xy-a_)@(b_-a_))/((b_-a_)@(b_-a_)),0,1); psoas=(np.linalg.norm(xy-a_-t_[:,None]*(b_-a_),axis=1)<.023)&(tp[:,2]>.02)
+At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); pt_[psoas]=PN.index('hip-flexors')+1; o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in UNDER])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in UNDER])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in UNDER])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),24,A=At)*calt[:,None]*.45; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
 rimD,_=cKDTree(tp).query(P[:1]) ; cutt=t['cut'][hi]; band=t['band'][hi]
 # ---- veins: drawn as lines round each bone (how far along, and degrees round it: 0 front, 90 outside, -90 inside)
 from scipy.interpolate import PchipInterpolator as Pc

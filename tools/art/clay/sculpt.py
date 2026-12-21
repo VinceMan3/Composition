@@ -56,9 +56,9 @@ def ell(cx,cy,cz,a,b,c_,tilt=0):
     X=x-cx;Y=y-cy;Z=z-cz; ct,s=np.cos(tilt),np.sin(tilt); Y,Z=Y*ct-Z*s,Y*s+Z*ct; return eg(X,Y,Z,a,b,c_)
 exec(open('face.py').read())
 ish=f<.004; body=-sd[sl]
-egg=ell(0,0,0,.08,.12,.11); body=-U(-body,-np.minimum((y+.075)*.8,.02-egg).clip(-.06,.03),.018)      # make room for the head, easing out of the neck with no step
+egg=ell(0,0,0,.08,.12,.11); body=-U(-body,-np.minimum((y+.075+.035*np.clip(z/.05,0,1))*.8,.02-egg).clip(-.06,.03),.018)      # make room for the head, easing out of the neck with no step
 na=bone('neck')[0]+[0,0,-.004]; nb=Rm(np.array([0,1.590,-.034]))+tr; dn=nb-na; tn=np.clip(((g-na)@dn)/(dn@dn),0,1); nape=np.linalg.norm(g-na-tn[...,None]*dn,axis=-1)-.047
-sd[sl]=-U(U(body,f,.016),nape,.030); kn=np.exp(-((y+.070)/.034)**4)*np.clip((.030-z)/.03,0,1); sd[sl]=sd[sl]*(1-kn)+ni.gaussian_filter(sd[sl],6)*kn; ish=ish&(kn<.5); keep=sd[sl].copy(); sd=ni.gaussian_filter(sd,.8); sd[sl]=np.where(ish|(np.abs(y)<.11)&(y>-.08),ni.gaussian_filter(keep,.5),sd[sl]); say('head')
+sd[sl]=-U(U(body,f,.016),nape,.030); kn=np.exp(-((y+.070)/.034)**4)*np.clip((.004-z)/.03,0,1); sd[sl]=sd[sl]*(1-kn)+ni.gaussian_filter(sd[sl],6)*kn; ish=ish&(kn<.5); keep=sd[sl].copy(); sd=ni.gaussian_filter(sd,.8); sd[sl]=np.where(ish|(np.abs(y)<.12)&(y>-.08-.035*(z>.03)),ni.gaussian_filter(keep,.5),sd[sl]); say('head')
 lb_,_=ni.label(sd>0); big_=np.bincount(lb_.ravel()); big_[0]=0; sd[(lb_>0)&(lb_!=big_.argmax())]=-.004; del lb_
 V,F,N,_=measure.marching_cubes(sd,0); F=F.astype(np.int64)
 # one finer mesh: every triangle in four
@@ -75,7 +75,7 @@ def headf(h):
         X=L_['x']-cx;Y=L_['y']-cy;Z=L_['z']-cz; ct,s=np.cos(tilt),np.sin(tilt); Y,Z=Y*ct-Z*s,Y*s+Z*ct; return eg(X,Y,Z,a,b,c_)
     L_['ell']=ell; exec(open('face.py').read(),L_); return L_['f'].astype(np.float64)
 toH=lambda p:((p-tr)@Rmat-[0,1.53,-.01])/1.07+[0,1.53,-.01]
-H=toH(Vw); inh=(np.linalg.norm((H-[0,1.62,-.01])/[.11,.15,.14],axis=1)<1)&(H[:,1]>1.606-.085)
+H=toH(Vw); inh=(np.linalg.norm((H-[0,1.62,-.01])/[.11,.15,.14],axis=1)<1)&(H[:,1]>1.606-.085-.030*np.clip((H[:,2]+.01)/.04,0,1))
 hf=inh[F].all(1); Fh=F[hf]; e=np.sort(np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]),1); ek=e[:,0]*n+e[:,1]; hk=np.unique(np.sort(np.vstack([Fh[:,[0,1]],Fh[:,[1,2]],Fh[:,[2,0]]]),1)@[n,1]); pos_=np.searchsorted(hk,ek).clip(0,len(hk)-1); mk=np.where(hk[pos_]==ek,pos_+n,-1).reshape(3,-1).T
 Vw=np.vstack([Vw,(Vw[hk//n]+Vw[hk%n])/2]); Nn=np.vstack([Nn,(Nn[hk//n]+Nn[hk%n])/2]); cnt=(mk>=0).sum(1); out=[F[cnt==0]]
 for i in range(3):      # triangles on the border split by how many sides were cut
@@ -83,10 +83,12 @@ for i in range(3):      # triangles on the border split by how many sides were c
     q1=(cnt==1)&(ma>=0); out+=[np.c_[a,ma,c][q1],np.c_[ma,b,c][q1]]
     q2=(cnt==2)&(mc<0); out+=[np.c_[ma,b,mb][q2],np.c_[a,ma,mb][q2],np.c_[a,mb,c][q2]]
 q3=cnt==3; a,b,c=F[q3].T; ma,mb,mc=mk[q3].T; out+=[np.c_[a,ma,mc],np.c_[ma,b,mb],np.c_[mc,mb,c],np.c_[ma,mb,mc]]; F=np.vstack(out); n=len(Vw)
-H=toH(Vw); hi=np.where((np.linalg.norm((H-[0,1.62,-.01])/[.11,.15,.14],axis=1)<1)&(H[:,1]>1.606-.085))[0]; h=H[hi]
+H=toH(Vw); hi=np.where((np.linalg.norm((H-[0,1.62,-.01])/[.11,.15,.14],axis=1)<1)&(H[:,1]>1.606-.085-.030*np.clip((H[:,2]+.01)/.04,0,1)))[0]; h=H[hi]
 for _ in range(4):
     v=headf(h); gr=np.stack([(headf(h+d_)-headf(h-d_))/8e-4 for d_ in np.eye(3)*4e-4],1); ln=np.linalg.norm(gr,axis=1,keepdims=True)+1e-6
-    if _==0: wh=np.clip((h[:,1]-1.606+.078)/.022,0,1)*np.clip((.008-np.abs(v))/.005,0,1); bk=np.clip((.035-(h[:,2]+.01))/.02,0,1); wh=wh*(1-bk*(1-np.clip((h[:,1]-1.606+.040)/.016,0,1)))
+    if _==0:      # only the face and the ears need the exact shape; everywhere else it eases away, so no seam shows on the jaw or the nape
+        fx,fy,fz=np.abs(h[:,0]),h[:,1]-1.606,h[:,2]+.01; st_=lambda a:(lambda t:t*t*(3-2*t))(np.clip(a,0,1))
+        face_=st_((fz-.012)/.030)*st_((fy+.084)/.026); ears_=st_((fx-.066)/.005)*st_((.046-np.abs(fy+.002))/.012)*st_((.052-np.abs(fz+.012))/.012); wh=np.maximum(face_,ears_)*np.clip((.008-np.abs(v))/.005,0,1)
     h=h-((v/ln[:,0]).clip(-.002,.002)*wh)[:,None]*gr/ln
 Vw[hi]=(((h-[0,1.53,-.01])*1.07+[0,1.53,-.01])@Rmat.T)+tr; V=(Vw-lo)/vx
 say('mesh',n,len(F))

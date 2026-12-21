@@ -1,5 +1,7 @@
 PALMS=[]; near_=lambda v:np.clip((.050-np.linalg.norm(v,axis=-1))/.012,0,1)
 from scipy.interpolate import PchipInterpolator as Pc
+# How much bigger than life each muscle is laid on. Old school arms: a full upper arm, and forearms to match.
+BIG={'front-delts':1.03,'triceps-long':1.16,'triceps-lateral':1.17,'triceps-medial':1.14,'biceps-long':1.21,'biceps-short':1.21,'brachialis':1.12}; FORE=1.20
 PA=[]   # (muscle, how far a point is from it, way the fibers run): so paint and grain know what was laid on
 for s in os.environ.get('ARMS','lr'):
     S_,E_=bone('upperarm.'+s); W_=bone('hand.'+s)[0]; u=E_-S_; LA=np.linalg.norm(u); u/=LA
@@ -15,7 +17,7 @@ for s in os.environ.get('ARMS','lr'):
     # Each muscle is a row of slices: along the bone, forward (+) or back, toward his side (+) or away,
     # half its depth front to back, half its width. The slices are what give it a shape: change them here.
     def muscle(nm_,rows,O,F3,fib,g=None):
-        K=np.array(rows,float); ks=[Pc(K[:,0],K[:,i]) for i in range(1,5)]; a0,a1=K[0,0],K[-1,0]
+        K=np.array(rows,float); big=BIG.get(nm_,FORE); K[:,1:3]*=1+(big-1)*.55; K[:,3:]*=big; ks=[Pc(K[:,0],K[:,i]) for i in range(1,5)]; a0,a1=K[0,0],K[-1,0]
         def v_(p):
             d=p-O; a,b,c=(d@k for k in F3); t=np.clip(a,a0,a1); bb,cc,rb,rc=(k(t) for k in ks); X=(b-bb)/rb; Y=(c-cc)/rc; r=np.sqrt(X*X+Y*Y)+1e-9
             q=(r-1)*np.sqrt(((b-bb)**2+(c-cc)**2)/(r*r)+1e-12) if True else 0; return np.sqrt(np.maximum(q,0)**2+(a-t)**2)+np.minimum(q,0)

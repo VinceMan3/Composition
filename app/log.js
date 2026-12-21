@@ -310,7 +310,7 @@ function bestEver(data, liftId, unit) {
 // Everything the "page filed" screen shows. Work it out before the page
 // joins the notebook, so "last time" still means the time before.
 export function summarize(data, page) {
-  const out = { lifts: 0, sets: 0, volume: 0, minutes: 0, records: [], rows: [], cardio: [], stickers: [] };
+  const out = { lifts: 0, sets: 0, volume: 0, minutes: 0, records: [], rows: [], cardio: [], gym: [] };
   for (const entry of page.lifts) {
     const done = doneSets(entry);
     if (!done.length) continue;

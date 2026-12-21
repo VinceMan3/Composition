@@ -7,7 +7,7 @@ import { art } from './ui.js';
 import { findLift } from './log.js';
 
 // Sizes of each drawing, so the page does not jump while it loads.
-// (All the pose drawings are 550 by 720.)
+// (All the pose drawings are 640 by 672.)
 const SIZES = {};
 
 // Words in a title that point to a body part.
@@ -36,6 +36,6 @@ export function poseFor(data, page) {
 // The drawing itself, ready to drop into a page.
 export function poseSketch(data, page) {
   const file = poseFor(data, page);
-  const [w, h] = SIZES[file] || [550, 720];
+  const [w, h] = SIZES[file] || [640, 672];
   return art(file, `sketch sketch-pose ${file.replace('.webp', '').replace('.png', '')}`, w, h);
 }

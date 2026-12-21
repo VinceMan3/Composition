@@ -25,11 +25,7 @@
   "yaw": 25,
   "fill": 0.8
  },
- "adductor-magnus": {
-  "pose": "stand",
-  "yaw": 150,
-  "max": 3
- },
+ "adductor-magnus": {"pose": "archer", "yaw": 156, "max": 3.8},
  "front-delts": {
   "pose": "stand",
   "yaw": -25,

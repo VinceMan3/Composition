@@ -12,7 +12,7 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 - **Private by default.** Everything stays on the phone; backups are a file you own.
 - **Both cultures in one place.** Meet tools (attempts, plates, warm-ups, Wilks and DOTS) next to bodybuilding ones (poses, tape, photos, the muscle map).
 - **Your training on a body.** The 3D figure shades by what you did this week.
-- **Earned, not handed out.** Stickers are hard to get.
+- **Earned, not handed out.** The things in the gym are hard to get.
 
 ## Honest weak spots
 - **Coherence.** Features arrived one round at a time, so pages differ in spacing, type sizes, card styles and button shapes. This is most of what reads as "not professional yet".

@@ -9,7 +9,6 @@
 //   weighins     bodyweight in pounds by day: [{ date, w }]
 //   maxes        one-rep maxes logged straight in: [{ id, liftId, w, unit, date }]
 //   measures     tape measurements in inches: [{ site, date, in }]
-//   stickersSince  the day the stickers started fresh, or ''
 //   meet         the meet being counted down to: { date, name }, or null
 
 import { dateKey } from './log.js';
@@ -29,9 +28,7 @@ function blank() {
     maxes: [],       // one-rep maxes logged straight in, outside a page
     measures: [],    // tape measurements in inches
     meet: null,      // the meet being counted down to
-    stickersSince: '', // lifts from this day on count for the lifting stickers
-    earned: {},      // stickers earned: id -> the day it was earned
-    stickers: {},    // where each sticker sits on the cover: id -> { x, y, z, off }
+    gym: { earned: {}, away: {}, spot: 'rack', walls: {} },   // things earned for the garage: picture -> the day, and which are put away
   };
 }
 
@@ -51,17 +48,6 @@ function tidy(raw) {
   let weighins = Array.isArray(raw.weighins) ? raw.weighins.filter(x => x && x.date && +x.w > 0) : [];
   if (!weighins.length && +settings.bodyweight > 0) weighins = [{ date: new Date().toISOString().slice(0, 10), w: +settings.bodyweight }];
   delete settings.bodyweight;
-  // The sticker list got shorter and harder in round 5. A notebook with stickers
-  // from the old list starts fresh: those come off, and the four that came with
-  // it stay where they are. Pages, maxes and weigh-ins are not touched.
-  let earned = raw.earned && typeof raw.earned === 'object' ? raw.earned : {};
-  let stickers = raw.stickers && typeof raw.stickers === 'object' ? raw.stickers : {};
-  let since = typeof raw.stickersSince === 'string' ? raw.stickersSince : '';
-  if (raw.stickersSince === undefined && Object.keys(earned).length) {
-    stickers = Object.fromEntries(Object.entries(stickers).filter(([id]) => !earned[id]));
-    earned = {};
-    since = dateKey();
-  }
   return {
     ...base,
     ...raw,
@@ -75,9 +61,7 @@ function tidy(raw) {
     weighins,
     measures: Array.isArray(raw.measures) ? raw.measures.filter(m => m && m.site && m.date && +m.in > 0) : [],
     meet: raw.meet && /^\d{4}-\d{2}-\d{2}$/.test(raw.meet.date) ? { date: raw.meet.date, name: String(raw.meet.name || '') } : null,
-    stickersSince: since,
-    earned,
-    stickers,
+    gym: raw.gym && typeof raw.gym === 'object' ? { earned: { ...raw.gym.earned }, away: { ...raw.gym.away }, spot: raw.gym.spot || 'rack', walls: { ...raw.gym.walls } } : { earned: {}, away: {}, spot: 'rack', walls: {} },
   };
 }
 

@@ -10,7 +10,7 @@ no build step. Put the folder on any web host and it runs.
 | Folder | What is in it | Safe to edit by hand? |
 | --- | --- | --- |
 | `content/` | Colors, wording, the lift list, the cardio list, the muscle map's words, the tape measure's places and the daily verses | Yes. See `HOW-TO-EDIT.md` |
-| `art/` | Stickers, sketches, paper texture | Yes, swap a picture for one with the same name |
+| `art/` | The gym, drawings, paper texture | Yes, swap a picture for one with the same name |
 | `styles/` | How things look: layout, type, the page flip | With care |
 | `app/` | How things work: pages, saving, sound | With care |
 | `index.html` | The frame: cover strip, rings, tabs | With care |
@@ -34,7 +34,7 @@ no build step. Put the folder on any web host and it runs.
   draws itself into `el`.
 - `app/log.js` is the arithmetic behind a workout page: last time's numbers,
   estimated maxes, plates, warm-ups, records, filing. It never touches the screen.
-- `app/awards.js` lists every sticker and the test that earns it.
+- `app/gym.js` lists everything in the garage that can be earned, what it counts and what it takes. `app/pages/gym.js` is its page under More, and `app/gymplaces.js` where each picture stands.
 - `app/strength.js` is the Stats arithmetic: weigh-ins, best lifts, Wilks,
   DOTS and strength levels. `app/measures.js` is the tape measure
   (measurements kept in inches, shown in centimeters with kilograms).
@@ -63,7 +63,7 @@ no build step. Put the folder on any web host and it runs.
   out in pounds.
 - `app/store.js` saves to the device and makes backups.
 - `app/figure/`: the live 3D figure on the Map tab (`map3d.js` runs it; `poses.js` holds the 15 poses and the Flex it moves as joint angles; three.js is kept here too). He is made of clay. He loads once the app is open and nobody has touched it for a moment; until then a still picture (`art/him-*.webp`) stands on the same spot. The model is `model/figure.bin` (3 MB) and `model/figure.json`, made by `tools/art/clay/`. Phones without WebGL2 get the flat drawing on paper instead. The offline copy keeps the model once saved (see `KEEP` in `sw.js`); a new model needs a new `CACHE` name.
-- `app/feel.js` and `styles/feel.css`: how things move under the thumb (springs, sliding switch highlights, the tab highlighter, buttons that fill and check, stickers that lean, find boxes that open). The spring is `--spring` in `styles/motion.css`; `--spring-time` makes everything softer or snappier.
+- `app/feel.js` and `styles/feel.css`: how things move under the thumb (springs, sliding switch highlights, the tab highlighter, buttons that fill and check, find boxes that open). The spring is `--spring` in `styles/motion.css`; `--spring-time` makes everything softer or snappier.
 - `app/sound.js` builds every sound from scratch; there are no sound files.
 - `app/ui.js` has small helpers the pages share.
 
@@ -78,9 +78,8 @@ One object, kept in the browser on the device (see `app/store.js`):
 - `draft`: the page being written today, or nothing
 - `pages`: every filed page, oldest first
 - `customLifts`: lifts the person added themselves, with the muscles they work
-- `earned`: which stickers have been earned, and when
-- `stickersSince`: lifts from this day on count for the lifting stickers
-- `stickers`: where each sticker sits on the cover
+- `gym`: what has been earned for the garage and when (`earned`), and what is put away (`away`)
+- `earned`, `stickers`, `stickersSince`: left over from when there were stickers; kept, not used
 - `weighins`: bodyweight in pounds by day
 - `maxes`: one-rep maxes logged straight in, with their unit and day
 - `liftNotes`: a standing note for each lift

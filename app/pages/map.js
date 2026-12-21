@@ -18,7 +18,9 @@ import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
 import { muscleList, shadeList } from './list.js';
-import { taken, onTaken, space } from '../garage.js';
+import { taken, onTaken, space, fillRoom, thingAt, changeRoom, roomPicture } from '../garage.js';
+import { GYM, standing, SPOTS, WALLS, spotOf, wallOf } from '../gym.js';
+import { unitOf, show } from '../units.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const shows = (part, view) => part.view === 'both' || part.view === view;
@@ -62,6 +64,7 @@ export function render(el, ctx) {
   const turnButton = h('button', { class: 'btn btn-line btn-small map-turn', type: 'button', 'data-sound': 'none', 'aria-label': w.turn, onClick: () => turn() },
     h('span', { 'aria-hidden': 'true' }, '↻ '), w.turnShort);
   const poseButton = h('button', { class: 'btn btn-line btn-small map-pose-btn', type: 'button', hidden: true, 'aria-expanded': 'false', onClick: () => openPoses() }, w.pose);
+  const moveButton = h('button', { class: 'btn btn-line btn-small map-move-btn', type: 'button', hidden: true, 'aria-expanded': 'false', onClick: () => openMoves() }, w.move);
   const listButton = h('button', { class: 'btn btn-line btn-small map-list-btn', type: 'button', 'aria-pressed': 'false', onClick: () => (room ? ctx.go('list') : showList(!state.list)) });
 
   // ----- the figure -----
@@ -105,6 +108,7 @@ export function render(el, ctx) {
     heading.textContent = state.list ? w.listTitle : state.view === 'front' ? w.front : w.back;
     turnButton.hidden = state.list || !!f3;      // he turns with a finger; only the flat drawing needs a button
     poseButton.hidden = state.list || !f3;
+    moveButton.hidden = state.list || !room;
     listButton.textContent = state.list ? w.figure : w.listShort;
     listButton.setAttribute('aria-label', state.list ? w.figure : w.list);
     listButton.setAttribute('aria-pressed', String(state.list));
@@ -483,7 +487,7 @@ export function render(el, ctx) {
   const head = h('div', { class: 'map-head' },
     h('p', { class: 'kicker map-kicker' }, w.kicker),
     heading,
-    h('div', { class: 'map-buttons' }, poseButton, turnButton, listButton),
+    h('div', { class: 'map-buttons' }, moveButton, poseButton, turnButton, listButton),
     h('div', { class: 'map-modes-row' }, modes),
   );
   el.append(head, stage);
@@ -498,7 +502,9 @@ export function render(el, ctx) {
   let strip = null;
   const poseName = h('p', { class: 'map-pose-name', 'aria-hidden': 'true' });
   function openPoses() {
-    if (strip) { closePoses(); return; }
+    const again = strip && !strip.matches('.map-moves');
+    closePoses();
+    if (again) return;
     if (state.part) closeCard();
     const mark = id => {
       for (const b of strip.children) b.setAttribute('aria-pressed', String(b.dataset.pose === id));
@@ -523,15 +529,58 @@ export function render(el, ctx) {
     strip.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
     space3d(true);
   }
+  // ----- the places in the gym, and the walls for each: the same strip beside him -----
+  function openMoves() {
+    const again = strip?.matches('.map-moves');
+    closePoses();
+    if (again) return;
+    if (state.part) closeCard();
+    const mark = () => {
+      const spot = spotOf(store.get()), wall = wallOf(store.get(), spot);
+      for (const b of strip.querySelectorAll('.map-pose')) b.setAttribute('aria-pressed', String(b.dataset.spot === spot.id || b.dataset.wall === wall));
+      poseName.textContent = `${w.spots[spot.id]} · ${w.walls[wall]}`;
+    };
+    const tile = (kind, id, name, change) => h('button', { class: 'map-pose', type: 'button', [`data-${kind}`]: id, 'aria-pressed': 'false', 'data-sound': 'none', onClick() {
+      sound.play('flick');
+      putTagAway();
+      changeRoom(() => { store.update(d => { d.gym ||= {}; change(d.gym); }); mark(); });
+    } }, h('span', { class: 'map-move-pic' }, roomPicture(kind, id)), h('span', { class: 'sr-only' }, name));
+    strip = h('div', { class: 'map-poses map-moves', role: 'group', 'aria-label': w.moveTitle },
+      h('p', { class: 'map-move-head' }, w.moveSpots), h('p', { class: 'map-move-head' }, w.moveWalls),
+      SPOTS.flatMap((s, i) => [tile('spot', s.id, w.spots[s.id], g => { g.spot = s.id; }),
+        tile('wall', WALLS[i], w.walls[WALLS[i]], g => { g.walls = { ...g.walls, [spotOf(store.get()).id]: WALLS[i] }; })]));
+    strip.style.top = `${space.top()}px`;
+    stage.append(strip, poseName);
+    stage.classList.add('is-posing');
+    moveButton.setAttribute('aria-expanded', 'true');
+    moveButton.textContent = w.poseDone;
+    mark();
+    space3d(true);
+  }
   function closePoses() {
     if (!strip) return;
     strip.remove();
     poseName.remove();
     strip = null;
     stage.classList.remove('is-posing');
-    poseButton.setAttribute('aria-expanded', 'false');
-    poseButton.textContent = w.pose;
+    for (const [b, text] of [[poseButton, w.pose], [moveButton, w.move]]) { b.setAttribute('aria-expanded', 'false'); b.textContent = text; }
     space3d(true);
+  }
+
+  // ----- things in the garage: tap one and a brass tag says what it is -----
+  let tag = null, tagTimer = 0;
+  function putTagAway() { clearTimeout(tagTimer); tag?.remove(); tag = null; }
+  function readTag(thing) {
+    if (!thing) return;
+    const { id, box } = thing, own = words.gym.things[id], unit = unitOf(store.get()), piece = GYM.find(t => t.id === id);
+    const { have, on, next, away } = standing(store.get(), piece), say = n => (piece.weight ? `${show(n, unit)} ${unit}` : `${Math.floor(n).toLocaleString('en-US')} ${own.what}`);
+    tag = h('p', { class: 'room-tag', role: 'status' }, h('b', null, on && !away ? own.steps[on.look] : own.name),
+      h('span', null, own.counts), h('span', null, next ? `${say(have)} · ${own.steps[next.look]} ${words.gym.at} ${say(next.need)}` : `${say(have)} · ${words.gym.top}`));
+    document.querySelector('.garage-view').append(tag);
+    const { width } = tag.getBoundingClientRect();
+    tag.style.left = `${Math.max(10, Math.min(innerWidth - width - 10, box.left + box.width / 2 - width / 2))}px`;
+    tag.style.top = `${box.bottom + 8}px`;      // under it, clear of his body
+    tagTimer = setTimeout(putTagAway, 4000);
   }
 
   // ----- the 3D figure -----
@@ -545,9 +594,11 @@ export function render(el, ctx) {
     if (!state.part) hint.textContent = w.loading3d;
     const mod = await import('../figure/map3d.js');
     const c = gone ? null : await mod.attach(document.querySelector('.garage-view'), {
-      tap(partId) {
+      tap(partId, at) {
+        putTagAway();
         if (partId) { if (partId !== state.part) openCard(partId, { tapped: true }); }
         else if (state.part) closeCard();
+        else if (at) readTag(thingAt(at.x, at.y));
       },
       spun(side) { if (side !== state.view) { state.view = side; drawHeader(); save(); } },
       turned(side) { state.view = side; drawHeader(); save(); if (card) pan(); },
@@ -618,6 +669,7 @@ export function render(el, ctx) {
   return {
     onShow() {
       isOpen = true;
+      fillRoom();
       onceDown();
       showHint();
       // a muscle tapped in the list
@@ -625,9 +677,10 @@ export function render(el, ctx) {
       ctx.state.pick = '';
       if (pick) openCard(pick, { flipped: state.part === pick && state.flipped });
     },
-    onHide() { isOpen = false; closePoses(); if (f3) f3.stop(); },
+    onHide() { isOpen = false; closePoses(); putTagAway(); if (f3) f3.stop(); },
     cleanUp() {
       gone = true;
+      putTagAway();
       clearTimeout(waiting);
       clearTimeout(hintTimer);
       offTaken();

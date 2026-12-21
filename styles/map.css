@@ -620,7 +620,7 @@
 .map-cardbar { display: flex; align-items: flex-end; gap: 8px; max-width: 100%; }
 .map-cardbar .map-tabs { flex: 0 1 auto; min-width: 0; }
 .map-flex { flex: none; min-height: 38px; padding: 0 12px; font-size: 13px; }
-.map-buttons .map-pose-btn { padding: 0 12px; }
+.map-buttons :is(.map-pose-btn, .map-move-btn) { padding: 0 12px; }
 
 /* the poses: little pictures down the right side, so he is in sight while you pick */
 .map-poses {
@@ -667,6 +667,10 @@
   aspect-ratio: 1;
   background: var(--poses) calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3) / 400% 400% no-repeat;
 }
+.map-moves { grid-template-rows: auto repeat(5, minmax(56px, 78px)); }      /* places on the left, walls on the right */
+.map-move-head { align-self: end; padding: 3px 0 2px; border-radius: 3px; background: var(--card); color: var(--ink); font-size: var(--t-small); font-weight: 700; text-align: center; }
+.map-move-pic { display: block; height: 100%; overflow: hidden; border-radius: 2px; }
+.map-move-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .map-pose[aria-pressed="true"] { background: var(--room-mark); box-shadow: 0 0 0 1.5px var(--room-mark), var(--lift); }
 .map-pose[aria-pressed="true"] .map-pose-pic { box-shadow: 0 0 0 1px var(--navy); }
 .map-pose-name {   /* the name of the pose he is holding, on a tag at his feet */
@@ -689,7 +693,7 @@
   pointer-events: none;
 }
 .map-stage.is-posing .map-hint, .map-stage.is-posing .map-legend { visibility: hidden; }
-.map-pose-btn[aria-expanded="true"] { box-shadow: var(--key-down); }
+:is(.map-pose-btn, .map-move-btn)[aria-expanded="true"] { box-shadow: var(--key-down); }
 
 /* ---------- the garage he stands in ----------
    Always there, behind the notebook (app/garage.js places it). The Map's buttons
@@ -717,12 +721,29 @@
   width: var(--w);
   height: calc(var(--h) * (var(--fold) + .03));   /* a little wall behind the floor's edge, so no gap can show */
   transform-origin: 0 0;
-  background: var(--room) 0 0 / var(--w) var(--h) no-repeat;
+  background: var(--shade, none) 0 0 / var(--w) var(--h) no-repeat, var(--room) 0 0 / var(--w) var(--h) no-repeat;
   will-change: transform;
 }
 .map-room-floor { height: calc(var(--h) * (1 - var(--fold))); background-position-y: 100%; }
-.map-room-wall::before, .map-room-floor::before { content: ""; position: absolute; inset: 0; background: var(--room-soft) 0 0 / var(--w) var(--h) no-repeat; opacity: var(--soft, 0); }
+.map-room-wall::before, .map-room-floor::before { content: ""; position: absolute; inset: 0; background: var(--shade, none) 0 0 / var(--w) var(--h) no-repeat, var(--room-soft) 0 0 / var(--w) var(--h) no-repeat; opacity: var(--soft, 0); }
+.room-dip { position: absolute; inset: 0; background: var(--desk); opacity: 0; }   /* the lights, while he walks to another place */
+.room-probe { position: absolute; width: 0; height: 0; background-image: var(--room), var(--room-soft), var(--shade); }
 .map-room-floor::before { background-position-y: 100%; }
+.room-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; max-width: none; }   /* every thing in the gym, standing by itself */
+.room-tag {      /* a little brass tag, like the ones on old gym equipment */
+  position: fixed;
+  z-index: 3;
+  padding: 7px 14px 8px;
+  border-radius: 5px;
+  color: var(--plate-ink);
+  background: linear-gradient(112deg, var(--plate-deep), var(--plate-lit) 34%, var(--plate) 60%, var(--plate-deep));
+  box-shadow: var(--lift);
+  text-align: center;
+  max-width: 270px;
+  pointer-events: none;
+}
+.room-tag b { display: block; font-family: var(--f-head); font-weight: 400; font-size: var(--t-body); }
+.room-tag span { display: block; font-size: var(--t-small); font-weight: 600; }
 .map-room-floor::after {   /* more floor below, for when he is lifted up above his card */
   content: "";
   position: absolute;

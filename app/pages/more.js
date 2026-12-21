@@ -1,10 +1,10 @@
-// More, behind three dividers: the settings, the sticker book (stickers.js),
+// More, behind three dividers: the settings, what the gym holds (gym.js),
 // and keeping a backup.
 
 import { h, put } from '../ui.js';
 import { clock } from '../rest.js';
 import { dividers } from '../dividers.js';
-import { stickerBook } from './stickers.js';
+import { gymPage } from './gym.js';
 import { spreadsheetText, download } from '../export.js';
 import { doneButton } from '../feel.js';
 
@@ -13,7 +13,7 @@ export function render(el, ctx) {
   let backup = null;
   const parts = dividers(ctx, 'more', [
     { id: 'settings', name: w.dividers.settings, draw: () => settingsPart(ctx) },
-    { id: 'stickers', name: w.dividers.stickers, draw: () => stickerBook(ctx) },
+    { id: 'gym', name: w.dividers.gym, draw: () => gymPage(ctx) },
     { id: 'backup', name: w.dividers.backup, draw() { backup = backupPart(ctx); return backup.parts; } },
   ]);
   put(el, parts.bar, parts.body);

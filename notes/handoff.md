@@ -4,21 +4,33 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
-## Start here (morning of Dec 21)
-**Vince's ten changes and the welcome for new people were built overnight.** It is merged (PR 50) and live. Next: his verdict, then the gym unlocks: round 1 (gloves and a photograph) is built and checked on the branch `gym-unlocks`, in draft PR 51, and must not be merged before he answers the three questions at the end of `notes/gym-unlocks.md`.
+## Start here (midday of Dec 21)
+**The gym you build by training is in the app,** with everything from Vince's notes that morning ("complete the gym", more things to earn, make it customizable). `notes/gym-unlocks.md` has the table, how it works, and what he still has to decide. **Next:** his verdict on the look and on the numbers, then moving things around.
+
+- **Stickers are retired.** What people had is kept in their saved notebook, not shown. In their place: 23 things in five places, 44 steps, chrome then gold (`app/gym.js`). The Gym page is under More; an earned thing can be put away.
+- **Five places to stand and five kinds of wall:** Move, beside Pose on the Map. The lights dip and he is there (`changeRoom` in `app/garage.js`). Which room and shadows: `styles/rooms.css`.
+- **Every thing is its own picture,** standing at its own distance, so nothing stretches when the camera tips. A check drags both ways and measures.
+- **The figure:** a chin, softer cheeks, true ears, bigger arms and forearms, deeper cuts in the back. Hip and glute muscles show through the trunks when picked. All 46 cards, the poses, the stills and the figures on the pages (now pen drawings, always centered) are drawn again from him.
+- **The dim look keeps its gold** on dividers, the frame and labels.
+- **Making the gym's pictures:** `tools/art/clay/gym.sh` then `cut.py` (its README has the steps; about 25 minutes). Never start it twice: check with `ps -ef | grep gym.sh` first.
+- **Weak spots:** the adductor magnus card shows only a sliver (it sits deep); the photographs on the walls show the older sculpt; some machines are partly cut off by the edge of a phone until Move is open and he steps back.
+
+**Choices made for him:** the numbers for the machines, the deadlift bar going by bodyweight, all walls free to pick, the words on the chalkboards, which wall comes with which place, and that a place change dims the lights (no sound).
+
+## Before that (the night before Dec 21)
+**Vince's ten changes and the welcome for new people were built overnight.** It is merged (PR 50) and live.
 
 - **The figure** is sculpted again: bald, simpler face, real arm shapes, more in the legs, back, abs and ribs, veins, trunks with folds. Fibers and veins come up when a muscle is squeezed. The chest is split in three by height in `live.py`.
 - **His feet stay on one spot.** Sideways turns him and the room keeps still; up and down only tips the camera, 12 degrees at most, and the room tips with it (`placeCamera` in `app/figure/figure3d.js`). The check reads his real foot joints and allows 3 px.
 - **The light look** is the opposite of the dark one, with its own gym (`scene.py`, style `day`), notebook pictures, blue trunks and blue card pictures. The dark look is calmer and keeps its purple.
 - **The room:** a rack of silver dumbbells stands on the left wall. No Turn button, except on phones that show the flat drawing.
 - **Cards** always show the name, the group, the number and "Tap to flip", with a gold line and corners.
-- **The cover** has a gold plate (`plateFor` in `app/pages/cover.js`): what was really lifted and the way to the next club, or pages filed. The stickers live on the back cover, on the Stickers page (`app/stickerboard.js`).
+- **The cover** has a gold plate (`plateFor` in `app/pages/cover.js`): what was really lifted and the way to the next club, or pages filed.
 - **Pages** have a lit and shaded sheet (`tools/art/notebook/lay.py`) and the edge of the next one under them.
 - **A bug fixed on the way:** the browser could push the whole notebook up to 47 px sideways when it brought a box into view. `body` is `overflow: clip` now, and a check holds it there.
 - **The iPhone check** (runs 50757642185 and 50760748878, the second on the merged version) passed: every tab opens on one tap, the notebook goes down and comes up by tap and by finger, no page errors. It found one real flaw first: right after opening, the pages behind showed through the cover until its picture was painted. The cover has solid card under it now (`--pad-card`), and the iPhone check looks for it.
 - **The opening is not slower.** One iPhone run opened in 33 seconds against 22 the night before, so old and new were timed in turns on the laptop in Safari's engine: 4.8 and 4.7 seconds. The slow one was a busy Mac. A real phone has not been timed.
 - **A bug only the live site had** (from Dec 20): the opening screen asked for its twelve pictures one folder too high, so none were ready when the cover opened. Every check served the app from the top of its address, where the mistake works. Now the checks and the iPhone run serve it from `/Composition/`, and this is fixed.
-- **Weak spots:** the hip flexors card is mostly behind the trunks, the glute med one partly; his back is softer than the old sculpt references; his face is simple up close.
 
 **Choices made for him that night:** the 12 degree tilt; where the rack and the plate tree stand; warm lamps on the cards in both looks; deep blue buttons, gold, and burnt orange for boxing and the margin line by day; done is blue by day and green in the dark; the plate counts real lifts and not estimates, and its bar runs from zero to the next club; a new sticker is slapped on the back cover; the words of the welcome and the empty pages.
 

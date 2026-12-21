@@ -11,7 +11,7 @@ def at(P):
     L=dict(np=np,U=U,C=C,eg=eg,x=np.abs(P[...,0]),sx=P[...,0],y=P[...,1],z=P[...,2])
     def ell(cx,cy,cz,a,b,c_,tilt=0):
         X=L['x']-cx;Y=L['y']-cy;Z=L['z']-cz; ct,s=np.cos(tilt),np.sin(tilt); return eg(X,Y*ct-Z*s,Y*s+Z*ct,a,b,c_)
-    L['ell']=ell; exec(src,L); f=L['f']; t=np.clip((P[...,1]+.17)/.12,0,1); neck=np.sqrt((P[...,0]/.056)**2+((P[...,2]+.012+.02*(1-t))/.058)**2)-1; return U(f,np.maximum(neck*.05,P[...,1]+.055),.016)
+    L['ell']=ell; exec(src,L); f=L['f']; t=np.clip((P[...,1]+.17)/.12,0,1); neck=np.sqrt((P[...,0]/.056)**2+((P[...,2]+.012+.02*(1-t))/.058)**2)-1; return U(f,np.maximum(neck*.05,P[...,1]+.075+.035*np.clip(P[...,2]/.05,0,1)),.016)
 out=[]; VIEWS=[int(v) for v in sys.argv[2:]] or (0,35,90)
 for yaw in VIEWS:
     a=np.radians(yaw); n=240; u=np.linspace(-.115,.115,n); v=np.linspace(.125,-.135,int(n*.26/.23)); X,Y=np.meshgrid(u,v); D=np.array([-np.sin(a),0,-np.cos(a)]); Rt=np.array([np.cos(a),0,-np.sin(a)])

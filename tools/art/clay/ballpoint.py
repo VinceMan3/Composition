@@ -1,77 +1,70 @@
-"""Turns a render of the figure (white clay, see-through behind) into a loose ballpoint
-sketch: navy pen, crosshatching by how dark each spot is, a wobbly outline.
-Run: python ballpoint.py render.png out.png [seed]   (sketch.py does this for every sketch)"""
-import sys, math
+"""Turns a render of the figure (white clay, see-through behind) into a drawing like the
+plates in an old muscle magazine: cream paper skin, a soft tan shade, and navy pen that
+follows the shape of each muscle. He is a cut-out, so he sits on any color.
+Run: python ballpoint.py render.png out.png   (sketch.py does this for every drawing)"""
+import sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image
 from scipy import ndimage as nd
-from skimage import measure
 src, out = sys.argv[1:3]
-rng = np.random.default_rng(int(sys.argv[3]) if len(sys.argv) > 3 else 7)
+rng = np.random.default_rng(7)
 im = np.asarray(Image.open(src).convert('RGBA')).astype(np.float32) / 255
 cover, lum = im[..., 3], im[..., :3] @ np.array([.3, .59, .11], np.float32)
 H, W = lum.shape
-mask = nd.binary_fill_holes(cover > .4) & (cover > .4)
-s = W / 550
-NAVY = (38, 48, 110)
+s = W / 640
+INK, SKIN, TAN = (np.array(c, np.float32) for c in ((30, 38, 74), (250, 238, 212), (214, 158, 98)))
+g = nd.gaussian_filter
+mask = cover > .5
+trunks = g(((im[..., 2] - im[..., 0]) > .12).astype(np.float32), 1.0 * s) * mask       # his trunks come blue out of the render, so they can be told apart
+lum = np.where(mask, lum, 0)
+near = np.maximum(g(mask.astype(np.float32), 1.5 * s), .05)
+soft = g(lum, 1.5 * s) / near                                   # the light on him, a little smoothed
+skin = mask & (trunks < .2)
+lo, hi = np.percentile(soft[skin], [3, 97])
+tone = np.clip((hi - soft) / (hi - lo), 0, 1) ** .88 * mask     # 0 in full light, 1 in the deepest shade
 
-soft = nd.gaussian_filter(np.where(mask, 1 - lum, 0), 2 * s) / np.maximum(nd.gaussian_filter(mask.astype(np.float32), 2 * s), .2) * mask
-lo, hi = np.percentile(soft[mask], [12, 97])
-tone = np.clip((soft - lo) / (hi - lo), 0, 1)
-# the cuts between muscles: darker than what is round them
-cuts = np.clip((nd.gaussian_filter(1 - lum, 1.1 * s) - nd.gaussian_filter(np.where(mask, 1 - lum, soft), 7 * s)) * 4.2 - .1, 0, 1) * nd.binary_erosion(mask, iterations=int(2 * s))
+# the way the pen runs: round each form, along the lines of equal light
+b = g(lum, 5 * s) / np.maximum(g(mask.astype(np.float32), 5 * s), .05)
+gy, gx = np.gradient(b)
+c2, s2 = gx * gx - gy * gy, 2 * gx * gy                         # lines have no front or back, so double the angle to smooth it
+a = .5 * np.arctan2(g(s2, 7 * s), g(c2, 7 * s)) + np.pi / 2 + .35
+dx, dy = np.cos(a), np.sin(a)
 
-UP = 2                                           # drawn at twice the size, then shrunk, so lines are smooth
-INK = np.zeros((H, W), np.float32)               # how much pen is on each spot
+def strokes(size, length, seed):
+    """Speckle drawn out along the pen's way: each streak is one stroke."""
+    n = g(np.random.default_rng(seed).normal(size=(H, W)).astype(np.float32), size * s)
+    acc = n.copy(); Y, X = np.mgrid[0:H, 0:W].astype(np.float32)
+    for sign in (1, -1):
+        y, x, px, py = Y.copy(), X.copy(), dx * sign, dy * sign
+        for _ in range(int(length)):
+            y += py * s * 1.2; x += px * s * 1.2
+            at = [y, x]
+            vx, vy = nd.map_coordinates(dx, at, order=0, mode='nearest'), nd.map_coordinates(dy, at, order=0, mode='nearest')
+            f = np.sign(vx * px + vy * py); f[f == 0] = 1; px, py = vx * f, vy * f
+            acc += nd.map_coordinates(n, at, order=1, mode='nearest')
+    acc = acc - g(acc, 9 * s)
+    return np.clip(.5 + acc / acc[mask].std() * .28, 0, 1)      # 0 to 1, even all over
 
-def stroke(pts, width, alpha):
-    alpha *= rng.uniform(.7, 1); width *= rng.uniform(.75, 1.2)
-    P = np.asarray(pts, np.float32)
-    x0, y0 = np.maximum(P.min(0) - 4, 0).astype(int); x1, y1 = np.minimum(P.max(0) + 5, (W, H)).astype(int)
-    if x1 - x0 < 2 or y1 - y0 < 2: return
-    m = Image.new('L', ((x1 - x0) * UP, (y1 - y0) * UP))
-    ImageDraw.Draw(m).line([tuple(p) for p in (P - (x0, y0)) * UP], fill=255, width=max(1, round(width * UP)), joint='curve')
-    m = np.asarray(m, np.float32).reshape(y1 - y0, UP, x1 - x0, UP).mean((1, 3)) / 255
-    box = INK[y0:y1, x0:x1]
-    box[:] = 1 - (1 - box) * (1 - m * alpha)
+def lay(st, start, full, dark):                                 # more of the strokes show as it gets darker
+    k = np.clip((tone - start) / (full - start), 0, 1)
+    return np.clip((st - (1 - k * .82)) / .16, 0, 1) * (k > 0) * dark
 
-def hatch(angle, thresh, space, width, alpha, wob):
-    d = np.array([math.cos(angle), math.sin(angle)]); n = np.array([-d[1], d[0]])
-    L = math.hypot(W, H)
-    for off in np.arange(-L / 2, L / 2, space):
-        o = np.array([W / 2, H / 2]) + n * (off + rng.normal(0, space * .18))
-        t = np.arange(-L / 2, L / 2, 2.)
-        p = o + d * t[:, None] + n * (wob * np.sin(t * .045 + off))[:, None]
-        xy = p.astype(int); ok = (xy[:, 0] >= 0) & (xy[:, 0] < W) & (xy[:, 1] >= 0) & (xy[:, 1] < H)
-        v = np.zeros(len(t)); v[ok] = tone[xy[ok, 1], xy[ok, 0]]
-        on = v > thresh + nd.uniform_filter1d(rng.normal(0, .12, len(t)), 9)
-        run, most = [], rng.integers(14, 40)
-        for i in range(len(t)):
-            if on[i] and len(run) < most: run.append(p[i])
-            else:                                  # a pen lifts every so often
-                if len(run) > 3: stroke(run, width, alpha)
-                run, most = [], rng.integers(14, 40)
-        if len(run) > 3: stroke(run, width, alpha)
+fine, broad = strokes(.62, 11, 1), strokes(.95, 16, 2)
+cuts = np.clip((g(np.where(mask, lum, soft), 6 * s) - g(lum, .7 * s)) * 6.8 - .16, 0, 1) * nd.binary_erosion(mask, iterations=int(2 * s))
+ink = 1 - (1 - lay(fine, .24, .95, .72)) * (1 - lay(broad, .52, 1.05, .85)) * (1 - .92 * cuts) * (1 - .62 * np.clip((tone - .80) / .2, 0, 1))
 
-hatch(math.radians(58), .3, 4.4 * s, 1.2 * s, .62, .9 * s)
-hatch(math.radians(-28), .52, 4.0 * s, 1.2 * s, .62, .9 * s)
-hatch(math.radians(84), .7, 3.5 * s, 1.2 * s, .66, .7 * s)
-hatch(math.radians(20), .86, 3.0 * s, 1.3 * s, .7, .6 * s)
+# the outline: a pen line round him, heavier on the shaded side
+inside = nd.distance_transform_edt(mask)
+heavy = 1.15 + 1.5 * g(tone, 8 * s) / near
+edge = np.clip((heavy * s - inside) / (.6 * s) + .5, 0, 1) * mask
+edge[-int(3 * s):] = 0
+ink = 1 - (1 - ink) * (1 - .97 * edge)
 
-# the outline: traced twice, a little apart, like a quick pen
-for c in measure.find_contours(nd.gaussian_filter(mask.astype(np.float32), 1.2 * s), .5):
-    P = c[:, ::-1]
-    if len(P) < 60 * s: continue
-    for k in range(2):
-        drift = np.stack([nd.gaussian_filter1d(rng.normal(0, 1, len(P)), 22 * s, mode='wrap') for _ in range(2)], 1)
-        Q = P + drift / drift.std() * (.55 if k == 0 else 1.5) * s
-        step = int(75 * s)
-        for i in range(0, len(Q), step):
-            seg = Q[max(0, i - 3): i + step + 4][::3]
-            seg = seg[seg[:, 1] < H - 3]           # no line along the bottom edge of the picture
-            if len(seg) > 2: stroke(seg, (2.1 if k == 0 else 1.2) * s, .92 if k == 0 else .5)
-
-A = 1 - (1 - INK) * (1 - .9 * cuts)
-A *= np.clip((.985 - np.arange(H)[:, None] / H) / .15, 0, 1) ** 1.4      # the legs trail off, as a quick sketch does
-o = np.zeros((H, W, 4), np.uint8); o[..., :3] = NAVY; o[..., 3] = np.clip(A * 255, 0, 255)
+shade = np.clip((tone - .10) / .62, 0, 1)[..., None] * .70
+paper = SKIN * (1 - shade) + TAN * shade + g(rng.normal(size=(H, W)), .8)[..., None] * 7
+cloth = np.clip(.80 + .5 * (tone - .45) + .8 * cuts, .58, .97)            # the trunks: solid navy with the light on the folds
+ink = ink * (1 - trunks) + np.maximum(cloth, edge) * trunks
+o = np.zeros((H, W, 4), np.uint8)
+o[..., :3] = np.clip(paper * (1 - ink[..., None]) + INK * ink[..., None], 0, 255)
+o[..., 3] = np.clip(cover * 255, 0, 255)
 Image.fromarray(o).save(out)

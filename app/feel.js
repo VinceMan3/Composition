@@ -1,7 +1,7 @@
 // How things feel under the thumb. Everything here is a small physical move:
 // a switch's highlight slides to what you tapped, a big button leans toward
 // your thumb while held, a button that saves something fills with pencil and
-// draws a check, stickers lean the way you fling them. The springs (one small
+// draws a check. The springs (one small
 // overshoot, then settle) are set in styles/motion.css as --spring.
 //
 // Anyone who asks their phone for less motion gets none of this.
@@ -140,39 +140,6 @@ export function doneButton(button, doneText) {
     button.classList.remove('is-done', 'is-filling');
     button.textContent = label;
   }, wait);
-}
-
-// ---------- stickers lean the way they are flung, and catch the light ----------
-// Call `move(dx, dy, time)` as it is dragged, `drop()` when let go.
-export function tilter(node) {
-  let last = null;
-  let lean = 0;
-  let frame = 0;
-  const show = () => {
-    frame = 0;
-    node.style.setProperty('--lean', `${lean.toFixed(2)}deg`);
-    node.style.setProperty('--shine', `${(50 + lean * 6).toFixed(1)}%`);
-  };
-  return {
-    move(x, y, t) {
-      if (still()) return;
-      if (last) {
-        const dt = Math.max(8, t - last.t);
-        const vx = (x - last.x) / dt;                        // pixels per millisecond
-        lean = lean * 0.6 + Math.max(-14, Math.min(14, vx * 9)) * 0.4;
-        if (!frame) frame = requestAnimationFrame(show);
-      }
-      last = { x, y, t };
-    },
-    drop() {
-      last = null;
-      lean = 0;
-      cancelAnimationFrame(frame);
-      frame = 0;
-      node.style.setProperty('--lean', '0deg');
-      node.style.setProperty('--shine', '50%');
-    },
-  };
 }
 
 // ---------- something that opens grows out of what you tapped ----------

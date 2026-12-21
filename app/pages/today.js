@@ -6,7 +6,7 @@ import { h, put, titleBox, count, icon, shortDate, framedSketch, twoTap, noteFie
 import * as log from '../log.js';
 import { clock } from '../rest.js';
 import { poseFor } from '../poses.js';
-import { collect } from '../awards.js';
+import { collect } from '../gym.js';
 import { CARDIO, CARDIO_UNITS } from '../../content/cardio.js';
 
 export function render(el, ctx) {
@@ -657,8 +657,7 @@ function writing(el, ctx) {
     ctx.rest.stop();
     store.update(d => {
       const summary = log.fileDraft(d);
-      summary.stickers = collect(d);
-      ctx.state.newStickers = [...(ctx.state.newStickers || []), ...summary.stickers];
+      summary.gym = collect(d);
     });
     ctx.state.justFiled = true;
     ctx.go('filed');
