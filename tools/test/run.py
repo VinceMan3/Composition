@@ -1682,6 +1682,8 @@ with sync_playwright() as p:
         check('3D: tapping the chest pulls its card', page.locator('.map-dock.is-open').count() == 1 and 'chest' in page.inner_text('.map-dock').lower())
         check('3D: stepping back for the card, the garage still fills the screen', min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the card has Flex it', page.locator('.map-flex').count() == 1)
+        try: page.wait_for_function("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.tc').getBoundingClientRect().bottom >= -2", timeout=5000)      # until it has landed
+        except Exception: pass
         whole = page.evaluate("(() => { const c = document.querySelector('.tc').getBoundingClientRect(), t = document.querySelector('.tabs').getBoundingClientRect(), p = document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect(); return [c.left, innerWidth - c.right, t.top - c.bottom, p.top - t.top].map(Math.round); })()")
         check('3D: the whole card shows over the tabs, and the notebook is out of its way', min(whole) >= -2, str(whole))
         page.click('.map-flex'); page.wait_for_timeout(300)
