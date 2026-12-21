@@ -562,6 +562,15 @@ with sync_playwright() as p:
     page.evaluate("""() => { const d = JSON.parse(localStorage.getItem('composition.app.v1')); d.pages = d.pages.slice(0, 3); localStorage.setItem('composition.app.v1', JSON.stringify(d)); }""")
     page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(300)
     check('what is earned stays earned', set(saved(page)['gym']['earned']) == {'rope-gold', 'kettle-chrome'})
+    # the page that earns it: the filed page shows the thing itself
+    page.evaluate("""() => { const p = Array.from({ length: 49 }, (_, i) => ({ id: 'h' + i, date: new Date(Date.UTC(2026, 6, 1 + i)).toISOString().slice(0, 10), title: 'Day', startedAt: 0, filedAt: 1, unit: 'lb', lifts: [], cardio: [] }));
+      const draft = { id: 'fifty', date: '2026-11-13', title: 'Fifty', startedAt: 1, lifts: [{ liftId: 'squat', sets: [{ w: '200', r: '5', rpe: '', done: true }] }], cardio: [] };
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft, customLifts: [], pages: p })); }""")
+    page.reload(); page.wait_for_selector('.page'); tab(page, 'today')
+    page.click('text=File page')
+    settle(page, 'filed'); page.wait_for_timeout(700)
+    check('filing the 50th page hangs your photograph, and says so there and then', page.locator('.record.is-gym').count() == 1 and 'Your photograph' in page.inner_text('.record.is-gym') and page.evaluate("document.querySelector('.record.is-gym img').naturalWidth") > 0, page.inner_text('.page')[:200])
+    page.screenshot(path=f'{OUT}/filed-earned.png')
     check('gym: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 

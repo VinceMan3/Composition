@@ -68,15 +68,23 @@ whenever the model changes, and copy the results into `art/`.
   each that shows his trunks (`app/bluecards.js` lists those). `cards.json` has
   the pose, side and closeness for the parts that needed choosing by eye; the
   rest pick their own best side.
-- `sketch.py outdir [name ...]`: the ballpoint sketches on the pages, inked by
-  `ballpoint.py`. The back double biceps on Stats is hand drawn; leave it be.
+- `sketch.py outdir [name ...]`: the drawings in the corners of the pages, like the
+  plates in an old muscle magazine. `ballpoint.py` does the pen work. He is always cut
+  to the middle of his picture.
 
-## Things to earn (gloves, photograph)
+## The gym and everything in it
 
-They are cut out of the same drawing of the room, so the light and shadows match.
+Every thing in the gym is its own picture, so it can turn to chrome or gold, be put
+away, and stand up straight when the camera tips.
 
-1. Once: `SAVE=gloves.blend` in front of `stickers3d.py` for the boxing sticker keeps the modeled gloves. Put the file next to `scene.py`.
-2. Draw the wide room six times, by day (`day`) and in the dark (`bulb`): plain, with `WITH=clue` (the empty peg and frame) and with `WITH=all`. Call them `day-plain.png`, `day-clue.png`, `day-all.png`, `bulb-plain.png` and so on, in one folder.
-3. `python unlocks.py that-folder path/to/art` cuts them out and prints the lines for `PLACES` in `app/unlocks.js`.
+1. Once: `SAVE=gloves.blend` in front of `stickers3d.py` for the boxing sticker keeps the
+   modeled gloves. Put the file next to `scene.py`.
+2. Draw them: `LAYERS=some-folder` in front of the same `scene.py` command that draws the
+   wide room, once by day (`day`) and once in the dark (`bulb`). `layers.py` then draws the
+   empty room with the shadows left in it, and each thing alone in each metal. About ten
+   minutes a look. `ONLY="bench rack"` does just those.
+3. `python cut.py that-folder path/to/art` cuts them out, dims the dark ones, and prints
+   `PLACES` for `app/gymplaces.js`. It also saves `day-full.png`, the room put back
+   together, to look at. `LOOKS=day` does one look.
 
-Draw them again whenever the room itself changes.
+What each thing stands for is in `app/gym.js`; the plan is in `notes/gym-unlocks.md`.

@@ -43,7 +43,7 @@ The quick way, everything at once:
     python3 tools/check-all.py
 
 While building, add words to run only the sections with those words in their
-names: `python3 tools/check-all.py stickers "3D"`. Sections marked "alone"
+names: `python3 tools/check-all.py gym "3D"`. Sections marked "alone"
 measure speed, so they run last with nothing else going on.
 
 The checks for Safari need its engine once: `python -m playwright install webkit`.

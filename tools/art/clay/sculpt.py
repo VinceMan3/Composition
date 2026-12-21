@@ -86,7 +86,9 @@ q3=cnt==3; a,b,c=F[q3].T; ma,mb,mc=mk[q3].T; out+=[np.c_[a,ma,mc],np.c_[ma,b,mb]
 H=toH(Vw); hi=np.where((np.linalg.norm((H-[0,1.62,-.01])/[.11,.15,.14],axis=1)<1)&(H[:,1]>1.606-.085-.030*np.clip((H[:,2]+.01)/.04,0,1)))[0]; h=H[hi]
 for _ in range(4):
     v=headf(h); gr=np.stack([(headf(h+d_)-headf(h-d_))/8e-4 for d_ in np.eye(3)*4e-4],1); ln=np.linalg.norm(gr,axis=1,keepdims=True)+1e-6
-    if _==0: fy,fz=h[:,1]-1.606,h[:,2]+.01; far=np.where((fz<0)|(fy<-.055),.0035,.008); wh=np.clip((fy+.078+.032*np.clip(fz/.04,0,1))/.022,0,1)*np.clip((far-np.abs(v))/(far*.6),0,1); bk=np.clip((.035-(h[:,2]+.01))/.02,0,1); wh=wh*(1-bk*(1-np.clip((h[:,1]-1.606+.040)/.016,0,1)))
+    if _==0:      # only the face and the ears need the exact shape; everywhere else it eases away, so no seam shows on the jaw or the nape
+        fx,fy,fz=np.abs(h[:,0]),h[:,1]-1.606,h[:,2]+.01; st_=lambda a:(lambda t:t*t*(3-2*t))(np.clip(a,0,1))
+        face_=st_((fz-.012)/.030)*st_((fy+.084)/.026); ears_=st_((fx-.066)/.005)*st_((.046-np.abs(fy+.002))/.012)*st_((.052-np.abs(fz+.012))/.012); wh=np.maximum(face_,ears_)*np.clip((.008-np.abs(v))/.005,0,1)
     h=h-((v/ln[:,0]).clip(-.002,.002)*wh)[:,None]*gr/ln
 Vw[hi]=(((h-[0,1.53,-.01])*1.07+[0,1.53,-.01])@Rmat.T)+tr; V=(Vw-lo)/vx
 say('mesh',n,len(F))

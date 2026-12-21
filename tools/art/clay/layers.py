@@ -19,7 +19,7 @@ KIT={
  'cup':(['block'],.95,{'':{}}), 'cup-chrome':(['block','cup'],.95,{'':{'chrome':shine}}), 'cup-gold':(['block','cup'],.95,{'':{'chrome':gold}}),
  'gloves':(['peg'],1.50,{'':{}}), 'gloves-red':(['peg','gloves'],1.50,{'':{}}), 'gloves-gold':(['peg','gloves'],1.50,{'':{'leather':gold}}),
  'photo':(['frame','backing'],3.16,{'':{}}), 'photo-hung':(['frame','photo'],3.16,{'':{}}), 'photo-gold':(['frame','photo'],3.16,{'':{'frame':gold}}),
- 'rope':(['rope'],3.08,{'':{},'-gold':{'rope':gold,'handle':gold,'brass':goldin}}),
+ 'rope':(['rope'],1.45,{'':{},'-gold':{'rope':gold,'handle':gold,'brass':goldin}}),
  'tree':(['plate tree'],.62,{'':{}}), 'preacher':(['preacher curl'],.10,{'':{}}), 'calf':(['calf raise'],1.22,{'':{}}), 'press':(['leg press'],1.75,{'':{}}), 'bag':(['bag'],2.55,{'':{}}), 'kettle2':(['kettlebell 2'],.55,{'':{}}), 'dumbbell2':(['dumbbell 2'],.05,{'':{}})}
 only=os.environ.get('ONLY','').split(); DIR=os.path.abspath(LAYERS); os.makedirs(DIR,exist_ok=True)
 mine={k:[o for t_ in v[0] for o in THINGS[t_]] for k,v in KIT.items()}; waits=[o for t_ in ('photo','cup','gloves') for o in THINGS[t_]]      # not in the room until earned: no shadow either
@@ -44,7 +44,8 @@ jobs=[('room',[],{},[0,1,0,1],None)] if not only or 'room' in only else []
 for k,(t_,y,fin) in KIT.items():
     if not only or k.split('-')[0] in only:
         for f_,how in fin.items(): jobs.append((k+f_,mine[k],how,frame_of(mine[k]),()))
-json.dump({'size':RES,'y':{k+f_:v[1] for k,v in KIT.items() for f_ in v[2]},'box':{j[0]:j[3] for j in jobs}},open(f'{DIR}/{style}.json','w'))
+had=f'{DIR}/{style}.json'; had=json.load(open(had))['box'] if only and os.path.exists(had) else {}      # with ONLY, the ones drawn before stay
+json.dump({'size':RES,'y':{k+f_:v[1] for k,v in KIT.items() for f_ in v[2]},'box':{**had,**{j[0]:j[3] for j in jobs}}},open(f'{DIR}/{style}.json','w'))
 sc.render.use_border=True; sc.render.use_crop_to_border=True
 def shoot(tail,catching):
     for name,objs,how,bx,catch in jobs:

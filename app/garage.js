@@ -24,7 +24,7 @@ const wideScreen = matchMedia('(min-width: 620px)');
 // Him, standing easy: how tall and wide the 3D figure counts him, in meters, and
 // how far the spot between his feet is from the middle. tools/art/clay/still.py
 // takes the still picture and prints these numbers.
-const HIM = { tall: 1.7263, wide: 1.1695, footX: 0.0, footY: 0.8632, left: 0.6081, above: 1.9201, w: 1.2163, h: 2.1394 };
+const HIM = { tall: 1.7263, wide: 1.1695, footX: 0.0, footY: 0.8632, left: 0.6081, above: 1.92, w: 1.2163, h: 2.1394 };
 
 // How many pixels are taken at the bottom of the screen: floor is the tabs (and
 // the rest timer), peek the edge of the notebook that shows above them.

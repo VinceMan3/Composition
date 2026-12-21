@@ -1,7 +1,7 @@
 PALMS=[]; near_=lambda v:np.clip((.050-np.linalg.norm(v,axis=-1))/.012,0,1)
 from scipy.interpolate import PchipInterpolator as Pc
 # How much bigger than life each muscle is laid on. Old school arms: a full upper arm, and forearms to match.
-BIG={'front-delts':1.03,'triceps-long':1.10,'triceps-lateral':1.11,'triceps-medial':1.10,'biceps-long':1.13,'biceps-short':1.13,'brachialis':1.08}; FORE=1.13
+BIG={'front-delts':1.03,'triceps-long':1.16,'triceps-lateral':1.17,'triceps-medial':1.14,'biceps-long':1.21,'biceps-short':1.21,'brachialis':1.12}; FORE=1.20
 PA=[]   # (muscle, how far a point is from it, way the fibers run): so paint and grain know what was laid on
 for s in os.environ.get('ARMS','lr'):
     S_,E_=bone('upperarm.'+s); W_=bone('hand.'+s)[0]; u=E_-S_; LA=np.linalg.norm(u); u/=LA

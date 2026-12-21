@@ -1,61 +1,67 @@
-# Gym unlocks: a plan (Dec 21)
+# The gym you build (Dec 21)
 
-Vince's idea: the garage fills up as you train. A chrome barbell, gold dumbbells,
-boxing gloves on a hook, a new poster. Round 1 (gloves and a photograph) is built on
-the branch `gym-unlocks` and waits for his answers to the three questions at the end;
-nothing of it is in the app yet. My pick comes first wherever there is a choice.
+Vince's idea: real things in the garage, earned by training, that anyone would recognize.
+"If you see a friend's phone and they have gold plates, it's like dude, you're strong!"
+They take the place of the stickers, which are retired (what people had is kept safe in
+their notebook, just not shown).
 
-## The idea in one line
+## The one rule
 
-Stickers are for the notebook. Unlocks are for the room: things you earn show up in
-Papa's garage, stay there, and you can tap them to read how you got them.
+**The metal tells the level.** Everything starts as plain iron, then turns chrome, then
+gold. So a glance at someone's gym says how strong and how steady they are, and it means
+the same thing on every phone.
 
-## What could be earned
+| Thing | What it stands for | Chrome | Gold |
+|---|---|---|---|
+| Plates and bar in the rack | squat, bench and deadlift added up | 1,000 lb | black and gold at 1,250, all gold at 1,500 |
+| The rack | heaviest squat | 315 | 495 |
+| The bench | heaviest bench press | 225 | 315 |
+| Plates on the floor | heaviest deadlift | 405 | 585 |
+| Cup on its block | Elite for your bodyweight | silver: one of the three | gold: all three |
+| Kettlebell | weeks in a row with 3 days or more | 12 weeks | 52 weeks |
+| Photograph in the frame | pages filed | 50 (it is hung) | 200 (gold frame) |
+| Dumbbells on their rack | pounds moved, all told | | 1,000,000 |
+| Boxing gloves on the peg | days with boxing | red: 25 | 100 |
+| Jump rope | miles run | | 250 |
 
-Every one is as hard as the stickers, and counts lifts from the same day they do.
+Nineteen steps on ten things. The lifts are the plate milestones every lifter knows (two,
+three, four, five, six plates); only weights really lifted count, never estimates.
 
-| What | Where in the room | How it is earned |
-|---|---|---|
-| Hanging gloves | on a peg in the rack, by his left hand | 25 boxing sessions |
-| Your own photograph | an empty frame on the wall is filled | 50 pages |
-| Chrome barbell | in the squat rack, in place of the black one | 1,000 pound club |
-| Contest poster | by the cables | your first meet, or a tested max on all three lifts |
-| Gold dumbbells | the top row of the rack | 1,000 dumbbell sets |
-| Gold plates | on the barbell | 1,500 pound club |
-| A lit sign over the rack | above the rack | a year of training: 150 pages in 12 months |
+To change a number, change its `need` in `app/gym.js`; the words are in
+`content/wording.js` under `gym`.
 
-## How it would be built
+## How it works
 
-The room is one still picture, so an unlock is a see-through picture laid on it.
+- Every thing is its own picture, standing by itself at its own distance
+  (`app/garage.js`). That also cured the stretching when the camera tips.
+- The pictures and where they stand come from Blender: `layers.py` draws each thing alone
+  in each metal, `cut.py` cuts them out and writes `app/gymplaces.js`.
+- More, Gym lists them all: what each stands for, how far along, what is next, and a
+  button to put an earned one away (it goes back to plain iron) or put it out again.
+- Tapping a thing in the garage shows a brass tag with the same.
+- What is earned is saved with its day (`gym.earned`), so it stays earned, and a backup
+  carries it. It counts everything in the notebook from the first page.
 
-1. `scene.py` draws the room twice, without the thing and with it. The difference is
-   cut out and saved, with its own shadow, for both looks: about 10 to 40 KB each.
-2. `app/garage.js` lays each earned one on the wall or the floor. They fold with the
-   room, so they tip with it when he is dragged up or down.
-3. The rules and numbers are in `app/unlocks.js`. The day is worked out from the pages,
-   so nothing extra is saved and a backup brings everything back.
-4. Tapping one opens a small brass tag: what it is, and the day it was earned.
-5. A new one is already there the next time the notebook goes down. Nothing announces it
-   yet: a glint passing over it once would be the next step. No sound unless he wants one.
+## Still to decide (Vince)
 
-Things in front of others in the picture (the barbell, the plates) are the hard
-ones. Gloves, photograph, poster and sign hang on the wall with nothing in front of
-them, so they come first.
+1. Are the numbers right? The pound marks are the same for everybody, so they are a much
+   longer road for a lighter lifter or most women. The cup is the fair one, since it goes
+   by bodyweight. My pick: keep the plates as they are, because that is what makes them
+   mean something, and give the fair ones (cup, kettlebell, photograph) pride of place.
+2. A short show when something turns to chrome or gold: a glint passing over it the next
+   time the notebook goes down. No sound unless he wants one.
 
-## Rounds
+## Next: making the gym your own
 
-1. The machinery and two wall pieces: gloves and photograph. Proved on the iPhone.
-2. Poster and sign, and a list of what can be earned in the sticker book.
-3. Barbell, plates and dumbbells.
+Now that every thing stands by itself, moving them is possible. In the order I would build it:
 
-## What it costs
+1. **Spots.** Mark 8 to 10 places a thing can stand (back wall, beside the rack, front
+   left, front right). Hold a thing to pick it up, and the free spots light up. Things stay
+   on spots, never floating or overlapping, so shadows and sizes always look right.
+2. **Where he stands.** Three places for him: the middle, by the rack, by the dumbbells.
+   The camera moves, he keeps his feet on the floor.
+3. **The room itself.** Wall and floor choices (white boards, brick, black rubber), a flag,
+   a sign over the rack with your gym's name.
 
-- Every piece must be drawn again whenever the room is.
-- All of them in both looks come to about 300 KB, saved for offline with the rest.
-
-## Questions for Vince
-
-1. Are the things in the table right, and hard enough?
-2. Should a locked thing leave a clue (an empty nail, an empty frame), or be a surprise?
-   My pick: an empty nail and an empty frame, nothing else.
-3. Earned things: always out, or can they be put away? My pick: always out.
+Shadows on the floor are painted in the room picture now, for each thing in its usual spot.
+Before step 1, each thing needs its own shadow picture (`layers.py` can draw those).
