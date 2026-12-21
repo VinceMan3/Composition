@@ -59,6 +59,10 @@ Do these without being asked:
   New colors need a garage value too, and must stay readable on both papers.
 - Everything is worked out in pounds; `app/units.js` converts for display.
   Past pages stay in the unit they were written in.
+- The live site is in a folder (`/Composition/`), not at the top of its address.
+  Never set a picture from script with a color token (`var(--room)` and the like):
+  the address in it only works from a stylesheet. Use a class. The checks serve the
+  app from such a folder too.
 - Any new file in `art/` must be added to `ART` in `sw.js` (a check enforces it).
 - Design for a 390 px wide phone first.
 - Satisfying sound and motion matter: sounds are built in `app/sound.js`,

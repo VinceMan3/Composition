@@ -17,14 +17,11 @@ const ALSO = ['art/paper-grain.webp', 'art/ink-stamp.webp'];
 const LETTERS = ['26px "Bowlby One"', '600 16px "Archivo Narrow"', '700 16px "Archivo Narrow"', '13px "Special Elite"', '18px "Handlee"'];
 const held = [];                                        // kept, so the phone keeps them too
 
+// The colors file says "../art/", which is right from its own folder and one too high from
+// the page. So the name is read and put right here, and never set on anything as it stands.
 function addresses() {
-  const probe = document.createElement('i');
-  document.body.append(probe);
-  const found = PICTURES.map(name => {
-    probe.style.backgroundImage = `var(${name})`;
-    return /url\("(.+)"\)/.exec(getComputedStyle(probe).backgroundImage)?.[1];
-  });
-  probe.remove();
+  const look = getComputedStyle(document.documentElement);
+  const found = PICTURES.map(name => /url\(["']?(.+?)["']?\)/.exec(look.getPropertyValue(name))?.[1].replace(/^\.\.\//, ''));
   return [...found.filter(Boolean), ...ALSO];
 }
 function picture(src) {
