@@ -30,12 +30,13 @@ jobs:
           xcrun simctl bootstatus "$UDID" -b | tail -1
       - name: Use the app
         run: |
-          mkdir -p site && git archive HEAD | tar -x -C site
-          echo '<meta name=viewport content="width=device-width"><a href="#went" style="display:block;margin:200px 20px;padding:40px;background:#ccc">go</a>' > site/plain.html
+          # in a folder, like the real site
+          mkdir -p site/Composition && git archive HEAD | tar -x -C site/Composition
+          echo '<meta name=viewport content="width=device-width"><a href="#went" style="display:block;margin:200px 20px;padding:40px;background:#ccc">go</a>' > site/Composition/plain.html
           python3 -m http.server 8000 -d site >/dev/null 2>&1 &
           appium --log appium.log --log-level error:info >/dev/null 2>&1 &
           # wait until the fingers and the site both answer (they can take a minute on a busy Mac)
-          for i in $(seq 90); do curl -sf http://127.0.0.1:4723/status >/dev/null && curl -sf http://127.0.0.1:8000/plain.html >/dev/null && break; sleep 2; done
+          for i in $(seq 90); do curl -sf http://127.0.0.1:4723/status >/dev/null && curl -sf http://127.0.0.1:8000/Composition/plain.html >/dev/null && break; sleep 2; done
           curl -sf http://127.0.0.1:4723/status || (echo "Appium never answered"; tail -40 appium.log; exit 1)
           ve/bin/python tools/ios/drive.py "$UDID" || (E=$?; tail -40 appium.log | cut -c1-300; exit $E)
       - uses: actions/upload-artifact@v4

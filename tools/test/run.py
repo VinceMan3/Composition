@@ -1065,6 +1065,11 @@ with sync_playwright() as p:
     ready_ = page.evaluate("[document.querySelectorAll('.page').length + window.pile().length, [...document.getElementById('stack').querySelectorAll('img:not([loading=lazy])')].every(i => i.complete)]")
     check('opening: once it lifts, all the tabs are drawn and their pictures are in', ready_[0] >= 6 and ready_[1], str(ready_))
     page.wait_for_function("!document.querySelector('#opening')"); check('opening: and then it is gone', True)
+    if '_local' not in BASE:   # every picture on the opening screen's list is really in, from the right folder
+        got = page.evaluate("performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes('/art/'))")
+        want_ = ['garage-up', 'garage-up-soft', 'him-up', 'poses-blue', 'page-lay', 'pad-front', 'pad-under', 'pad-strip', 'pad-mark', 'pad-name', 'pad-rings', 'pad-rings2', 'paper-grain', 'ink-stamp']
+        lost = [n for n in want_ if not any(g.endswith(f'/Composition/art/{n}.webp') for g in got)]
+        check('opening: every picture it waits for comes from the right folder', not lost, str(lost))
     check('opening: no errors', not errors, '; '.join(errors[:4])); ctx.close()
     ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); page = ctx.new_page(); wire(page, [])
     page.add_init_script("HTMLImageElement.prototype.decode = () => new Promise(() => {})")   # a picture that never comes
@@ -1551,7 +1556,7 @@ with sync_playwright() as p:
     check('the notebook: the wire goes through both the page and the turned-up cover, and the corners are cut', pad['over'] > 25 and pad['into'] > 20 and pad['cut'] > 40, str(pad))
     check('the notebook: every piece of it loads, in both looks', page.evaluate("""async () => { const names = ['front', 'under', 'strip', 'rings', 'rings-open', 'name', 'mark'], ok = [];
       for (const look of ['paper', 'garage']) { const was = document.documentElement.dataset.look; document.documentElement.dataset.look = look;
-        for (const n of names) { const probe = document.createElement('i'); probe.style.background = `var(--pad-${n})`; document.body.append(probe); const i = new Image(); i.src = getComputedStyle(probe).backgroundImage.slice(5, -2); probe.remove(); await i.decode().then(() => ok.push(n), () => 0); }
+        for (const n of names) { const i = new Image(); i.src = getComputedStyle(document.documentElement).getPropertyValue(`--pad-${n}`).trim().replace(/^url\\(["']?|["']?\\)$/g, '').replace(/^\\.\\.\\//, ''); await i.decode().then(() => ok.push(n), () => 0); }
         document.documentElement.dataset.look = was; }
       return ok.length; }""") == 14)
     up = page.evaluate(room)

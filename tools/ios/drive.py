@@ -10,7 +10,7 @@ from appium.options.ios import XCUITestOptions
 from selenium.webdriver.common.actions.action_builder import ActionBuilder
 from selenium.webdriver.common.actions.pointer_input import PointerInput
 
-UDID, URL = sys.argv[1], 'http://localhost:8000/'
+UDID, URL = sys.argv[1], 'http://localhost:8000/Composition/'
 os.makedirs('out', exist_ok=True)
 o = XCUITestOptions().load_capabilities({'platformName': 'iOS', 'appium:automationName': 'XCUITest', 'appium:udid': UDID, 'browserName': 'Safari',
     'appium:simulatorStartupTimeout': 420000, 'appium:wdaLaunchTimeout': 400000, 'appium:wdaConnectionTimeout': 400000, 'appium:newCommandTimeout': 900, 'appium:safariInitialUrl': URL + 'plain.html', 'appium:webviewConnectTimeout': 60000})
