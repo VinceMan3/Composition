@@ -70,3 +70,13 @@ whenever the model changes, and copy the results into `art/`.
   rest pick their own best side.
 - `sketch.py outdir [name ...]`: the ballpoint sketches on the pages, inked by
   `ballpoint.py`. The back double biceps on Stats is hand drawn; leave it be.
+
+## Things to earn (gloves, photograph)
+
+They are cut out of the same drawing of the room, so the light and shadows match.
+
+1. Once: `SAVE=gloves.blend` in front of `stickers3d.py` for the boxing sticker keeps the modeled gloves. Put the file next to `scene.py`.
+2. Draw the wide room six times, by day (`day`) and in the dark (`bulb`): plain, with `WITH=clue` (the empty peg and frame) and with `WITH=all`. Call them `day-plain.png`, `day-clue.png`, `day-all.png`, `bulb-plain.png` and so on, in one folder.
+3. `python unlocks.py that-folder path/to/art` cuts them out and prints the lines for `PLACES` in `app/unlocks.js`.
+
+Draw them again whenever the room itself changes.

@@ -1,8 +1,9 @@
 # Gym unlocks: a plan (Dec 21)
 
 Vince's idea: the garage fills up as you train. A chrome barbell, gold dumbbells,
-boxing gloves on a hook, a new poster. Not started. This is the plan to say yes or
-no to, with my pick first wherever there is a choice.
+boxing gloves on a hook, a new poster. Round 1 (gloves and a photograph) is built on
+the branch `gym-unlocks` and waits for his answers to the three questions at the end;
+nothing of it is in the app yet. My pick comes first wherever there is a choice.
 
 ## The idea in one line
 
@@ -15,7 +16,7 @@ Every one is as hard as the stickers, and counts lifts from the same day they do
 
 | What | Where in the room | How it is earned |
 |---|---|---|
-| Hanging gloves | on a nail by the heavy bag | 25 boxing sessions |
+| Hanging gloves | on a peg in the rack, by his left hand | 25 boxing sessions |
 | Your own photograph | an empty frame on the wall is filled | 50 pages |
 | Chrome barbell | in the squat rack, in place of the black one | 1,000 pound club |
 | Contest poster | by the cables | your first meet, or a tested max on all three lifts |
@@ -31,11 +32,11 @@ The room is one still picture, so an unlock is a see-through picture laid on it.
    cut out and saved, with its own shadow, for both looks: about 10 to 40 KB each.
 2. `app/garage.js` lays each earned one on the wall or the floor. They fold with the
    room, so they tip with it when he is dragged up or down.
-3. The rules go in `app/awards.js`, next to the stickers. The dates are saved in the
-   notebook, so a backup carries them.
+3. The rules and numbers are in `app/unlocks.js`. The day is worked out from the pages,
+   so nothing extra is saved and a backup brings everything back.
 4. Tapping one opens a small brass tag: what it is, and the day it was earned.
-5. A new one is already there the next time the notebook goes down, with a glint
-   passing over it once. No new sound unless you want one.
+5. A new one is already there the next time the notebook goes down. Nothing announces it
+   yet: a glint passing over it once would be the next step. No sound unless he wants one.
 
 Things in front of others in the picture (the barbell, the plates) are the hard
 ones. Gloves, photograph, poster and sign hang on the wall with nothing in front of

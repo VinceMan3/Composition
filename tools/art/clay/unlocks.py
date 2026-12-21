@@ -8,7 +8,7 @@ import sys, os, subprocess, tempfile, numpy as np
 from PIL import Image
 from scipy import ndimage as ni
 src, out = sys.argv[1:3]; TALL, WIDE, FEET = 4.40, 6.046, 3.05
-SPOTS = {'gloves': (.50, 2.62, .42, .52), 'photo': (-.27, 2.42, .34, .40)}      # middle across, middle down from the top, width, height
+SPOTS = {'gloves': (.48, 2.46, .44, .60), 'photo': (-.30, 2.21, .36, .34)}      # middle across, middle down from the top, width, height
 here = os.path.dirname(os.path.abspath(__file__)); P = {}
 for what in ('plain', 'clue', 'all'):
     P['up', what] = Image.open(f'{src}/day-{what}.png').convert('RGB')
@@ -20,7 +20,7 @@ for name, (x, y, w, h) in SPOTS.items():
     for (look, what), a in cut.items():
         if what == 'plain': continue
         d = ni.gaussian_filter(np.abs(a - cut[look, 'plain']).max(-1), 1.2); m = ni.binary_opening(d > (9 if look == 'up' else 5), iterations=2)
-        lab, n = ni.label(ni.binary_dilation(m, iterations=6)); size = np.bincount(lab.ravel()); size[0] = 0; keep = np.isin(lab, np.flatnonzero(size > size.max() * .12))
+        lab, n = ni.label(ni.binary_dilation(m, iterations=6)); size = np.bincount(lab.ravel()); size[0] = 0; assert size.max() > 100, f'nothing found for {name} in {look} {what}'; keep = np.isin(lab, np.flatnonzero(size > size.max() * .12))
         mask[look, what] = np.clip(ni.gaussian_filter(ni.binary_dilation(m & keep, iterations=4).astype(float), 2.2) * 1.35 - .15, 0, 1)
     every = np.max(list(mask.values()), 0) > .01; ys, xs = np.flatnonzero(every.any(1)), np.flatnonzero(every.any(0)); t, b, l, r = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
     for (look, what), m in mask.items():

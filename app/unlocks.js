@@ -10,7 +10,7 @@
 
 import { doneCardio, findCardio } from './log.js';
 
-export const NEEDS = { gloves: 25, photo: 50 };      // boxing sessions, and pages filed
+export const NEEDS = { gloves: 25, photo: 50 };      // pages with boxing on them, and pages filed
 
 const byDay = data => [...data.pages].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 // The day the count of something reached a number, or nothing yet.
@@ -21,13 +21,13 @@ function dayOf(data, need, count) {
 }
 
 export const UNLOCKS = [
-  { id: 'gloves', day: data => dayOf(data, NEEDS.gloves, page => doneCardio(page).filter(c => findCardio(c.kindId).boxing).length) },
+  { id: 'gloves', day: data => dayOf(data, NEEDS.gloves, page => +doneCardio(page).some(c => findCardio(c.kindId)?.boxing)) },
   { id: 'photo', day: data => dayOf(data, NEEDS.photo, () => 1) },
 ];
 
 // Where each picture lies on the picture of the room: the middle and the size, in
 // meters from the spot he stands on (across) and from the top of the picture (down).
 export const PLACES = {
-  gloves: { x: 0, y: 0, w: 0, h: 0 },
-  photo: { x: 0, y: 0, w: 0, h: 0 },
+  gloves: { x: 0.4786, y: 2.3578, w: 0.1788, h: 0.2349 },
+  photo: { x: -0.2770, y: 2.2105, w: 0.2033, h: 0.2384 },
 };

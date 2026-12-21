@@ -542,9 +542,9 @@ export function render(el, ctx) {
     const own = words.garage[thing.id], { box } = thing;
     tag = h('p', { class: 'room-tag', role: 'status' }, h('b', null, thing.day ? own.name : own.empty), h('span', null, thing.day ? `${own.how} · ${niceDate(thing.day)}` : words.garage.waiting));
     document.querySelector('.garage-view').append(tag);
-    const { width, height } = tag.getBoundingClientRect();
+    const { width } = tag.getBoundingClientRect();
     tag.style.left = `${Math.max(10, Math.min(innerWidth - width - 10, box.left + box.width / 2 - width / 2))}px`;
-    tag.style.top = `${box.top - height - 10}px`;
+    tag.style.top = `${box.bottom + 8}px`;      // under it, clear of his body
     tagTimer = setTimeout(putTagAway, 4000);
   }
 

@@ -1652,6 +1652,41 @@ with sync_playwright() as p:
         ctx.close()
     gl.close()
 
+    # ---------- things earned for the garage ----------
+    gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
+    ctx, page, errors = open_app(gl)
+    FILL = """([n, boxed]) => {
+      const pages = Array.from({ length: n }, (_, i) => ({ id: 'g' + i, date: new Date(Date.UTC(2026, 5, 1 + i)).toISOString().slice(0, 10), title: 'Day', startedAt: 0, filedAt: 1, unit: 'lb',
+        lifts: [{ liftId: 'squat', sets: [{ w: '200', r: '5', rpe: '', done: true }] }], cardio: i < boxed ? [{ kindId: 'heavy-bag', values: {}, done: true }, { kindId: 'speed-bag', values: {}, done: true }] : [] }));
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft: null, customLifts: [], pages }));
+    }"""
+    def room_with(n, boxed):
+        page.evaluate(FILL, [n, boxed]); page.reload(); page.wait_for_selector('.page'); tab(page, 'map')
+        page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
+        return page.evaluate("Object.fromEntries([...document.querySelectorAll('.room-thing')].map(e => [e.dataset.unlock, e.dataset.day]))")
+    def read_tag(id):
+        page.evaluate("document.querySelector('.room-tag')?.remove()")
+        at = page.evaluate("""id => { const b = document.querySelector(`[data-unlock="${id}"]`).getBoundingClientRect();      // a spot on it that he does not stand in front of
+          return [b.left + b.width / 2, b.top + b.height / 2, b.left, b.right, b.top, b.bottom]; }""", id)
+        page.mouse.click(at[0], at[1]); page.wait_for_timeout(500)
+        tag_ = page.locator('.room-tag'); return (tag_.inner_text() if tag_.count() else ''), at
+    got = room_with(49, 24)
+    check('garage: one short of each number earns nothing', got == {'gloves': '', 'photo': ''}, str(got))
+    for _id, _says in (('gloves', 'An empty peg'), ('photo', 'An empty frame')):
+        said, at = read_tag(_id)
+        check(f'garage: the empty place for the {_id} is on a phone\'s screen', at[2] >= 0 and at[3] <= 390 and at[4] > 0, str(at))
+        check(f'garage: tapping it says so, and gives nothing away', _says in said and 'belongs here' in said, said)
+    page.wait_for_timeout(4200); check('garage: the tag goes away by itself', page.locator('.room-tag').count() == 0)
+    got = room_with(50, 25)
+    check('garage: the 25th boxing session and the 50th page earn them, on that day', got == {'gloves': '2026-06-25', 'photo': '2026-07-20'}, str(got))
+    for _id, _says in (('gloves', '25 boxing sessions'), ('photo', '50 pages')):
+        said, at = read_tag(_id); check(f'garage: the tag on the {_id} says how and when', _says in said and ('Jun 25' in said or 'Jul 20' in said), said)
+    page.screenshot(path=f'{OUT}/garage-earned.png')
+    page.mouse.click(170, 270); page.wait_for_timeout(900)
+    check('garage: his muscles still answer, and the tag makes way', page.locator('.map-dock.is-open').count() == 1 and page.locator('.room-tag').count() == 0)
+    check('garage: no errors', not errors, str(errors[:3]))
+    ctx.close(); gl.close()
+
     # ---------- the live 3D figure on the Map tab ----------
     gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
     ctx, page, errors = open_app(gl)
