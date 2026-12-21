@@ -5,7 +5,7 @@ Read this first in any new session about Composition, whether in Claude Code on 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
 ## Start here (morning of Dec 21)
-**Vince's ten changes and the welcome for new people were built overnight.** Next: his verdict, then `notes/gym-unlocks.md` (a plan with three questions, not built).
+**Vince's ten changes and the welcome for new people were built overnight.** It is merged (PR 50) and live. Next: his verdict, then the gym unlocks: round 1 (gloves and a photograph) is built and checked on the branch `gym-unlocks`, in draft PR 51, and must not be merged before he answers the three questions at the end of `notes/gym-unlocks.md`.
 
 - **The figure** is sculpted again: bald, simpler face, real arm shapes, more in the legs, back, abs and ribs, veins, trunks with folds. Fibers and veins come up when a muscle is squeezed. The chest is split in three by height in `live.py`.
 - **His feet stay on one spot.** Sideways turns him and the room keeps still; up and down only tips the camera, 12 degrees at most, and the room tips with it (`placeCamera` in `app/figure/figure3d.js`). The check reads his real foot joints and allows 3 px.
@@ -15,7 +15,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 - **The cover** has a gold plate (`plateFor` in `app/pages/cover.js`): what was really lifted and the way to the next club, or pages filed. The stickers live on the back cover, on the Stickers page (`app/stickerboard.js`).
 - **Pages** have a lit and shaded sheet (`tools/art/notebook/lay.py`) and the edge of the next one under them.
 - **A bug fixed on the way:** the browser could push the whole notebook up to 47 px sideways when it brought a box into view. `body` is `overflow: clip` now, and a check holds it there.
-- **The iPhone check** (run 50757642185) passed: every tab opens on one tap, the notebook goes down and comes up by tap and by finger, no page errors. It found one real flaw first: right after opening, the pages behind showed through the cover until its picture was painted. The cover has solid card under it now (`--pad-card`), and the iPhone check looks for it.
+- **The iPhone check** (runs 50757642185 and 50760748878, the second on the merged version) passed: every tab opens on one tap, the notebook goes down and comes up by tap and by finger, no page errors. It found one real flaw first: right after opening, the pages behind showed through the cover until its picture was painted. The cover has solid card under it now (`--pad-card`), and the iPhone check looks for it.
 - **The opening is not slower.** One iPhone run opened in 33 seconds against 22 the night before, so old and new were timed in turns on the laptop in Safari's engine: 4.8 and 4.7 seconds. The slow one was a busy Mac. A real phone has not been timed.
 - **Weak spots:** the hip flexors card is mostly behind the trunks, the glute med one partly; his back is softer than the old sculpt references; his face is simple up close.
 
