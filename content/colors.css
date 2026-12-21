@@ -59,6 +59,7 @@
   --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
   --poses: url(../art/poses-blue.webp);          /* the little pictures of his poses */
   --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
+  --pad-card: #A0C7DE;         /* the cover's card, under its picture */
   --pad-front: url(../art/pad-front.webp);      /* the notebook itself, made in tools/art/notebook */
   --pad-under: url(../art/pad-under.webp);
   --pad-strip: url(../art/pad-strip.webp);
@@ -192,6 +193,7 @@
   --room-soft: url(../art/garage-down-soft.webp);
   --poses: url(../art/poses.webp);
   --him: url(../art/him-down.webp);
+  --pad-card: #67393C;         /* the cover's card, under its picture */
   --pad-front: url(../art/pad-front-down.webp);      /* the notebook itself, made in tools/art/notebook */
   --pad-under: url(../art/pad-under-down.webp);
   --pad-strip: url(../art/pad-strip-down.webp);
