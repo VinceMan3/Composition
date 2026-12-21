@@ -63,8 +63,12 @@ addEventListener(k,()=>seen.push(k),{capture:true,passive:true});
 window.gaps=[];let l=performance.now();(function f(){const n=performance.now();gaps.push(Math.round(n-l));l=n;requestAnimationFrame(f)})()"""
 def steady(label): print(f'     {label}: longest gaps between frames {js("const g=gaps.sort((a,b)=>a-b).slice(-6);gaps.length=0;return g")} ms, {js("return seen.splice(0)")}', flush=True)
 
-js(LOG); tap('a'); time.sleep(1); js('seen.length=0; location.hash=""'); time.sleep(.5); tap('a'); time.sleep(1)   # the first touch only wakes it
-expect('a plain link answers a tap (the control)', js('return location.hash') == '#went', js('return seen'))
+js(LOG)                      # the first touch sometimes only wakes the phone, so the link gets three tries; everything in the app gets one
+for go in range(3):
+    tap('a'); time.sleep(1.5); went = js('return location.hash') == '#went'
+    print(f'     the plain link, try {go + 1}: {"opened" if went else "nothing"} {js("return seen.splice(0)")}', flush=True)
+    if went: break
+expect('a plain link answers a tap (the control)', went)
 d.get(URL)
 for i in range(30):
     if i in (0, 2): shot(f'0-opening-{i}')
