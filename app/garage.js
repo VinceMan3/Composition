@@ -5,6 +5,8 @@
 // so he can stand on it. Until the live 3D figure is ready (app/figure/) a
 // still picture of him stands on the very same spot.
 
+import { UNLOCKS, PLACES } from './unlocks.js';
+
 const $ = s => document.querySelector(s);
 
 // The garage pictures (art/garage-*.webp): meters across and up, and where on
@@ -97,8 +99,33 @@ export function heIsHere() {
   requestAnimationFrame(() => requestAnimationFrame(() => { $('#him').hidden = true; }));
 }
 
-export function startGarage({ withHim }) {
+// The things that can be earned, each on its own place on the back wall's picture, so
+// they tip with the room. An empty place shows until then. Done again whenever the Map opens.
+let notebook = () => ({ pages: [] });
+export function fillRoom() {
+  const wall = $('#room-wall'), across = wideScreen.matches ? WIDER : ROOM.wide, data = notebook();
+  for (const { id, day } of UNLOCKS) {
+    let el = wall.querySelector(`[data-unlock="${id}"]`);
+    if (!el) { el = document.createElement('i'); el.dataset.unlock = id; el.className = 'room-thing'; wall.append(el); }
+    const { x, y, w, h } = PLACES[id], at = { left: (x - w / 2) / across + 0.5, width: w / across, top: (y - h / 2) / ROOM.tall, height: h / ROOM.tall };
+    for (const side in at) el.style[side] = `calc(var(${side === 'left' || side === 'width' ? '--w' : '--h'}) * ${at[side].toFixed(5)})`;
+    el.dataset.day = day(data);
+    el.style.backgroundImage = `var(--room-${id}${el.dataset.day ? '' : '-empty'})`;
+  }
+}
+// What is at this spot of the screen, if anything: { id, day, box }.
+export function thingAt(x, y) {
+  for (const el of document.querySelectorAll('.room-thing')) {
+    const box = el.getBoundingClientRect(), slack = Math.max(4, (44 - box.width) / 2);
+    if (x > box.left - slack && x < box.right + slack && y > box.top - slack && y < box.bottom + slack) return { id: el.dataset.unlock, day: el.dataset.day, box };
+  }
+  return null;
+}
+
+export function startGarage({ withHim, data }) {
+  notebook = data;
   $('#him').hidden = !withHim;
   stand();
-  addEventListener('resize', stand);
+  fillRoom();
+  addEventListener('resize', () => { stand(); fillRoom(); });
 }

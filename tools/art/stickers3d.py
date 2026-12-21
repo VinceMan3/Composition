@@ -177,4 +177,5 @@ else:
 light('AREA', (-3.6, 4.4, 6), (0, 0, 0), 520, (1, .92, .82), 1.5); light('AREA', (5, -2, 7), (0, 0, 0), 130, (1, .94, .88), 6); light('AREA', (-5, -1, 3), (0, 0, 0), 60, (.9, .95, 1), 4)
 sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.25, .22, .20, 1)
 cd = bpy.data.cameras.new('c'); cd.type = 'ORTHO'; cd.ortho_scale = WIDE; c = bpy.data.objects.new('c', cd); c.location = (0, dict(gloves=-.12, ribbons=-.10).get(what, 0), 12); col.objects.link(c); sc.camera = c
+if os.environ.get('SAVE'): bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.environ['SAVE'])); sys.exit()      # the thing itself, for the garage (scene.py)
 sc.view_settings.view_transform = 'Standard'; sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'; sc.render.filepath = out; bpy.ops.render.render(write_still=True)

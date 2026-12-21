@@ -58,7 +58,7 @@ applyLook(store.get().settings.look);
 // The room goes up first, behind everything. A phone that can't draw him keeps
 // the Map as a page in the notebook, and an empty garage.
 let inGarage = canDraw();
-startGarage({ withHim: inGarage });
+startGarage({ withHim: inGarage, data: () => store.get() });
 
 // What every page is handed when it draws itself.
 const ctx = {

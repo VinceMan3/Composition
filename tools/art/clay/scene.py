@@ -1,4 +1,4 @@
-import sys,os,time; from lib import *
+import sys,os,time; from lib import *; from mathutils import Matrix
 style,pose,out=sys.argv[1:4]; MAP=len(sys.argv)>6 and sys.argv[6] in ('map','mapwide'); EMPTY=MAP or len(sys.argv)>6 and sys.argv[6] in ('room','hall'); q=float(sys.argv[4]) if len(sys.argv)>4 else .5
 CAM=sys.argv[6] if len(sys.argv)>6 else 'wide'; Q=dict(wide=(1080,1440),torso=(1200,1200),arm=(1200,1000),plates=(1000,1300),walls=(1300,1000),face=(1000,1000),beams=(1400,900),feet=(1300,800),hands=(1300,700),room=(780,1688),hall=(1600,1000),map=(1480,2510),mapwide=(3450,2510)); random.seed(4); RES=tuple(int(v*q)//2*2 for v in Q[CAM]); sc=start(int(sys.argv[5]) if len(sys.argv)>5 else 40,RES); t0=time.time()
 S=dict(
@@ -297,6 +297,26 @@ if MAP:
         im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
     thing('photographs'); flag('flag',2.28,1.93,.56,.36); thing('flag'); clock(1.24,2.06,.09); thing('clock'); rope(1.02,1.46); thing('rope')
     shelf(-2.35,1.62,.56); thing('shelf')
+    # what can be earned (app/unlocks.js). WITH=clue leaves the places for them, WITH=all has them all in
+    WITH=os.environ.get('WITH')
+    if WITH:
+        gx,gz=.583,.745; gy=1.55-.036      # a peg on the front of the right rack post, below his hand
+        cyl((gx,gy,gz),(gx,gy-.05,gz+.006),.006,chrome,16); cyl((gx,gy-.05,gz+.006),(gx,gy-.054,gz+.0065),.011,chrome,20); thing('nail')
+        px,pz,pw=-.40,.80,.155; ph=pw*1.35
+        if WITH=='all': pic('ph-earned',px,pz,pw,ph)
+        else:
+            fw=.035; y=WY-.016
+            for s_ in (-1,1): box((px+s_*(pw/2+fw/2),y,pz),(fw,.032,ph+2*fw),frame,bev=.005); box((px,y,pz+s_*(ph/2+fw/2)),(pw+.002,.032,fw),frame,bev=.005)
+            box((px,WY-.006,pz),(pw+.004,.008,ph+.004),mat('backing',(.30,.21,.12),.9,bump=.3,scale=300,var=.1))
+        thing('frame')
+        if WITH=='all':
+            with bpy.data.libraries.load(os.path.abspath('gloves.blend')) as (src,dst): dst.objects=[n for n in src.objects if src.objects]
+            K=.074; M=Matrix.Translation((gx,gy-.052,gz-1.42*K+.004))@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Scale(K,4)
+            G=[o for o in dst.objects if o and o.type in ('MESH','CURVE')]
+            for o in G: bpy.context.collection.objects.link(o)
+            bpy.context.view_layer.update()
+            for o in G: o.matrix_world=M@o.matrix_world
+            bpy.context.view_layer.update(); thing('gloves')
 if os.environ.get('CHECK'):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); box((0,0,.9),(.62,.40,1.8),red); thing('him')

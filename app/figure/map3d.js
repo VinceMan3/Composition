@@ -302,7 +302,7 @@ function hookTouches(m) {
       } else {
         lastTap = { t: now, x, y, at: meters(m, x, y) };
         fig.render();
-        m.hooks.tap?.(tapped(fig, x, y));
+        m.hooks.tap?.(tapped(fig, x, y), { x: e.clientX, y: e.clientY });
       }
     } else if (g && g.kind === 'one' && e.timeStamp - g.t < 100 && Math.abs(g.vel) > 0.0006) {
       fling(g.vel);   // let go while still moving: it keeps turning

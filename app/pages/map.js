@@ -14,11 +14,11 @@
 
 import { h } from '../ui.js';
 import { PARTS, partById, groupById, partsFor, training, heatStep } from '../muscles.js';
-import { allLifts, lastTime } from '../log.js';
+import { allLifts, lastTime, niceDate } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
 import { muscleList, shadeList } from './list.js';
-import { taken, onTaken, space } from '../garage.js';
+import { taken, onTaken, space, fillRoom, thingAt } from '../garage.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const shows = (part, view) => part.view === 'both' || part.view === view;
@@ -534,6 +534,20 @@ export function render(el, ctx) {
     space3d(true);
   }
 
+  // ----- things in the garage: tap one and a brass tag says what it is -----
+  let tag = null, tagTimer = 0;
+  function putTagAway() { clearTimeout(tagTimer); tag?.remove(); tag = null; }
+  function readTag(thing) {
+    if (!thing) return;
+    const own = words.garage[thing.id], { box } = thing;
+    tag = h('p', { class: 'room-tag', role: 'status' }, h('b', null, thing.day ? own.name : own.empty), h('span', null, thing.day ? `${own.how} · ${niceDate(thing.day)}` : words.garage.waiting));
+    document.querySelector('.garage-view').append(tag);
+    const { width, height } = tag.getBoundingClientRect();
+    tag.style.left = `${Math.max(10, Math.min(innerWidth - width - 10, box.left + box.width / 2 - width / 2))}px`;
+    tag.style.top = `${box.top - height - 10}px`;
+    tagTimer = setTimeout(putTagAway, 4000);
+  }
+
   // ----- the 3D figure -----
   // He is fetched while the app opens, behind the cover screen. If that takes too long, a still
   // picture of him stands there until he comes, once nobody has touched anything for a moment or
@@ -545,9 +559,11 @@ export function render(el, ctx) {
     if (!state.part) hint.textContent = w.loading3d;
     const mod = await import('../figure/map3d.js');
     const c = gone ? null : await mod.attach(document.querySelector('.garage-view'), {
-      tap(partId) {
+      tap(partId, at) {
+        putTagAway();
         if (partId) { if (partId !== state.part) openCard(partId, { tapped: true }); }
         else if (state.part) closeCard();
+        else if (at) readTag(thingAt(at.x, at.y));
       },
       spun(side) { if (side !== state.view) { state.view = side; drawHeader(); save(); } },
       turned(side) { state.view = side; drawHeader(); save(); if (card) pan(); },
@@ -618,6 +634,7 @@ export function render(el, ctx) {
   return {
     onShow() {
       isOpen = true;
+      fillRoom();
       onceDown();
       showHint();
       // a muscle tapped in the list
@@ -625,9 +642,10 @@ export function render(el, ctx) {
       ctx.state.pick = '';
       if (pick) openCard(pick, { flipped: state.part === pick && state.flipped });
     },
-    onHide() { isOpen = false; closePoses(); if (f3) f3.stop(); },
+    onHide() { isOpen = false; closePoses(); putTagAway(); if (f3) f3.stop(); },
     cleanUp() {
       gone = true;
+      putTagAway();
       clearTimeout(waiting);
       clearTimeout(hintTimer);
       offTaken();

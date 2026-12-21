@@ -57,6 +57,10 @@
   --opening-ink: #2C557C;
   --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: by day */
   --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
+  --room-gloves: url(../art/room-gloves.webp);
+  --room-gloves-empty: url(../art/room-gloves-empty.webp);
+  --room-photo: url(../art/room-photo.webp);
+  --room-photo-empty: url(../art/room-photo-empty.webp);
   --poses: url(../art/poses-blue.webp);          /* the little pictures of his poses */
   --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
   --pad-card: #A0C7DE;         /* the cover's card, under its picture */
@@ -191,6 +195,10 @@
   --opening-ink: #CFC8D8;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-soft: url(../art/garage-down-soft.webp);
+  --room-gloves: url(../art/room-gloves-down.webp);
+  --room-gloves-empty: url(../art/room-gloves-empty-down.webp);
+  --room-photo: url(../art/room-photo-down.webp);
+  --room-photo-empty: url(../art/room-photo-empty-down.webp);
   --poses: url(../art/poses.webp);
   --him: url(../art/him-down.webp);
   --pad-card: #67393C;         /* the cover's card, under its picture */

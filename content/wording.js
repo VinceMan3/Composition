@@ -140,6 +140,13 @@ export const WORDS = {
   },
 
   // The muscle map tab, and the trading card that slides up for a muscle
+  // Things you earn for the garage (app/unlocks.js). Tapping one shows its tag.
+  garage: {
+    waiting: 'Something belongs here.',
+    gloves: { name: 'Old gloves', empty: 'An empty peg', how: '25 boxing sessions' },
+    photo: { name: 'Your photograph', empty: 'An empty frame', how: '50 pages filed' },
+  },
+
   map: {
     kicker: 'The muscle map',
     front: 'Front',
