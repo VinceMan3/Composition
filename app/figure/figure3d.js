@@ -261,7 +261,7 @@ void main() {
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
   col += uKey * (ggx(max(dot(N, H), 0.0), rough * rough * 1.6) * fres * max(nl, 0.0) * sun * uSheen * (1.0 - cut));
   float edge = pow(1.0 - nv, 2.6);
-  col += uRim * edge * smoothstep(-0.15, 0.75, dot(N, uRimDir)) * (0.25 + 0.75 * sky) * (skin ? 1.0 : 0.6);
+  col += uRim * edge * smoothstep(-0.15, 0.75, dot(N, uRimDir)) * (0.25 + 0.75 * sky) * (skin ? vec3(1.0) : 0.32 * uTrunks / max(uTrunks.r, max(uTrunks.g, uTrunks.b)));
   // the rest steps back while one muscle is lit up, and the picked one has an edge that glows
   if (uSel > 0.5) {
     col *= mix(uDim, 1.0, picked);

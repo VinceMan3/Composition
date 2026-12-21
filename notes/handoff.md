@@ -1,15 +1,23 @@
-# Composition: where things stand (Dec 20, 2026)
+# Composition: where things stand (Dec 21, 2026)
 
 Read this first in any new session about Composition, whether in Claude Code on Vince's computer or in a claude.ai chat. `CLAUDE.md` holds the working rules; `README.md` and `tools/README.md` explain how the code fits together; this doc is the status. The other notes live next to it: `notes/roadmap.md` (the plan to finish the app), `notes/muscle-map-plan.md`, `notes/feel-plan.md`, `notes/programs-plan.md` (dropped for now).
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
-## Start here (Dec 21)
-**Vince's verdict on his iPhone 12 (night of Dec 20), from the live site:** all five tabs open on the first tap, dragging the notebook feels smooth, and no cream flash. PR 47 is merged and live at https://vinceman3.github.io/Composition/.
+## Start here (morning of Dec 21)
+**Vince's ten changes and the welcome for new people were built overnight.** Next: his verdict, then `notes/gym-unlocks.md` (a plan with three questions, not built).
 
-**Loose end:** the iPhone check (`.github/workflows/iphone.yml`) sometimes fails before it starts, because Appium is not ready when `tools/ios/drive.py` connects (`Connection aborted`, or `Max retries` on port 4723). Make the workflow wait until `http://127.0.0.1:4723/status` answers before driving. The last two runs of the final version failed that way, so its taps were proved by Vince's phone, not the check.
+- **The figure** is sculpted again: bald, simpler face, real arm shapes, more in the legs, back, abs and ribs, veins, trunks with folds. Fibers and veins come up when a muscle is squeezed. The chest is split in three by height in `live.py`.
+- **His feet stay on one spot.** Sideways turns him and the room keeps still; up and down only tips the camera, 12 degrees at most, and the room tips with it (`placeCamera` in `app/figure/figure3d.js`). The check reads his real foot joints and allows 3 px.
+- **The light look** is the opposite of the dark one, with its own gym (`scene.py`, style `day`), notebook pictures, blue trunks and blue card pictures. The dark look is calmer and keeps its purple.
+- **The room:** a rack of silver dumbbells stands on the left wall. No Turn button, except on phones that show the flat drawing.
+- **Cards** always show the name, the group, the number and "Tap to flip", with a gold line and corners.
+- **The cover** has a gold plate (`plateFor` in `app/pages/cover.js`): what was really lifted and the way to the next club, or pages filed. The stickers live on the back cover, on the Stickers page (`app/stickerboard.js`).
+- **Pages** have a lit and shaded sheet (`tools/art/notebook/lay.py`) and the edge of the next one under them.
+- **A bug fixed on the way:** the browser could push the whole notebook up to 47 px sideways when it brought a box into view. `body` is `overflow: clip` now, and a check holds it there.
+- **Weak spots:** the hip flexors card is mostly behind the trunks, the glute med one partly; his back is softer than the old sculpt references; his face is simple up close.
 
-**Next:** Vince has changes of his own to bring up first. Then the welcome for new people and helpful empty pages, with his OK.
+**Choices made for him that night:** the 12 degree tilt; where the rack and the plate tree stand; warm lamps on the cards in both looks; deep blue buttons, gold, and burnt orange for boxing and the margin line by day; done is blue by day and green in the dark; the plate counts real lifts and not estimates, and its bar runs from zero to the next club; a new sticker is slapped on the back cover; the words of the welcome and the empty pages.
 
 ## Start here (Dec 20, afternoon)
 **The second try at the feel of round 6.** After the overnight round Vince could not change tabs on his iPhone 12, the drag lagged, cream still flashed, and the Map had too little room for him. `notes/smooth-slide.md` has the cause as far as it is known, what changed and what was and was not proved. **Next:** his verdict, from https://vinceman3.github.io/Composition/ (it works away from home). Then, with his OK, the welcome for new people and helpful empty pages.
@@ -30,7 +38,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 - **Choices made for him and the weak spots** are at the end of the round 5 plan.
 
 - **The figure** is one clay skin, 3.3 MB, standing in the garage. Made by `tools/art/clay/` (its README has the order). Poses are a strip beside him.
-- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py`, `sketch.py` and `still.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v17`).
+- **After any change to the model:** copy `figure.bin` and `figure.json` into `model/`, run `cards.py`, `sketch.py`, `poses.py` and `still.py` from `tools/art/clay/` again, and raise `CACHE` in `sw.js` (now `composition-v18`).
 - **Materials** are at the top of `styles/base.css`: edges, keys, sunk boxes, shadows, ten sizes of type. Use those names; a check refuses printed shadows and stray sizes.
 - **Stickers** are drawn flat by `tools/art/badges.py` and made enamel, cloth, card or steel by `materials.py`.
 - **Pictures of any page:** `tools/shots.py` (see `tools/README.md`).

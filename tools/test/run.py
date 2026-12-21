@@ -1763,21 +1763,18 @@ with sync_playwright() as p:
         # the ground: his feet stay on one spot, whichever way he is dragged
         room = "[...document.querySelectorAll('#room-wall, #room-floor')].map(e => getComputedStyle(e).transform).join()"
         if '_local' not in page.url:
-            feet = "(async () => { const m = await import('./app/figure/map3d.js'), f = (await m.figure()).frame, rs = [...(await m.seen()).values()]; return [f.x, f.y + .95 * f.ppm, Math.max(...rs.map(r => r.bottom))]; })()"
-            def standing():      # his feet, once he has stopped moving
-                was = None
-                for _ in range(30):
-                    now = page.evaluate(feet)
-                    if was and all(abs(x - y) < .3 for x, y in zip(was, now)): return now
-                    was = now; page.wait_for_timeout(400)
-                return was
+            # the floor between his feet as it shows on the screen (across, down), and how high his lowest toes are, in mm
+            feet = """(async () => { const m = await import('./app/figure/map3d.js'), { fig } = await m.figure(); fig.render(); const rig = fig.rig, c = fig.renderer.domElement;
+                const at = ['foot.l', 'toes.l', 'foot.r', 'toes.r'].map(n => rig.index(n)).flatMap(i => [rig.posHead[i], rig.posTail[i]]);
+                const p = at[0].clone(); p.set(at.reduce((t, a) => t + a.x / 8, 0), 0, at.reduce((t, a) => t + a.z / 8, 0)); p.project(fig.camera);
+                return [(p.x + 1) / 2 * c.clientWidth, (1 - p.y) / 2 * c.clientHeight, 1000 * Math.min(...at.map(a => a.y))]; })()"""
             page.click('.map-pose-btn'); page.click('.map-pose:has-text("Stand relaxed")'); page.wait_for_timeout(1300)      # both feet flat: a pose may have him up on his toes
             page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
-            page.wait_for_timeout(700); f0 = standing(); r0 = page.evaluate(room)
+            page.wait_for_timeout(700); f0 = page.evaluate(feet); r0 = page.evaluate(room)
             page.mouse.move(cx - 70, cy); page.mouse.down(); page.mouse.move(cx + 40, cy, steps=10); page.wait_for_timeout(120); f1 = page.evaluate(feet); r1 = page.evaluate(room); page.mouse.up(); page.wait_for_timeout(1300)
-            check('3D: dragged sideways he turns on the spot, and the room keeps still', abs(f1[0] - f0[0]) < 1.5 and abs(f1[1] - f0[1]) < 1.5 and abs(f1[2] - f0[2]) < 14 and r0 == r1, f'{f0} {f1} {r0 == r1}')
+            check('3D: dragged sideways he turns on the spot, and the room keeps still', all(abs(x - y) < 3 for x, y in zip(f0, f1)) and r0 == r1, f'{f0} {f1} {r0 == r1}')
             page.mouse.move(cx, cy); page.mouse.down(); page.mouse.move(cx, cy + 90, steps=10); page.wait_for_timeout(120); f2 = page.evaluate(feet); r2 = page.evaluate(room); page.mouse.up(); page.wait_for_timeout(900)
-            check('3D: dragged up or down only the camera moves: his feet stay on their spot, and the room tips with him', abs(f2[2] - f1[2]) < 20 and r2 != r1, f'{f1} {f2} {r2 != r1}')
+            check('3D: dragged up or down only the camera moves: his feet stay on their spot, and the room tips with him', all(abs(x - y) < 3 for x, y in zip(f1, f2)) and r2 != r1, f'{f1} {f2} {r2 != r1}')
         page.click('.map-mode >> nth=1'); page.wait_for_timeout(300)
         check('3D: This week still works with the 3D figure', page.locator('.map-stage.is-week').count() == 1)
         page.click('.map-list-btn'); settle(page, 'list'); page.wait_for_timeout(700)
