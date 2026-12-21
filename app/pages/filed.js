@@ -29,7 +29,7 @@ export function render(el, ctx) {
   }
 
   const total = (n, label) => h('div', { class: 'total' },
-    h('p', { class: 'total-n' }, Number(n).toLocaleString('en-US')),
+    h('p', { class: n >= 10000 ? 'total-n is-set' : 'total-n' }, Number(n).toLocaleString('en-US')),
     h('p', { class: 'label' }, label),
   );
   const changeLine = row => {

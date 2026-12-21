@@ -14,5 +14,7 @@ for part in sys.argv[1:] or PARTS:
         to = os.path.join(ART, f'pad-{part}{end}.webp'); im = Image.open(raw).convert('RGBA')
         if part == 'strip' and look == 'garage':   # further from the lamp than the page is
             *rgb, a = im.split(); im = Image.merge('RGBA', [c.point(lambda v: round(v * .8)) for c in rgb] + [a])
+        if part in ('name', 'mark'):               # the last faint dust of the shadow would show as a box on a pale screen
+            *rgb, a = im.split(); im = Image.merge('RGBA', rgb + [a.point(lambda v: max(0, round((v - 10) * 255 / 245)))])
         im.save(to, quality=quality, method=6, alpha_quality=92)
         print(os.path.basename(to), os.path.getsize(to) // 1024, 'KB')
