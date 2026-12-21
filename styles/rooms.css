@@ -1,0 +1,46 @@
+/* Which room is behind him (app/garage.js says where he is): the walls picked for
+   that place, and the shadows of what stands there, which fall on any wall. */
+[data-wall="planks"] { --room: url(../art/garage-up.webp); --room-soft: url(../art/garage-up-soft.webp); }
+[data-wall="brick"] { --room: url(../art/garage-up-brick.webp); --room-soft: url(../art/garage-up-brick-soft.webp); }
+[data-wall="hall"] { --room: url(../art/garage-up-hall.webp); --room-soft: url(../art/garage-up-hall-soft.webp); }
+[data-wall="concrete"] { --room: url(../art/garage-up-concrete.webp); --room-soft: url(../art/garage-up-concrete-soft.webp); }
+[data-wall="tin"] { --room: url(../art/garage-up-tin.webp); --room-soft: url(../art/garage-up-tin-soft.webp); }
+[data-spot="rack"] { --shade: url(../art/shade-rack.webp); }
+[data-spot="platform"] { --shade: url(../art/shade-platform.webp); }
+[data-spot="cables"] { --shade: url(../art/shade-cables.webp); }
+[data-spot="legs"] { --shade: url(../art/shade-legs.webp); }
+[data-spot="iron"] { --shade: url(../art/shade-iron.webp); }
+@media (min-width: 620px) {
+  [data-wall="planks"] { --room: url(../art/garage-up-wide.webp); --room-soft: url(../art/garage-up-wide-soft.webp); }
+  [data-wall="brick"] { --room: url(../art/garage-up-brick-wide.webp); --room-soft: url(../art/garage-up-brick-wide-soft.webp); }
+  [data-wall="hall"] { --room: url(../art/garage-up-hall-wide.webp); --room-soft: url(../art/garage-up-hall-wide-soft.webp); }
+  [data-wall="concrete"] { --room: url(../art/garage-up-concrete-wide.webp); --room-soft: url(../art/garage-up-concrete-wide-soft.webp); }
+  [data-wall="tin"] { --room: url(../art/garage-up-tin-wide.webp); --room-soft: url(../art/garage-up-tin-wide-soft.webp); }
+  [data-spot="rack"] { --shade: url(../art/shade-rack-wide.webp); }
+  [data-spot="platform"] { --shade: url(../art/shade-platform-wide.webp); }
+  [data-spot="cables"] { --shade: url(../art/shade-cables-wide.webp); }
+  [data-spot="legs"] { --shade: url(../art/shade-legs-wide.webp); }
+  [data-spot="iron"] { --shade: url(../art/shade-iron-wide.webp); }
+}
+:root[data-look="garage"] [data-wall="planks"] { --room: url(../art/garage-down.webp); --room-soft: url(../art/garage-down-soft.webp); }
+:root[data-look="garage"] [data-wall="brick"] { --room: url(../art/garage-down-brick.webp); --room-soft: url(../art/garage-down-brick-soft.webp); }
+:root[data-look="garage"] [data-wall="hall"] { --room: url(../art/garage-down-hall.webp); --room-soft: url(../art/garage-down-hall-soft.webp); }
+:root[data-look="garage"] [data-wall="concrete"] { --room: url(../art/garage-down-concrete.webp); --room-soft: url(../art/garage-down-concrete-soft.webp); }
+:root[data-look="garage"] [data-wall="tin"] { --room: url(../art/garage-down-tin.webp); --room-soft: url(../art/garage-down-tin-soft.webp); }
+:root[data-look="garage"] [data-spot="rack"] { --shade: url(../art/shade-rack-down.webp); }
+:root[data-look="garage"] [data-spot="platform"] { --shade: url(../art/shade-platform-down.webp); }
+:root[data-look="garage"] [data-spot="cables"] { --shade: url(../art/shade-cables-down.webp); }
+:root[data-look="garage"] [data-spot="legs"] { --shade: url(../art/shade-legs-down.webp); }
+:root[data-look="garage"] [data-spot="iron"] { --shade: url(../art/shade-iron-down.webp); }
+@media (min-width: 620px) {
+  :root[data-look="garage"] [data-wall="planks"] { --room: url(../art/garage-down-wide.webp); --room-soft: url(../art/garage-down-wide-soft.webp); }
+  :root[data-look="garage"] [data-wall="brick"] { --room: url(../art/garage-down-brick-wide.webp); --room-soft: url(../art/garage-down-brick-wide-soft.webp); }
+  :root[data-look="garage"] [data-wall="hall"] { --room: url(../art/garage-down-hall-wide.webp); --room-soft: url(../art/garage-down-hall-wide-soft.webp); }
+  :root[data-look="garage"] [data-wall="concrete"] { --room: url(../art/garage-down-concrete-wide.webp); --room-soft: url(../art/garage-down-concrete-wide-soft.webp); }
+  :root[data-look="garage"] [data-wall="tin"] { --room: url(../art/garage-down-tin-wide.webp); --room-soft: url(../art/garage-down-tin-wide-soft.webp); }
+  :root[data-look="garage"] [data-spot="rack"] { --shade: url(../art/shade-rack-down-wide.webp); }
+  :root[data-look="garage"] [data-spot="platform"] { --shade: url(../art/shade-platform-down-wide.webp); }
+  :root[data-look="garage"] [data-spot="cables"] { --shade: url(../art/shade-cables-down-wide.webp); }
+  :root[data-look="garage"] [data-spot="legs"] { --shade: url(../art/shade-legs-down-wide.webp); }
+  :root[data-look="garage"] [data-spot="iron"] { --shade: url(../art/shade-iron-down-wide.webp); }
+}

@@ -87,7 +87,7 @@ def pulldown(h=2.20):      # sit facing the stack, knees under the rollers
     box((0,.42,h-.035),(.425,.08,.075),paint); box((0,.42,.055),(.425,.08,.06),paint); foot((-.36,.42),(.36,.42)); foot((0,.40),(0,-.62),.07); foot((-.27,-.62),(.27,-.62))
     t=stack(0,.42,.115,17,.275,h-.075,pin=7); beam((0,.44,h+.015),(0,-.34,h+.015),.065,.07,paint); beam((0,.40,h-.36),(0,-.02,h-.02),.045,.05,paint)
     pulley((0,.395,h-.085),(1,0,0),.052); pulley((0,-.29,h-.085),(1,0,0),.052); tube([(0,.42,t-.01),(0,.42,h-.09)],.0034,cord); tube([(0,.39,h-.032),(0,-.29,h-.032)],.0034,cord); tube([(0,-.343,h-.085),(0,-.345,1.80)],.0034,cord)
-    clip((0,-.345,1.785)); latbar((0,-.345,1.742),1.16)
+    clip((0,-.345,1.785)); latbar((0,-.345,1.742),1.04)
     beam((0,-.12,.05),(0,-.12,.60),.06,.06,paint); box((0,-.12,.40),(.075,.075,.10),paint,bev=.006); cyl((.036,-.12,.42),(.066,-.12,.42),.008,chrome,14); cyl((.066,-.12,.42),(.092,-.12,.42),.021,red,24,.006)
     beam((0,-.12,.60),(0,-.12,.70),.045,.045,chrome); cyl((-.235,-.14,.70),(.235,-.14,.70),.0135,chrome,20)
     for s in (-1,1): roll((s*.040,-.14,.70),(s*.230,-.14,.70),.062)
@@ -139,12 +139,11 @@ def tbar(lb=(45,45,45),turn=0):      # one end pinned to the floor, plates on th
     [cyl((s*.205+dx,-.30+dy*.056,.0535),(s*.205+dx+.022,-.30+dy*.056,.0535),.003,nail,6) for s in (-1,1) for dx in (-.06,-.012,.036) for dy in range(11)]
     foot((0,.5),(0,1.10),.08,.05); foot((-.24,1.10),(.24,1.10)); [box((s*.034,1.06,.15),(.012,.10,.18),paint) for s in (-1,1)]; cyl((-.052,1.06,.185),(.052,1.06,.185),.013,chrome,20); [bolt((s*.041,1.06,.185),(s,0,0),.012) for s in (-1,1)]
     a,b=Vector((0,1.06,.185)),Vector((0,-.92,.335)); d=(b-a).normalized(); P=lambda t:a+d*t
-    beam(P(0),P(1.50),.050,.050,paint); cyl(P(1.48),P(1.515),.040,chrome,36,.004); cyl(P(1.50),P(1.95),.0245,chrome,32,.003); t=1.517
+    beam(P(0),P(1.78),.050,.050,paint); cyl(P(1.76),P(1.795),.040,chrome,36,.004); cyl(P(1.78),P(2.22),.0245,chrome,32,.003); t=1.797
     for j,l_ in enumerate(lb): disc(P(t+TH[l_]/2),d,l_,iron_,raised,spin=.25*j+turn); t+=TH[l_]+.001
     cyl(P(t),P(t+.024),.036,nail,32,.004); up=Vector((0,-d.z,-d.y)).normalized(); up=up if up.z>0 else -up
-    h_=P(1.02)+up*.075; beam(P(1.02),h_,.045,.045,paint); tube([h_+Vector((-.30,-.05,0)),h_+Vector((-.13,0,0)),h_+Vector((.13,0,0)),h_+Vector((.30,-.05,0))],.0145,chrome,.05)
+    h_=P(1.28)+up*.075; beam(P(1.28),h_,.045,.045,paint); tube([h_+Vector((-.30,-.05,0)),h_+Vector((-.13,0,0)),h_+Vector((.13,0,0)),h_+Vector((.30,-.05,0))],.0145,chrome,.05)
     for s in (-1,1): grip(h_+Vector((s*.305,-.0515,0)),h_+Vector((s*.185,-.0165,0)),.019)
-    [box((s*.285,-.86,.16),(.05,.05,.26),paint) for s in ()]
     beam((-.13,-.62,.05),(-.13,-.62,.255),.045,.045,paint); beam((.13,-.62,.05),(.13,-.62,.255),.045,.045,paint); beam((-.155,-.62,.262),(.155,-.62,.262),.05,.03,paint); foot((-.24,-.62),(.24,-.62))
 def dips(w=.56,h=1.32):
     for s in (-1,1):
@@ -184,33 +183,33 @@ def board(x,z,w,h):      # the handles for the cables, each on its own hook
     for s in (-1,1): box((x+s*(w/2-.02),WY-.016,z),(.035,.03,h+.02),wood2,bev=.004)
     def hook(u,v): cyl((u,WY-.024,v),(u,WY-.030,v),.013,nail,18); tube([(u,WY-.026,v),(u,WY-.075,v-.004),(u,WY-.080,v+.02)],.0042,nail,.015)
     y=WY-.062; T=z+h/2
-    for s in (-1,1): hook(x+s*.24,T-.055)
-    tube([(x-.52,y,T-.150),(x-.40,y,T-.052),(x+.40,y,T-.052),(x+.52,y,T-.150)],.0135,chrome,.05); [grip((x+s*.415,y,T-.064),(x+s*.522,y,T-.1515),.018) for s in (-1,1)]
-    for u,f in ((-.36,triceprope),(-.19,vhandle),(-.04,dhandle),(.09,dhandle),(.22,ankle)): hook(x+u,T-.225); f((x+u,y,T-.215))
-    hook(x+.40,T-.225); triceprope((x+.40,y,T-.215))
-    hook(x-.15,T-.50); shortbar((x-.15,y,T-.49),.46); hook(x+.29,T-.50); shortbar((x+.29,y,T-.49),.40,True)
+    for s in (-1,1): hook(x+s*.16,T-.055)
+    tube([(x-.34,y,T-.135),(x-.25,y,T-.052),(x+.25,y,T-.052),(x+.34,y,T-.135)],.0135,chrome,.05); [grip((x+s*.262,y,T-.064),(x+s*.341,y,T-.136),.018) for s in (-1,1)]
+    for u,f in ((-.30,triceprope),(-.16,vhandle),(0,dhandle),(.15,dhandle),(.30,ankle)): hook(x+u,T-.225); f((x+u,y,T-.215))
+    hook(x+.09,T-.46); shortbar((x+.09,y,T-.45),.44); hook(x+.09,T-.575); shortbar((x+.09,y,T-.565),.40,True)
 def slate(x,z,w,h,lines,size=.075):      # a chalkboard with a line or two on it
     sl=mat_('slate',(.055,.075,.07),.8,bump=.2,scale=30,var=.3) if style=='day' else mat('slate',(.016,.020,.019),.8,bump=.2,scale=30,var=.4); ch=mat_('chalkline',(.80,.80,.76),.95) if style=='day' else mat('chalkline',(.55,.53,.48),.95)
     box((x,WY-.010,z),(w,.02,h),sl,bev=0); [box((x,WY-.016,z+s*(h/2+.016)),(w+.064,.032,.034),wood2,bev=.004) for s in (-1,1)]; [box((x+s*(w/2+.016),WY-.016,z),(.034,.032,h),wood2,bev=.004) for s in (-1,1)]; box((x,WY-.035,z-h/2-.012),(w*.9,.06,.014),wood2,bev=.003)
     cyl((x+.10,WY-.045,z-h/2+.001),(x+.17,WY-.045,z-h/2+.001),.006,ch,12); box((x-.18,WY-.042,z-h/2+.012),(.10,.035,.03),cloth_ if 'cloth_' in globals() else cream,bev=.006)
     for i,l in enumerate(lines):
         cu=bpy.data.curves.new('w','FONT'); cu.body=l; cu.size=size*(1.25 if i==0 else 1); cu.extrude=.0005; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.space_character=1.12; t=bpy.data.objects.new('w',cu); bpy.context.collection.objects.link(t); t.location=(x,WY-.0215,z+h/2-(i+.75)*h/(len(lines)+.35)); t.rotation_euler=(math.pi/2,0,0); cu.materials.append(ch)
-def mirror(x,z,w,h):
-    gl=mat_('glass',(.82,.85,.86),.03,1) if style=='day' else mat('glass',(.55,.56,.57),.04,1); box((x,WY-.006,z),(w,.012,h),gl,bev=0)
-    for s in (-1,1): box((x+s*(w/2+.02),WY-.014,z),(.045,.028,h+.085),wood2,bev=.005); box((x,WY-.014,z+s*(h/2+.02)),(w,.028,.045),wood2,bev=.005)
-# ---- the five places to train, each with its own things. thing() names them for layers.py
+def framed(k,x,z,w): im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
+# ---- the places to train, each with its own things. thing() names them for layers.py.
+# A phone sees about .72 m to each side where he stands and 1.06 m at the back wall, and he hides
+# the middle third; so the main things stand between, and the rest shows on a wide screen or when he steps back.
 def spaces(which):
     if which=='cables':
-        at(0,1.62,0,crossover); thing('crossover'); at(-.66,2.42,12,pulldown); thing('pulldown'); at(.80,1.62,-14,cablerow); thing('cable row')
-        board(.92,1.55,1.12,.74); thing('attachments'); at(-2.35,1.3,30,legext); thing('far left'); dbrack(2.15,2.80,.86); thing('far right')
-        slate(-1.78,1.62,.80,.52,('FORM FIRST','THEN WEIGHT')); thing('wall')
+        at(0,1.62,0,crossover,1.94); thing('crossover'); at(-.62,2.50,10,pulldown); thing('pulldown'); at(.60,1.60,-9,cablerow); thing('cable row')
+        board(.70,1.56,.76,.74); thing('attachments'); at(-2.10,1.3,30,legext); thing('far left'); dbrack(2.05,2.80,.86); thing('far right')
+        slate(-1.62,1.62,.80,.52,('FORM FIRST','THEN WEIGHT')); thing('wall')
     if which=='legs':
-        at(-.86,.95,28,legext); thing('leg extension'); at(.92,.95,-32,legcurl); thing('leg curl'); at(.72,2.10,0,legsled); thing('leg sled'); calf(-.92,2.35); thing('calf raise')
-        legpress(2.30,1.75); thing('far right'); at(-2.25,1.5,20,stands); thing('far left'); slate(-.10,1.80,.86,.42,('NEVER SKIP','LEGS')); clock(-1.70,1.95,.11); thing('wall')
+        at(-.58,1.15,16,legext); thing('leg extension'); at(.62,1.55,-14,legcurl); thing('leg curl'); at(1.62,2.05,0,legsled); thing('leg sled'); calf(-.70,2.44); thing('calf raise')
+        tree(2.55,1.0); thing('far right'); at(-2.05,1.5,20,stands); thing('far left'); slate(.68,1.80,.62,.40,('NEVER SKIP','LEGS'),.066); clock(-1.45,1.95,.11); thing('wall')
     if which=='iron':
-        at(-.80,2.05,8,pecdec); thing('pec dec'); at(.86,1.10,-12,tbar); thing('t-bar'); at(.62,2.62,-8,dips); thing('dip bars'); mirror(-.02,1.52,.0+.72,.98); mirror(1.55,1.52,.62,.98); thing('wall')
-        bench(2.25,.95,math.radians(-140)); thing('far right'); tree(-2.35,1.4); thing('far left')
+        at(-.58,2.35,8,pecdec); thing('pec dec'); at(.60,1.02,0,tbar); thing('t-bar'); at(.68,2.66,0,dips); thing('dip bars')
+        framed('boxing',.68,1.98,.50); framed('ph-side-chest',-1.36,1.86,.24); framed('ph-back',-1.36,1.40,.24); framed('ph-victory',1.24,1.86,.24); framed('ph-lat-spread',1.24,1.42,.24); framed('levrone',1.75,1.80,.30); thing('wall')
+        bench(2.0,.95,math.radians(-140)); thing('far right'); tree(-2.1,1.4); thing('far left')
     if which=='platform':
-        at(0,1.55,0,platform); thing('platform'); bar(1.62,.267,0,.655,(45,45,45,25),.30); thing('deadlift bar'); at(-1.02,.62,0,chalk); thing('chalk'); at(0,2.72,0,stands); thing('squat stands'); at(1.42,.55,0,lambda:tree(0,0)); thing('tree here')
-        flag('flag',-.86,1.88,.74,.47); clock(.92,1.95,.12); slate(.86,1.42,.66,.50,('SQUAT','BENCH','DEADLIFT'),.066); thing('wall')
-        kettle(-1.75,1.0,.095); kettle(-2.05,1.15,.085); thing('far left'); at(2.35,1.6,-25,dips); thing('far right')
+        at(0,1.46,0,platform); thing('platform'); bar(1.53,.267,0,.610,(45,45,45,25),.27); thing('deadlift bar'); at(-.60,.22,0,chalk); thing('chalk'); at(0,2.78,0,stands); thing('squat stands'); at(1.60,.75,0,lambda:tree(0,0)); thing('tree here')
+        flag('flag',-.70,1.90,.62,.40); clock(.72,2.02,.10); slate(.72,1.55,.52,.46,('SQUAT','BENCH','DEADLIFT'),.056); thing('wall')
+        kettle(-1.55,1.0,.095); kettle(-1.85,1.15,.085); thing('far left'); at(2.35,1.7,-25,dips); thing('far right')

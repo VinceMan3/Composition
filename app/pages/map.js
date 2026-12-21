@@ -18,8 +18,8 @@ import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
 import { muscleList, shadeList } from './list.js';
-import { taken, onTaken, space, fillRoom, thingAt } from '../garage.js';
-import { GYM, standing } from '../gym.js';
+import { taken, onTaken, space, fillRoom, thingAt, changeRoom, roomPicture } from '../garage.js';
+import { GYM, standing, SPOTS, WALLS, spotOf, wallOf } from '../gym.js';
 import { unitOf, show } from '../units.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -64,6 +64,7 @@ export function render(el, ctx) {
   const turnButton = h('button', { class: 'btn btn-line btn-small map-turn', type: 'button', 'data-sound': 'none', 'aria-label': w.turn, onClick: () => turn() },
     h('span', { 'aria-hidden': 'true' }, '↻ '), w.turnShort);
   const poseButton = h('button', { class: 'btn btn-line btn-small map-pose-btn', type: 'button', hidden: true, 'aria-expanded': 'false', onClick: () => openPoses() }, w.pose);
+  const moveButton = h('button', { class: 'btn btn-line btn-small map-move-btn', type: 'button', hidden: true, 'aria-expanded': 'false', onClick: () => openMoves() }, w.move);
   const listButton = h('button', { class: 'btn btn-line btn-small map-list-btn', type: 'button', 'aria-pressed': 'false', onClick: () => (room ? ctx.go('list') : showList(!state.list)) });
 
   // ----- the figure -----
@@ -107,6 +108,7 @@ export function render(el, ctx) {
     heading.textContent = state.list ? w.listTitle : state.view === 'front' ? w.front : w.back;
     turnButton.hidden = state.list || !!f3;      // he turns with a finger; only the flat drawing needs a button
     poseButton.hidden = state.list || !f3;
+    moveButton.hidden = state.list || !room;
     listButton.textContent = state.list ? w.figure : w.listShort;
     listButton.setAttribute('aria-label', state.list ? w.figure : w.list);
     listButton.setAttribute('aria-pressed', String(state.list));
@@ -485,7 +487,7 @@ export function render(el, ctx) {
   const head = h('div', { class: 'map-head' },
     h('p', { class: 'kicker map-kicker' }, w.kicker),
     heading,
-    h('div', { class: 'map-buttons' }, poseButton, turnButton, listButton),
+    h('div', { class: 'map-buttons' }, moveButton, poseButton, turnButton, listButton),
     h('div', { class: 'map-modes-row' }, modes),
   );
   el.append(head, stage);
@@ -500,7 +502,9 @@ export function render(el, ctx) {
   let strip = null;
   const poseName = h('p', { class: 'map-pose-name', 'aria-hidden': 'true' });
   function openPoses() {
-    if (strip) { closePoses(); return; }
+    const again = strip && !strip.matches('.map-moves');
+    closePoses();
+    if (again) return;
     if (state.part) closeCard();
     const mark = id => {
       for (const b of strip.children) b.setAttribute('aria-pressed', String(b.dataset.pose === id));
@@ -525,14 +529,41 @@ export function render(el, ctx) {
     strip.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest' });
     space3d(true);
   }
+  // ----- the places in the gym, and the walls for each: the same strip beside him -----
+  function openMoves() {
+    const again = strip?.matches('.map-moves');
+    closePoses();
+    if (again) return;
+    if (state.part) closeCard();
+    const mark = () => {
+      const spot = spotOf(store.get()), wall = wallOf(store.get(), spot);
+      for (const b of strip.querySelectorAll('.map-pose')) b.setAttribute('aria-pressed', String(b.dataset.spot === spot.id || b.dataset.wall === wall));
+      poseName.textContent = `${w.spots[spot.id]} · ${w.walls[wall]}`;
+    };
+    const tile = (kind, id, name, change) => h('button', { class: 'map-pose', type: 'button', [`data-${kind}`]: id, 'aria-pressed': 'false', 'data-sound': 'none', onClick() {
+      sound.play('flick');
+      putTagAway();
+      changeRoom(() => { store.update(d => { d.gym ||= {}; change(d.gym); }); mark(); });
+    } }, h('span', { class: 'map-move-pic' }, roomPicture(kind, id)), h('span', { class: 'sr-only' }, name));
+    strip = h('div', { class: 'map-poses map-moves', role: 'group', 'aria-label': w.moveTitle },
+      h('p', { class: 'map-move-head' }, w.moveSpots), h('p', { class: 'map-move-head' }, w.moveWalls),
+      SPOTS.flatMap((s, i) => [tile('spot', s.id, w.spots[s.id], g => { g.spot = s.id; }),
+        tile('wall', WALLS[i], w.walls[WALLS[i]], g => { g.walls = { ...g.walls, [spotOf(store.get()).id]: WALLS[i] }; })]));
+    strip.style.top = `${space.top()}px`;
+    stage.append(strip, poseName);
+    stage.classList.add('is-posing');
+    moveButton.setAttribute('aria-expanded', 'true');
+    moveButton.textContent = w.poseDone;
+    mark();
+    space3d(true);
+  }
   function closePoses() {
     if (!strip) return;
     strip.remove();
     poseName.remove();
     strip = null;
     stage.classList.remove('is-posing');
-    poseButton.setAttribute('aria-expanded', 'false');
-    poseButton.textContent = w.pose;
+    for (const [b, text] of [[poseButton, w.pose], [moveButton, w.move]]) { b.setAttribute('aria-expanded', 'false'); b.textContent = text; }
     space3d(true);
   }
 

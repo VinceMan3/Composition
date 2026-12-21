@@ -167,7 +167,7 @@ with sync_playwright() as p:
     check('unknown address falls back to cover', True)
     go(page, 'more'); part(page, 'gym')
     page.wait_for_function("[...document.querySelectorAll('.page .gym-view img')].every(i => i.complete)")
-    check('gym page: every thing has its picture', page.evaluate("[...document.querySelectorAll('.page .gym-view img')].filter(i => i.naturalWidth > 0).length") == 10)
+    check('gym page: every thing has its picture', page.evaluate("[...document.querySelectorAll('.page .gym-view img')].filter(i => i.naturalWidth > 0).length") == 23)
     part(page, 'settings')
     check('turning pages: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
@@ -385,7 +385,7 @@ with sync_playwright() as p:
     check('the plate lies between the verse and the card, touching neither', min(lies[:2]) >= 4 and min(lies[2:]) > 10, str(lies))
     check('the today card is small', page.evaluate("document.querySelector('.cover-card').offsetHeight") < 90)
     go(page, 'gym')
-    check('the gym page lists ten things, none earned yet', page.locator('.gym-card').count() == 10 and page.locator('.gym-card.is-plain').count() == 10 and '0 of 19' in page.inner_text('.page'), page.inner_text('.page')[:80])
+    check('the gym page lists 23 things in five places, none earned yet', page.locator('.gym-card').count() == 23 and page.locator('.gym-place').count() == 5 and page.locator('.gym-card.is-plain').count() == 23 and '0 of 44' in page.inner_text('.page'), page.inner_text('.page')[:80])
     check('each says what it takes', all(t in page.inner_text('.gym-card[data-thing=bar]') for t in ('1000', '1250', '1500', '0 of 1000 lb')), page.inner_text('.gym-card[data-thing=bar]'))
     check('nothing to put away yet', page.locator('.gym-card .btn').count() == 0)
     check('gym page: no console errors', not errors, '; '.join(errors[:4]))
@@ -571,6 +571,17 @@ with sync_playwright() as p:
     settle(page, 'filed'); page.wait_for_timeout(700)
     check('filing the 50th page hangs your photograph, and says so there and then', page.locator('.record.is-gym').count() == 1 and 'Your photograph' in page.inner_text('.record.is-gym') and page.evaluate("document.querySelector('.record.is-gym img').naturalWidth") > 0, page.inner_text('.page')[:200])
     page.screenshot(path=f'{OUT}/filed-earned.png')
+    # the machines: each goes by its own lift, cables by sets, the deadlift bar by bodyweight
+    page.evaluate("""() => { const set = (w, n = 1) => Array.from({ length: n }, () => ({ w: String(w), r: '5', rpe: '', done: true })), lift = (liftId, w, n) => ({ liftId, sets: set(w, n) });
+      const day = (n, lifts) => ({ id: 'm' + n, date: '2026-10-0' + n, title: 'Day', startedAt: 0, filedAt: 1, unit: 'lb', lifts, cardio: [] });
+      localStorage.setItem('composition.app.v1', JSON.stringify({ version: 1, settings: { sound: true, units: 'lb' }, draft: null, customLifts: [], weighins: [{ date: '2026-09-01', w: 150 }],
+        pages: [day(1, [lift('lat-pulldown', 179), lift('leg-press', 1000), lift('lying-leg-curl', 100), lift('seated-leg-curl', 140), lift('deadlift', 299)]), day(2, [lift('deadlift', 300), lift('lat-pulldown', 180), lift('chest-dip', 90), lift('triceps-pushdown', 50, 498)])] })); }""")
+    page.reload(); page.wait_for_selector('.page'); page.wait_for_timeout(500); e = saved(page)['gym']['earned']
+    check('each machine goes by its own lift', e == {'sled-chrome': '2026-10-01', 'sled-gold': '2026-10-01', 'legcurl-chrome': '2026-10-01', 'pulldown-chrome': '2026-10-02', 'floorbar-chrome': '2026-10-02', 'dips-chrome': '2026-10-02', 'crossover-chrome': '2026-10-02'}, str(e))
+    # standing somewhere else, from the page
+    go(page, 'gym'); page.click('[data-spot=legs]'); page.wait_for_function("document.getElementById('garage').dataset.spot === 'legs'", timeout=6000)
+    check('Stand here moves him, and the button says he is there', saved(page)['gym']['spot'] == 'legs' and page.locator('button[data-spot=legs]').first.is_disabled() and page.evaluate("document.getElementById('garage').dataset.wall") == 'tin')
+    page.reload(); page.wait_for_selector('.page'); check('and he is still there next time', page.evaluate("document.getElementById('garage').dataset.spot") == 'legs')
     check('gym: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 
@@ -1678,6 +1689,19 @@ with sync_playwright() as p:
     for _id, _says in (('gloves', 'Red gloves'), ('photo', 'Your photograph')):
         said, at = read_tag(_id); check(f'garage: the tag on the {_id} names it and says what gold takes', _says in said and 'gold' in said.lower(), said)
     page.screenshot(path=f'{OUT}/garage-earned.png')
+    # moving to every place, and picking the walls
+    page.click('.map-move-btn'); page.wait_for_selector('.map-moves')
+    check('move: five places and five walls, big enough to tap, each with its picture', page.locator('.map-moves .map-pose').count() == 10 and page.locator('.map-moves .map-pose').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)"))
+    page.wait_for_function("[...document.querySelectorAll('.map-moves img')].every(i => i.complete && i.naturalWidth)", timeout=8000)
+    for _spot, _wall, _has in (('platform', 'hall', 'floorbar'), ('cables', 'brick', 'pulldown'), ('legs', 'tin', 'legcurl'), ('iron', 'concrete', 'pecdec'), ('rack', 'planks', 'bar')):
+        page.click(f'.map-moves [data-spot={_spot}]'); page.wait_for_function(f"document.getElementById('garage').dataset.spot === '{_spot}'", timeout=8000); page.wait_for_timeout(600)
+        check(f'move: {_spot} has its own walls and its own things', page.evaluate("document.getElementById('garage').dataset.wall") == _wall and page.locator(f'.room-thing[data-thing={_has}]').count() == 1 and page.evaluate(loaded) == [], str(page.evaluate(loaded)))
+        check(f'move: the lights are up again in {_spot}', page.evaluate("+getComputedStyle(document.getElementById('room-dip')).opacity") == 0)
+        page.screenshot(path=f'{OUT}/garage-{_spot}.png')
+    page.click('.map-moves [data-wall=brick]'); page.wait_for_function("document.getElementById('garage').dataset.wall === 'brick'", timeout=8000)
+    check('move: any wall goes with any place, and it is kept', saved(page)['gym']['walls'] == {'rack': 'brick'} and 'brick' in page.evaluate("getComputedStyle(document.getElementById('room-wall')).backgroundImage")[-200:] if '_local' not in BASE else True)
+    page.click('.map-move-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
+    check('move: the strip puts away', page.get_attribute('.map-move-btn', 'aria-expanded') == 'false')
     page.mouse.click(170, 270); page.wait_for_timeout(900)
     check('garage: his muscles still answer, and the tag makes way', page.locator('.map-dock.is-open').count() == 1 and page.locator('.room-tag').count() == 0)
     check('garage: no errors', not errors, str(errors[:3]))

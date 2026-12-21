@@ -79,12 +79,17 @@ away, and stand up straight when the camera tips.
 
 1. Once: `SAVE=gloves.blend` in front of `stickers3d.py` for the boxing sticker keeps the
    modeled gloves. Put the file next to `scene.py`.
-2. Draw them: `LAYERS=some-folder` in front of the same `scene.py` command that draws the
-   wide room, once by day (`day`) and once in the dark (`bulb`). `layers.py` then draws the
-   empty room with the shadows left in it, and each thing alone in each metal. About ten
-   minutes a look. `ONLY="bench rack"` does just those.
-3. `python cut.py that-folder path/to/art` cuts them out, dims the dark ones, and prints
-   `PLACES` for `app/gymplaces.js`. It also saves `day-full.png`, the room put back
-   together, to look at. `LOOKS=day` does one look.
+2. Draw them all: `bash gym.sh some-folder` (or `bash gym.sh some-folder day` for one look),
+   in a working copy of this folder that also has the wall pictures (`pic-*.png`). It draws
+   five empty rooms, one for each kind of wall, and then the five places to train: their
+   shadows alone, and each thing alone in each metal. What is done is kept, so a stopped run
+   carries on; delete a `.done` file to have that part drawn again.
+3. `python cut.py some-folder path/to/art` cuts them out, dims the dark ones, makes the small
+   pictures for the Move strip, and prints `PLACES` for `app/gymplaces.js`. It also saves
+   `day-rack.png` and so on, each place put back together, to look at.
+
+The machines are modeled in `machines.py`, part by part and in real sizes; `spaces()` at the
+end says what stands where. For a quick look at one place:
+`SPACE=legs ROOM=tin QUICK=1 python scene.py day x out .34 32 mapwide`.
 
 What each thing stands for is in `app/gym.js`; the plan is in `notes/gym-unlocks.md`.

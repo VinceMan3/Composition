@@ -28,7 +28,7 @@ function blank() {
     maxes: [],       // one-rep maxes logged straight in, outside a page
     measures: [],    // tape measurements in inches
     meet: null,      // the meet being counted down to
-    gym: { earned: {}, away: {} },   // things earned for the garage: picture -> the day, and which are put away
+    gym: { earned: {}, away: {}, spot: 'rack', walls: {} },   // things earned for the garage: picture -> the day, and which are put away
   };
 }
 
@@ -61,7 +61,7 @@ function tidy(raw) {
     weighins,
     measures: Array.isArray(raw.measures) ? raw.measures.filter(m => m && m.site && m.date && +m.in > 0) : [],
     meet: raw.meet && /^\d{4}-\d{2}-\d{2}$/.test(raw.meet.date) ? { date: raw.meet.date, name: String(raw.meet.name || '') } : null,
-    gym: raw.gym && typeof raw.gym === 'object' ? { earned: { ...raw.gym.earned }, away: { ...raw.gym.away } } : { earned: {}, away: {} },
+    gym: raw.gym && typeof raw.gym === 'object' ? { earned: { ...raw.gym.earned }, away: { ...raw.gym.away }, spot: raw.gym.spot || 'rack', walls: { ...raw.gym.walls } } : { earned: {}, away: {}, spot: 'rack', walls: {} },
   };
 }
 

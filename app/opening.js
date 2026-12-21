@@ -12,7 +12,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 const frame = () => new Promise(done => requestAnimationFrame(done));
 
 // The pictures every screen leans on, as named in content/colors.css, and the handwriting.
-const PICTURES = ['--room', '--room-soft', '--him', '--poses', '--page-lay', '--pad-front', '--pad-under', '--pad-strip', '--pad-mark', '--pad-name', '--pad-rings', '--pad-rings-open'];
+const PICTURES = ['--room', '--room-soft', '--shade', '--him', '--poses', '--page-lay', '--pad-front', '--pad-under', '--pad-strip', '--pad-mark', '--pad-name', '--pad-rings', '--pad-rings-open'];
 const ALSO = ['art/paper-grain.webp', 'art/ink-stamp.webp'];
 const LETTERS = ['26px "Bowlby One"', '600 16px "Archivo Narrow"', '700 16px "Archivo Narrow"', '13px "Special Elite"', '18px "Handlee"'];
 const held = [];                                        // kept, so the phone keeps them too
@@ -20,7 +20,7 @@ const held = [];                                        // kept, so the phone ke
 // The colors file says "../art/", which is right from its own folder and one too high from
 // the page. So the name is read and put right here, and never set on anything as it stands.
 function addresses() {
-  const look = getComputedStyle(document.documentElement);
+  const look = getComputedStyle(document.getElementById('garage'));      // it knows which room he is in
   const found = PICTURES.map(name => /url\(["']?(.+?)["']?\)/.exec(look.getPropertyValue(name))?.[1].replace(/^\.\.\//, ''));
   return [...found.filter(Boolean), ...ALSO];
 }

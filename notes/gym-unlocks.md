@@ -23,9 +23,23 @@ the same thing on every phone.
 | Dumbbells on their rack | pounds moved, all told | | 1,000,000 |
 | Boxing gloves on the peg | days with boxing | red: 25 | 100 |
 | Jump rope | miles run | | 250 |
+| **The platform:** deadlift bar | heaviest deadlift, in bodyweights | 2 times you | 3 times you |
+| Press stands | heaviest overhead press | 135 | 225 |
+| **The cable corner:** crossover | sets on any cable | 500 | 2,500 |
+| Lat pulldown | heaviest pulldown | 180 | 250 |
+| Cable row | heaviest seated row | 200 | 280 |
+| The handles on the wall | different cable lifts done | | 8 |
+| **The leg room:** leg extension | heaviest | 200 | 300 |
+| Leg curl | heaviest, lying or seated | 140 | 220 |
+| Leg press | heaviest | 600 | 1,000 |
+| Calf raise | heaviest standing calf raise | 300 | 500 |
+| **Chest and back:** pec dec | heaviest | 200 | 300 |
+| T-bar row | heaviest | 180 | 315 |
+| Dip bars | most weight hung on for a dip | 90 | 180 |
 
-Nineteen steps on ten things. The lifts are the plate milestones every lifter knows (two,
-three, four, five, six plates); only weights really lifted count, never estimates.
+Forty-four steps on twenty-three things, in five places. The big lifts are the plate milestones
+every lifter knows (two, three, four, five, six plates); the machines are Claude's first guess,
+and machines differ from gym to gym, so those are the ones to look at hardest; only weights really lifted count, never estimates.
 
 To change a number, change its `need` in `app/gym.js`; the words are in
 `content/wording.js` under `gym`.
@@ -51,17 +65,27 @@ To change a number, change its `need` in `app/gym.js`; the words are in
 2. A short show when something turns to chrome or gold: a glint passing over it the next
    time the notebook goes down. No sound unless he wants one.
 
-## Next: making the gym your own
+## Five places to stand, five kinds of wall (built Dec 21, after "complete the gym")
 
-Now that every thing stands by itself, moving them is possible. In the order I would build it:
+**Move**, beside Pose on the Map, opens a strip: the places on the left, walls on the right.
+The lights dip, he is somewhere else, the lights come up. Any wall goes with any place, and
+each place remembers its own. The Gym page is grouped by place, with a Stand here button.
 
-1. **Spots.** Mark 8 to 10 places a thing can stand (back wall, beside the rack, front
-   left, front right). Hold a thing to pick it up, and the free spots light up. Things stay
-   on spots, never floating or overlapping, so shadows and sizes always look right.
-2. **Where he stands.** Three places for him: the middle, by the rack, by the dumbbells.
-   The camera moves, he keeps his feet on the floor.
-3. **The room itself.** Wall and floor choices (white boards, brick, black rubber), a flag,
-   a sign over the rack with your gym's name.
+| Place | Comes with | What stands there |
+|---|---|---|
+| The rack | boards | Papa's garage as it was |
+| The platform | painted block | oak and rubber platform, loaded bar, squat stands, chalk, plate tree |
+| The cable corner | brick | crossover with a pull-up bar, lat pulldown, cable row, a board of handles |
+| The leg room | tin | leg extension, leg curl, slanted leg press, calf raise, squat stands |
+| Chest and back | concrete | pec dec, T-bar row, dip bars, old photographs |
 
-Shadows on the floor are painted in the room picture now, for each thing in its usual spot.
-Before step 1, each thing needs its own shadow picture (`layers.py` can draw those).
+The room, the shadows and every thing are separate pictures now (`styles/rooms.css`,
+`tools/art/clay/machines.py` and `gym.sh`), which is what makes this possible.
+
+## Next: making it more your own
+
+1. **Moving things.** Hold a thing to pick it up, and the free spots light up. Things stay on
+   spots, so sizes always look right. Each thing needs its own shadow first; now there is one
+   shadow picture for each place.
+2. **A sign with your gym's name** over the rack, and your own words on the chalkboards.
+3. **Earned walls?** All five walls are free to pick now. Some could be earned instead.

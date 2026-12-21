@@ -1,13 +1,16 @@
 """The gym, cut into its pictures: python cut.py folder path/to/art
 
-The folder is what scene.py leaves with LAYERS=folder, once for day and once for bulb.
-Makes the empty room (art/garage-*.webp), every standing thing in every metal
-(art/gym-*.webp, and -down for the dark gym), and content for app/gymplaces.js:
-where each picture sits, in meters from the spot he stands on."""
+The folder is what scene.py leaves with LAYERS, for day and for bulb (gym.sh runs it all):
+  walls/<wall>/     the empty room with one kind of wall
+  spaces/<space>/   the shadows of one place to train, and each thing standing in it
+Makes the rooms (art/garage-*.webp), the shadows (art/shade-*.webp), every standing thing
+in every metal (art/gym-*.webp), all again with -down for the dark gym, and the list for
+app/gymplaces.js: where each picture sits, in meters from the spot he stands on."""
 import sys, os, json, numpy as np, bpy
 from PIL import Image, ImageFilter
 from scipy import ndimage as ni
 src, out = sys.argv[1:3]; TALL, FEET = 4.40, 3.05; only = os.environ.get('LOOKS', 'day bulb').split()
+FAR = ('tree', 'preacher', 'calf', 'press', 'bag', 'kettle2', 'dumbbell2', 'cable', 'cables-left', 'cables-right', 'legs-left', 'legs-right', 'iron-left', 'iron-right', 'platform-left', 'platform-right')
 def rd(p):
     i = bpy.data.images.load(os.path.abspath(p)); i.colorspace_settings.name = 'Non-Color'; i.alpha_mode = 'CHANNEL_PACKED'; w, h = i.size; a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); bpy.data.images.remove(i); return a.reshape(h, w, 4)[::-1].copy()
 def jump(a, t):
@@ -16,9 +19,11 @@ def jump(a, t):
     return e
 fit = lambda a, h, w: np.pad(a[:2 * h, :2 * w], ((0, max(0, 2 * h - a.shape[0])), (0, max(0, 2 * w - a.shape[1])), (0, 0)), 'edge')      # rounding can lose a dot
 lum = lambda c: c @ [.2126, .7152, .0722]
-SIZE = {}; places = {}
+places = {}; WALLS = [w for w in ('planks', 'brick', 'hall', 'concrete', 'tin') if os.path.isdir(f'{src}/walls/{w}')]; SPACES = [d for d in ('rack', 'platform', 'cables', 'legs', 'iron') if os.path.isdir(f'{src}/spaces/{d}')]
+COMES = dict(rack='planks', platform='hall', cables='brick', legs='tin', iron='concrete')      # the walls each place comes with, as in app/gym.js
 for look in only:
-    J = json.load(open(f'{src}/{look}.json')); W, H = J['size']; k = 2 * W / 2160; day = look == 'day'; tail = '' if day else '-down'
+    day = look == 'day'; tail = '' if day else '-down'; nm = 'up' if day else 'down'; have = lambda d: os.path.exists(f'{src}/{d}/{look}.done')
+    W, H = json.load(open(f'{src}/walls/planks/{look}.json'))['size']; k = 2 * W / 2160
     yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]; vig = 1 - (.16 if day else .5) * np.clip(np.hypot(xx * .8, yy * .75) - .45, 0, 1) ** 1.5
     def inked(C, A, N, v):      # the same hand as post.py: a little crisper, thin ink on the edges, a glow round what is bright
         C = np.clip(C + .55 * (C - ni.gaussian_filter(C, (1.1, 1.1, 0))), 0, None); depth = A[..., 2] * 12
@@ -27,36 +32,41 @@ for look in only:
         h, w = L.shape; L = L.reshape(h // 2, 2, w // 2, 2).mean((1, 3))[..., None] * (.30 if day else .45); C = C * (1 - L) + np.array((.12, .17, .24) if day else (.02, .008, .01)) * L
         b = np.clip(C - (.92 if day else .8), 0, None); C = C + (.25 if day else .5) * sum(ni.gaussian_filter(b, (x * W / 2000, x * W / 2000, 0)) for x in (12, 50))
         return np.clip(C * v[..., None], 0, 1)
-    get = lambda n: [rd(f'{src}/{look}-{n}-{t}.png') for t in 'can']
-    C, A, N = get('room'); C = C[..., :3]
-    # what things stand on is black, for nothing ever lights it: fill it from the floor around it
-    f = H / 2510; l = lum(C); near = ni.median_filter(l[::4, ::4], size=max(3, int(60 * f))); near = np.kron(near, np.ones((4, 4)))[:H, :W]; near = np.pad(near, ((0, H - near.shape[0]), (0, W - near.shape[1])), 'edge')
-    low = np.arange(H)[:, None] > H * (FEET - .42) / TALL; bad = low & (l < near * (.55 if day else .35)) & (l < (.35 if day else .10)); bad = ni.binary_dilation(ni.binary_opening(bad, iterations=1), iterations=max(1, int(5 * f)))
-    good = (~bad).astype(float); g = lambda a: ni.gaussian_filter(a, 16 * f); fill = np.dstack([g(C[..., i] * good) for i in range(3)]) / np.maximum(g(good), .02)[..., None]; m = ni.gaussian_filter(bad.astype(float), 2 * f)[..., None]; C = C * (1 - m) + fill * m
-    room = inked(C, A, N, vig); full = room.copy(); cuts = {}
-    for name, bx in J['box'].items():
-        if name == 'room': continue
-        base = next((name[:-len(e)] for e in ('-chrome', '-gold', '-black') if name.endswith(e) and name[:-len(e)] in J['box'] and not os.path.exists(f'{src}/{look}-{name}-a.png')), name)
-        c = rd(f'{src}/{look}-{name}-c.png'); a, n = (rd(f'{src}/{look}-{base}-{t}.png') for t in 'an'); h, w = c.shape[:2]; X, Y = round(bx[0] * W), H - round(bx[3] * H)
-        al = c[..., 3:]; under = C[Y:Y + h, X:X + w]; pic = inked(under * (1 - al) + c[..., :3] * al, fit(a, h, w), fit(n, h, w), vig[Y:Y + h, X:X + w])
-        ys, xs = np.nonzero(al[..., 0] > .02); t, b_, l_, r = max(0, ys.min() - 1), ys.max() + 2, max(0, xs.min() - 1), xs.max() + 2
-        cuts[name] = (np.dstack([pic, al[..., 0]])[t:b_, l_:r], X + l_, Y + t)
-    order = sorted((n for n in cuts if n in ('rack', 'bar', 'plates', 'bells', 'bench', 'kettle', 'dumbbell', 'cup', 'gloves', 'photo', 'rope', 'tree', 'preacher', 'calf', 'press', 'bag', 'kettle2', 'dumbbell2')), key=lambda n: -J['y'][n])
-    for n in order: q, X, Y = cuts[n]; h, w = q.shape[:2]; full[Y:Y + h, X:X + w] = full[Y:Y + h, X:X + w] * (1 - q[..., 3:]) + q[..., :3] * q[..., 3:]
-    if not day:      # the bulbs turned low, the corners left dark (dim.py): one light for the room and everything in it
-        l = lum(full ** 2.2); pool = ni.gaussian_filter(l, W * .07); pool /= np.percentile(pool, 99.5); gain = .20 + .30 * np.clip(pool, 0, 1) ** .6
-        def dim(a, G): L = lum(a ** 2.2); gl = np.clip((L - .75) / .25, 0, 1)[..., None] if G.size == gain.size else 0; b = a ** 2.2 * G[..., None] * [1.0, .93, .82]; return np.clip(b * (1 - gl * .8) + a ** 2.2 * [1, .86, .62] * gl * .8, 0, 1) ** (1 / 2.2)
-        room, full = dim(room, gain), dim(full, gain); cuts = {n: (np.dstack([dim(q[..., :3], gain[Y:Y + q.shape[0], X:X + q.shape[1]] * (1.25 if n.endswith(('-gold', '-chrome', '-black')) else 1)), q[..., 3]]), X, Y) for n, (q, X, Y) in cuts.items()}
-    save = lambda a, m='RGB': Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8'), m)
-    save(full).save(f'{src}/{look}-full.png'); im = save(room); w = round(H * 2.594 / TALL); nm = 'up' if day else 'down'
-    for end, pic in (('', im.crop((W // 2 - w // 2, 0, W // 2 - w // 2 + w, H))), ('-wide', im)):
-        if end: pic = pic.resize((2800, round(2800 * H / W)), Image.LANCZOS)
-        pic.save(f'{out}/garage-{nm}{end}.webp', quality=72 if not end else 58, method=6); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/garage-{nm}{end}-soft.webp', quality=70, method=6)
-    total = 0
-    for n, (q, X, Y) in cuts.items():
-        far = n in ('tree', 'preacher', 'calf', 'press', 'bag', 'kettle2', 'dumbbell2'); p = save(q, 'RGBA')
-        if far: p = p.resize((round(p.width * .81), round(p.height * .81)), Image.LANCZOS)      # only a wide screen shows these
-        f_ = f'{out}/gym-{n}{tail}.webp'; p.save(f_, quality=78 if not far else 64, method=6, alpha_quality=88); total += os.path.getsize(f_)
-        u = TALL / H; places[n] = [round(v, 4) for v in ((X + q.shape[1] / 2 - W / 2) * u, Y * u, q.shape[1] * u, q.shape[0] * u, J['y'][n])]
-    print(look, len(cuts), 'things', total // 1024, 'KB')
+    get = lambda d, n: [rd(f'{src}/{d}/{look}-{n}-{t}.png') for t in 'can']
+    save = lambda a, m='RGB': Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8'), m); w = round(H * 2.594 / TALL); mid = (W // 2 - w // 2, 0, W // 2 - w // 2 + w, H)
+    gain = np.ones((H, W)); total = 0; dimmed = {}
+    def small(im, name, box, size): u = H / TALL; x, y, a, b = box; im.crop([round(v) for v in (W / 2 + x * u, y * u, W / 2 + (x + a) * u, (y + b) * u)]).resize(size, Image.LANCZOS).save(f'{out}/gym-{name}{tail}.webp', quality=74, method=6)      # for the strip on the Map
+    def dim(a, G, lamps=False):      # the bulbs turned low, the corners left dark: one light for the room and everything in it
+        if day: return a
+        L = lum(a ** 2.2); gl = np.clip((L - .75) / .25, 0, 1)[..., None] if lamps else 0; b = a ** 2.2 * G[..., None] * [1.0, .93, .82]; return np.clip(b * (1 - gl * .8) + a ** 2.2 * [1, .86, .62] * gl * .8, 0, 1) ** (1 / 2.2)
+    for wall in WALLS:
+        if not have(f'walls/{wall}'): continue
+        C, A, N = get(f'walls/{wall}', 'room'); room = inked(C[..., :3], A, N, vig)
+        if wall == 'planks':
+            plain = C[..., :3]; back = room
+            if not day: pool = ni.gaussian_filter(lum(room ** 2.2), W * .07); pool /= np.percentile(pool, 99.5); gain = .20 + .30 * np.clip(pool, 0, 1) ** .6
+        im = dimmed[wall] = save(dim(room, gain, True)); small(im, f'wall-{wall}', (-1.0, 1.05, 1.0, 1.24), (150, 186)); end_ = '' if wall == 'planks' else f'-{wall}'
+        for end, pic in (('', im.crop(mid)), ('-wide', im)):
+            if end: pic = pic.resize((2800, round(2800 * H / W)), Image.LANCZOS)
+            f_ = f'{out}/garage-{nm}{end_}{end}.webp'; pic.save(f_, quality=72 if not end else 56, method=6); total += os.path.getsize(f_); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/garage-{nm}{end_}{end}-soft.webp', quality=70, method=6)
+    print(look, 'walls', total // 1024, 'KB')
+    for sp in SPACES:
+        d = f'spaces/{sp}'; total = 0
+        if not have(d): continue
+        J = json.load(open(f'{src}/{d}/{look}.json')); q = rd(f'{src}/{d}/{look}-shade-c.png'); al = np.clip(q[..., 3:] * 1.05 - .02, 0, 1); q = np.dstack([dim(np.clip(q[..., :3], 0, 1) * vig[..., None], gain), al]); im = save(q, 'RGBA'); whole = dimmed[COMES[sp]].copy().convert('RGBA'); whole.alpha_composite(im); stand = []
+        for end, pic, width in (('', im.crop(mid), 740), ('-wide', im, 1600)): f_ = f'{out}/shade-{sp}{tail}{end}.webp'; pic.resize((width, round(width * pic.height / pic.width)), Image.LANCZOS).save(f_, quality=60, method=6, alpha_quality=70); total += os.path.getsize(f_)
+        for name, bx in J['box'].items():
+            if name in ('room', 'shade'): continue
+            base = next((name[:-len(e)] for e in ('-chrome', '-gold', '-black') if name.endswith(e) and name[:-len(e)] in J['box'] and not os.path.exists(f'{src}/{d}/{look}-{name}-a.png')), name)
+            c = rd(f'{src}/{d}/{look}-{name}-c.png'); a, n = (rd(f'{src}/{d}/{look}-{base}-{t}.png') for t in 'an'); h, w_ = c.shape[:2]; X, Y = round(bx[0] * W), H - round(bx[3] * H)
+            al = c[..., 3:]; under = plain[Y:Y + h, X:X + w_]; G = gain[Y:Y + h, X:X + w_] * (1.25 if name.endswith(('-gold', '-chrome', '-black')) else 1)
+            pic = dim(inked(under * (1 - al) + c[..., :3] * al, fit(a, h, w_), fit(n, h, w_), vig[Y:Y + h, X:X + w_]), G)
+            ys, xs = np.nonzero(al[..., 0] > .02); t, b_, l_, r = max(0, ys.min() - 1), ys.max() + 2, max(0, xs.min() - 1), xs.max() + 2
+            q = np.dstack([pic, al[..., 0]])[t:b_, l_:r]; X += l_; Y += t; far = name in FAR; p = save(q, 'RGBA'); stand.append((-J['y'][name], X, Y, p) if name == base else None)
+            if far: p = p.resize((round(p.width * .9), round(p.height * .9)), Image.LANCZOS)      # only a wide screen shows the far ones
+            f_ = f'{out}/gym-{name}{tail}.webp'; p.save(f_, quality=74 if not far else 60, method=6, alpha_quality=85); total += os.path.getsize(f_)
+            u = TALL / H; places[name] = [round(float(v), 4) for v in ((X + q.shape[1] / 2 - W / 2) * u, Y * u, q.shape[1] * u, q.shape[0] * u, J['y'][name])]
+        for _, X, Y, p in sorted((t for t in stand if t), key=lambda t: t[0]): whole.alpha_composite(p, (X, Y))
+        whole.convert('RGB').save(f'{src}/{look}-{sp}.png'); small(whole, f'spot-{sp}', (-1.05, .98, 2.1, 2.60), (150, 186))
+        print(look, sp, total // 1024, 'KB')
 print('export const PLACES = {'); [print(f"  '{n}': {v},") for n, v in places.items()]; print('};')

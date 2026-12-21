@@ -5,7 +5,7 @@
 // so he can stand on it. Until the live 3D figure is ready (app/figure/) a
 // still picture of him stands on the very same spot.
 
-import { GYM, lookOf } from './gym.js';
+import { GYM, lookOf, spotOf, wallOf } from './gym.js';
 import { PLACES } from './gymplaces.js';
 
 const $ = s => document.querySelector(s);
@@ -107,8 +107,7 @@ export function heIsHere() {
 }
 
 // The things in the gym (app/gym.js), each standing by itself at its own distance, so they stay
-// upright when the floor tips. The far ones only a wide screen can see.
-const PLAIN = ['dumbbell'], FAR = ['tree', 'press', 'bag', 'calf', 'preacher', 'kettle2', 'dumbbell2'];
+// upright when the floor tips.
 const pieces = new Map();      // which thing -> { el, place }
 const dark = () => document.documentElement.dataset.look === 'garage';
 const file = look => `art/gym-${look}${dark() ? '-down' : ''}.webp`;
@@ -117,12 +116,23 @@ export function gymPicture(look) {
   img.alt = ''; img.decoding = 'async'; img.dataset.gym = look; img.src = file(look);
   return img;
 }
+// The small picture of a place, or of a wall, for the strip on the Map.
+export function roomPicture(kind, id) {
+  const img = document.createElement('img');
+  img.alt = ''; img.decoding = 'async'; img.dataset.gym = `${kind}-${id}`; img.src = file(img.dataset.gym);
+  return img;
+}
 let notebook = () => ({ pages: [] });
-// Puts every thing out the way it has been earned. Done again when the Map opens.
+// What stands in the place he is in: every thing the way it has been earned, by name and picture.
+function standingIn(data, spot) {
+  const out = new Map(GYM.filter(t => t.spot === spot.id).map(t => [t.id, lookOf(data, t)]));
+  for (const id of [...spot.always, ...(wideScreen.matches ? spot.wide : [])]) out.set(id, id);
+  return out;
+}
+// Puts it all out. Done again when the Map opens.
 export function fillRoom() {
-  const data = notebook(), out = new Map(GYM.map(t => [t.id, lookOf(data, t)]));
-  for (const id of PLAIN) out.set(id, id);
-  if (wideScreen.matches) for (const id of FAR) out.set(id, id);
+  const data = notebook(), spot = spotOf(data), out = standingIn(data, spot), el = $('#garage');
+  el.dataset.spot = spot.id; el.dataset.wall = wallOf(data, spot);      // which room and shadows: styles/rooms.css
   for (const [id, { el }] of pieces) if (!out.has(id)) { el.remove(); pieces.delete(id); }
   let fresh = false;
   for (const [id, look] of out) {
@@ -137,6 +147,26 @@ export function fillRoom() {
   // the ones farther back first, so the nearer ones stand in front of them
   $('#room-things').replaceChildren(...[...pieces.values()].sort((a, b) => b.place[4] - a.place[4]).map(p => p.el));
   last = ''; if (seenFrom) placeRoom(seenFrom);
+}
+// He walks to another place, or the walls change: the lights dip, and come up on it. The new
+// pictures are ready before the lights go, so nothing fills in while you watch.
+let walking = 0;
+export async function changeRoom(change) {
+  const turn = ++walking, dip = $('#room-dip'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  change();
+  const data = notebook(), spot = spotOf(data), probe = document.createElement('i');
+  probe.className = 'room-probe'; probe.dataset.spot = spot.id; probe.dataset.wall = wallOf(data, spot); document.body.append(probe);
+  const seen = getComputedStyle(probe).backgroundImage; probe.remove();
+  const wait = [...[...seen.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]), ...[...standingIn(data, spot).values()].map(file)]
+    .map(src => { const img = new Image(); img.src = src; return img.decode().catch(() => {}); });
+  const fade = (to, ms) => dip.animate([{ opacity: getComputedStyle(dip).opacity }, { opacity: to }], { duration: still ? 1 : ms, easing: 'ease', fill: 'forwards' }).finished.catch(() => {});
+  await Promise.race([Promise.all(wait), new Promise(done => setTimeout(done, 4000))]);
+  if (turn !== walking) return;
+  await fade(1, 170);
+  if (turn !== walking) return;
+  fillRoom();
+  await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
+  if (turn === walking) await fade(0, 320);
 }
 // Which thing is at this spot of the screen: the smallest one there. { id, box }
 export function thingAt(x, y) {

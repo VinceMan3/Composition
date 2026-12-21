@@ -4,8 +4,8 @@
 
 import { h } from '../ui.js';
 import { niceDate } from '../log.js';
-import { GYM, STEPS, standing, lookOf } from '../gym.js';
-import { gymPicture } from '../garage.js';
+import { GYM, STEPS, SPOTS, spotOf, standing, lookOf } from '../gym.js';
+import { gymPicture, changeRoom } from '../garage.js';
 import { unitOf, show } from '../units.js';
 
 export function gymPage(ctx) {
@@ -40,11 +40,26 @@ export function gymPage(ctx) {
     return card;
   }
 
-  return [
+  // the button of the place he is in says so
+  function signs() {
+    const here = spotOf(store.get()).id;
+    for (const b of buttons()) { b.textContent = b.dataset.spot === here ? w.standing : w.stand; b.disabled = b.dataset.spot === here; }
+  }
+  const page = [
     h('div', { class: 'head-block is-tight is-row' },
       h('h1', { class: 'heading' }, w.title),
       h('p', { class: 'hand' }, `${earned()} ${w.of} ${STEPS}`)),
     h('p', { class: 'quiet' }, w.intro),
-    h('div', { class: 'gym-list' }, GYM.map(cardFor)),
-  ];
+    SPOTS.map(spot => [
+      h('div', { class: 'gym-place' },
+        h('h2', { class: 'label' }, words.map.spots[spot.id]),
+        h('button', { class: 'btn btn-line btn-small', type: 'button', 'data-spot': spot.id, onClick() {
+          changeRoom(() => { store.update(d => { d.gym.spot = spot.id; }); signs(); });
+        } })),
+      h('div', { class: 'gym-list' }, GYM.filter(t => t.spot === spot.id).map(cardFor)),
+    ]),
+  ].flat(2);
+  const buttons = () => page.flatMap(el => [...(el?.querySelectorAll?.('[data-spot]') || [])]);
+  signs();
+  return page;
 }

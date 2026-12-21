@@ -416,10 +416,11 @@
 
 /* ---------- the gym: what every thing in the garage stands for ---------- */
 .page-gym .page-inner { background: none; }
+.gym-place { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 22px 0 10px; }
 .gym-list { display: flex; flex-direction: column; gap: 12px; }
 .gym-card { display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 12px; padding: 10px 12px 10px 10px; border: 1px solid var(--edge); border-radius: 5px; background: url(../art/paper-grain.webp) 30px 140px / 420px 420px, var(--card); box-shadow: var(--lift); }
-.gym-view { width: 104px; height: 118px; display: grid; place-items: center; padding: 9px; border-radius: 4px; background: radial-gradient(90% 80% at 50% 20%, var(--gym-tile-lit), var(--gym-tile)); box-shadow: var(--sunk); overflow: clip; }
-.gym-view img { max-width: 100%; max-height: 100%; width: auto; height: auto; filter: drop-shadow(0 3px 3px rgba(20, 16, 10, .35)); }
+.gym-view { width: 104px; height: 118px; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; padding: 9px; border-radius: 4px; background: radial-gradient(90% 80% at 50% 20%, var(--gym-tile-lit), var(--gym-tile)); box-shadow: var(--sunk); overflow: clip; }
+.gym-view img { min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; width: auto; height: auto; filter: drop-shadow(0 3px 3px rgba(20, 16, 10, .35)); }
 .gym-card[data-thing=bar] .gym-view img { max-width: none; max-height: none; width: 560px; justify-self: end; margin-right: -4px; }      /* long and thin: look at the plates end */
 .gym-words { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
 .gym-name { font-family: var(--f-head); font-size: var(--t-note); line-height: 1.1; }

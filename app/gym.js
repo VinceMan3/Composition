@@ -6,11 +6,13 @@
 // content/wording.js under `gym`, the pictures are made by tools/art/clay/layers.py,
 // and where each one stands is in app/gymplaces.js.
 //
+//   spot   the place it stands in (SPOTS, below)
 //   goes   what it counts: a list of [day, number] that only ever goes up
 //   steps  what it takes, lowest first: which picture it becomes (gym-<look>.webp)
 
 import { doneSets, doneCardio, findCardio, num } from './log.js';
 import { level } from './strength.js';
+import { LIFTS } from '../content/lifts.js';
 
 const IN_POUNDS = { lb: 1, kg: 2.20462 };
 const inOrder = list => [...list].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
@@ -57,6 +59,22 @@ function weeksInARow(data) {
   }
   return out;
 }
+// The better of two lifts that do the same job, day by day.
+function either(a, b) {
+  let best = 0;
+  return inOrder([...a, ...b].map(([date, n]) => ({ date, n }))).filter(d => d.n > best && (best = d.n)).map(d => [d.date, d.n]);
+}
+// A lift, as so many times your bodyweight at the last weigh-in.
+function timesYou(data, id) {
+  const list = inOrder(data.weighins || []), lb = list.length ? num(list[list.length - 1].w) : 0;
+  return lb ? climbs(data, id).map(([day, n]) => [day, n / lb]) : [];
+}
+const CABLE = new Set(LIFTS.filter(l => l.gear === 'Cable').map(l => l.id));
+const cableSets = page => page.lifts.filter(e => CABLE.has(e.liftId)).reduce((sum, e) => sum + doneSets(e).length, 0);
+function cableKinds(data) {
+  const seen = new Set();
+  return inOrder(data.pages).map(page => { for (const e of page.lifts) if (CABLE.has(e.liftId) && doneSets(e).length) seen.add(e.liftId); return [page.date, seen.size]; });
+}
 const boxing = page => +doneCardio(page).some(c => findCardio(c.kindId)?.boxing);
 const miles = page => doneCardio(page).filter(c => c.kindId === 'running').reduce((sum, c) => sum + num(c.values.miles), 0);
 const moved = page => page.lifts.reduce((sum, e) => sum + doneSets(e).reduce((a, s) => a + num(s.w) * num(s.r) * IN_POUNDS[page.unit || 'lb'], 0), 0);
@@ -82,7 +100,48 @@ export const GYM = [
     steps: [{ need: 25, look: 'gloves-red' }, { need: 100, look: 'gloves-gold' }] },
   { id: 'rope', goes: d => adding(d, miles),
     steps: [{ need: 250, look: 'rope-gold' }] },
+  { id: 'floorbar', spot: 'platform', goes: d => timesYou(d, 'deadlift'),
+    steps: [{ need: 2, look: 'floorbar-chrome' }, { need: 3, look: 'floorbar-gold' }] },
+  { id: 'stands', spot: 'platform', weight: true, goes: d => climbs(d, 'overhead-press'),
+    steps: [{ need: 135, look: 'stands-chrome' }, { need: 225, look: 'stands-gold' }] },
+  { id: 'crossover', spot: 'cables', goes: d => adding(d, cableSets),
+    steps: [{ need: 500, look: 'crossover-chrome' }, { need: 2500, look: 'crossover-gold' }] },
+  { id: 'pulldown', spot: 'cables', weight: true, goes: d => climbs(d, 'lat-pulldown'),
+    steps: [{ need: 180, look: 'pulldown-chrome' }, { need: 250, look: 'pulldown-gold' }] },
+  { id: 'row', spot: 'cables', weight: true, goes: d => climbs(d, 'seated-cable-row'),
+    steps: [{ need: 200, look: 'row-chrome' }, { need: 280, look: 'row-gold' }] },
+  { id: 'handles', spot: 'cables', goes: cableKinds,
+    steps: [{ need: 8, look: 'handles-gold' }] },
+  { id: 'legext', spot: 'legs', weight: true, goes: d => climbs(d, 'leg-extension'),
+    steps: [{ need: 200, look: 'legext-chrome' }, { need: 300, look: 'legext-gold' }] },
+  { id: 'legcurl', spot: 'legs', weight: true, goes: d => either(climbs(d, 'lying-leg-curl'), climbs(d, 'seated-leg-curl')),
+    steps: [{ need: 140, look: 'legcurl-chrome' }, { need: 220, look: 'legcurl-gold' }] },
+  { id: 'sled', spot: 'legs', weight: true, goes: d => climbs(d, 'leg-press'),
+    steps: [{ need: 600, look: 'sled-chrome' }, { need: 1000, look: 'sled-gold' }] },
+  { id: 'calves', spot: 'legs', weight: true, goes: d => climbs(d, 'standing-calf-raise'),
+    steps: [{ need: 300, look: 'calves-chrome' }, { need: 500, look: 'calves-gold' }] },
+  { id: 'pecdec', spot: 'iron', weight: true, goes: d => climbs(d, 'pec-deck'),
+    steps: [{ need: 200, look: 'pecdec-chrome' }, { need: 300, look: 'pecdec-gold' }] },
+  { id: 'tbar', spot: 'iron', weight: true, goes: d => climbs(d, 't-bar-row'),
+    steps: [{ need: 180, look: 'tbar-chrome' }, { need: 315, look: 'tbar-gold' }] },
+  { id: 'dips', spot: 'iron', weight: true, goes: d => climbs(d, 'chest-dip'),
+    steps: [{ need: 90, look: 'dips-chrome' }, { need: 180, look: 'dips-gold' }] },
 ];
+for (const thing of GYM) thing.spot ||= 'rack';
+
+// The places in the gym he can stand, and the walls each one comes with. Any wall goes
+// with any place. always is what stands there from the start, and wide is what only a
+// wide screen has room for.
+export const SPOTS = [
+  { id: 'rack', wall: 'planks', always: ['dumbbell', 'rack-wall'], wide: ['tree', 'press', 'bag', 'calf', 'preacher', 'kettle2', 'dumbbell2', 'cable'] },
+  { id: 'platform', wall: 'hall', always: ['chalk', 'tree2', 'platform-wall'], wide: ['platform-left', 'platform-right'] },
+  { id: 'cables', wall: 'brick', always: ['cables-wall'], wide: ['cables-left', 'cables-right'] },
+  { id: 'legs', wall: 'tin', always: ['legs-wall'], wide: ['legs-left', 'legs-right'] },
+  { id: 'iron', wall: 'concrete', always: ['iron-wall'], wide: ['iron-left', 'iron-right'] },
+];
+export const WALLS = ['planks', 'brick', 'hall', 'concrete', 'tin'];
+export const spotOf = data => SPOTS.find(s => s.id === data.gym?.spot) || SPOTS[0];
+export const wallOf = (data, spot) => (WALLS.includes(data.gym?.walls?.[spot.id]) ? data.gym.walls[spot.id] : spot.wall);
 export const STEPS = GYM.reduce((sum, t) => sum + t.steps.length, 0);
 export const findStep = look => { const thing = GYM.find(t => t.steps.some(s => s.look === look)); return thing && { thing, step: thing.steps.find(s => s.look === look) }; };
 
@@ -103,7 +162,7 @@ export function collect(data) {
     let goes = [];
     try { goes = thing.goes(data); } catch { /* a page it can't read counts for nothing */ }
     for (const { need, look } of thing.steps) {
-      const day = !data.gym.earned[look] && goes.find(([, n]) => n >= need - 0.01)?.[0];
+      const day = !data.gym.earned[look] && goes.find(([, n]) => n >= need - Math.min(0.01, need * 1e-4))?.[0];
       if (day) { data.gym.earned[look] = day; fresh.push(look); }
     }
   }
