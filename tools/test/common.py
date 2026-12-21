@@ -80,7 +80,7 @@ def wire(page, errors):
     page.on('requestfailed', lambda r: None if cut_off(r) else errors.append('requestfailed ' + r.url + ' ' + (r.failure or '')))
 
 def settle(page, name=None):
-    name = {'library': 'notebook', 'stickers': 'more'}.get(name, name)   # these two live behind a divider
+    name = {'library': 'notebook', 'gym': 'more'}.get(name, name)   # these two live behind a divider
     # the address changes a beat after the click, so wait for the named page to be the only one
     if name is None:
         page.wait_for_timeout(80)

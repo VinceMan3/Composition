@@ -1,0 +1,50 @@
+// Everything the garage can hold, behind its divider in the More tab: what each
+// thing stands for, how far along you are, and what it turns into next. Something
+// earned can be put away, and it goes back to plain; the garage follows at once.
+
+import { h } from '../ui.js';
+import { niceDate } from '../log.js';
+import { GYM, STEPS, standing, lookOf } from '../gym.js';
+import { gymPicture } from '../garage.js';
+import { unitOf, show } from '../units.js';
+
+export function gymPage(ctx) {
+  const { words, store } = ctx, w = words.gym, unit = unitOf(store.get());
+  const count = (thing, n) => (thing.weight ? show(n, unit) : (Math.floor(n * 10) / 10).toLocaleString('en-US'));
+  const earned = () => Object.keys(store.get().gym?.earned || {}).filter(look => GYM.some(t => t.steps.some(s => s.look === look))).length;
+
+  function cardFor(thing) {
+    const own = w.things[thing.id], what = thing.weight ? unit : own.what;
+    const card = h('div', { class: 'gym-card', 'data-thing': thing.id });
+    function draw() {
+      const data = store.get(), { have, on, day, next, away } = standing(data, thing);
+      const top = next || thing.steps[thing.steps.length - 1];
+      card.classList.toggle('is-plain', !on);
+      card.replaceChildren(
+        h('div', { class: 'gym-view' }, gymPicture(lookOf(data, thing))),
+        h('div', { class: 'gym-words' },
+          h('p', { class: 'gym-name' }, on ? own.steps[on.look] : own.name),
+          h('p', { class: 'quiet' }, own.counts),
+          h('div', { class: 'gym-steps' }, thing.steps.map(s => h('span', { class: `gym-step is-${s.look.split('-')[1]}${data.gym?.earned?.[s.look] ? ' is-on' : ''}` }, count(thing, s.need)))),
+          h('div', { class: 'gym-bar', role: 'img', 'aria-label': `${count(thing, have)} ${w.of} ${count(thing, top.need)}` }, h('i', { style: `width:${Math.min(100, 100 * have / top.need).toFixed(1)}%` })),
+          h('p', { class: 'gym-far' }, next ? `${count(thing, have)} ${w.of} ${count(thing, next.need)} ${what}` : w.top),
+          on && h('div', { class: 'gym-foot' },
+            h('span', { class: 'hand' }, `${w.earned} ${niceDate(day).split(' · ')[1]}`),
+            h('button', { class: 'btn btn-line btn-small', type: 'button', onClick() {
+              store.update(d => { d.gym.away = { ...d.gym.away, [thing.id]: !away }; });
+              draw();
+            } }, away ? w.putOut : w.putAway)),
+        ));
+    }
+    draw();
+    return card;
+  }
+
+  return [
+    h('div', { class: 'head-block is-tight is-row' },
+      h('h1', { class: 'heading' }, w.title),
+      h('p', { class: 'hand' }, `${earned()} ${w.of} ${STEPS}`)),
+    h('p', { class: 'quiet' }, w.intro),
+    h('div', { class: 'gym-list' }, GYM.map(cardFor)),
+  ];
+}

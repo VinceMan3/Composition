@@ -3,7 +3,7 @@
 
 import { h, put, art } from '../ui.js';
 import { niceDate } from '../log.js';
-import { findSticker } from '../awards.js';
+import { gymPicture } from '../garage.js';
 import { poseSketch } from '../poses.js';
 
 export function render(el, ctx) {
@@ -59,12 +59,12 @@ export function render(el, ctx) {
         h('p', { class: 'hand' }, `${r.kind === 'top' ? w.heaviest : w.estMax} ${r.now} ${r.unit || unit} · ${w.was} ${r.was}`),
       ),
     )),
-    (sum.stickers || []).map(findSticker).filter(Boolean).map(def => h('div', { class: 'record is-sticker' },
-      art(def.art, '', null, null),
+    (sum.gym || []).map(look => h('div', { class: 'record is-gym' },
+      h('div', { class: 'gym-view' }, gymPicture(look)),
       h('div', null,
-        h('p', { class: 'label' }, w.stickerLabel),
-        h('p', { class: 'record-name' }, def.name),
-        h('p', { class: 'hand' }, w.stickerNote),
+        h('p', { class: 'label' }, words.gym.newLabel),
+        h('p', { class: 'record-name' }, words.gym.things[look.split('-')[0]].steps[look]),
+        h('p', { class: 'hand' }, words.gym.newNote),
       ),
     )),
     (sum.cardio || []).length > 0 && h('div', null,

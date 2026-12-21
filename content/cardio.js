@@ -5,7 +5,7 @@
   (lowercase letters and dashes) and never change an id once you have logged it.
 
   fields  are the boxes you fill in: 'rounds', 'minutes', 'miles' or 'meters'
-  boxing  true marks it in purple and counts it toward the boxing stickers
+  boxing  true marks it in purple and counts it toward the gloves in the gym
 */
 export const CARDIO = [
   { id: 'heavy-bag', name: 'Heavy Bag', fields: ['rounds', 'minutes'], boxing: true },

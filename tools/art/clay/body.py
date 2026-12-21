@@ -4,7 +4,7 @@
 #   swell(view, place, (half wide, half tall), how high, turned): a belly (or, below zero, a hollow)
 #   line(view, points, how deep, how wide): a cut between two muscles (or, below zero, a cord)
 from scipy.interpolate import PchipInterpolator as Pc_
-_x=np.arange(sd.shape[0])*vx+lo[0]; _y=np.arange(sd.shape[1])*vx+lo[1]; _z=np.arange(sd.shape[2])*vx+lo[2]; ADD=[]; DEEP=dict(back=1.7,side=1.5,front=1.25)      # how strongly each side is cut: the smoothing later takes some of it away
+_x=np.arange(sd.shape[0])*vx+lo[0]; _y=np.arange(sd.shape[1])*vx+lo[1]; _z=np.arange(sd.shape[2])*vx+lo[2]; ADD=[]; DEEP=dict(back=2.35,side=1.5,front=1.25)      # how strongly each side is cut: the smoothing later takes some of it away
 def heights():
     global Hf,Hb,Hs
     k=(_x>-.002)&(_x<.30); t=sd[k]>0; t=t&~((np.abs(_x[k])>.19)[:,None,None]&(_y>1.02)[None,:,None])
@@ -19,7 +19,7 @@ def stamp(lo_,hi_,fn):
         sl=tuple(slice(p,q) for p,q in zip(i0,i1)); g=np.stack(np.meshgrid(_x[sl[0]]*s,_y[sl[1]],_z[sl[2]],indexing='ij'),-1); v=fn(g)
         ADD.append((sl,v*(1 if abs(lo_[0]+hi_[0])>1e-9 or s==1 else 0)))
 def swell(view,at,r,h,turn=0,p=1.0):
-    c=lift(view,at)[0]
+    c=lift(view,at)[0]; h=h*1.35 if view=='back' and at[1]>.95 else h      # a thick, old school back
     if not np.isfinite(c).all(): print('nothing at',view,at); return
     ct,st=np.cos(np.radians(turn)),np.sin(np.radians(turn)); i=2 if view=='side' else 0; R=max(r)*1.9
     def fn(g):
@@ -64,6 +64,7 @@ line(B_,((.100,1.296),(.135,1.308),(.172,1.330)),.0040,.0055); line(B_,((.092,1.
 for a,d_ in ((((.168,1.238),(.112,1.214),(.052,1.200)),.0022),(((.172,1.200),(.118,1.172),(.064,1.158)),.0030),(((.166,1.164),(.120,1.132),(.075,1.112)),.0018),(((.152,1.126),(.118,1.094),(.086,1.076)),.0024)): line(B_,a,d_,.0085,(.2,0))
 line(B_,((.012,1.150),(.034,1.095),(.062,1.048),(.098,1.022),(.130,1.040)),.0045,.0070); line(B_,((.046,1.075),(.050,1.020),(.052,.965)),.0035,.0060)
 for y0,y1,d_ in ((1.098,1.062,.0016),(1.052,1.022,.0022),(1.010,.984,.0018)): line(B_,((.007,y0),(.024,(y0+y1)/2-.004),(.046,y1)),d_,.0065)
+for a in (((.052,1.352),(.028,1.318),(.006,1.300)),((.060,1.318),(.032,1.280),(.006,1.258)),((.044,1.276),(.024,1.238),(.006,1.214))): line(B_,a,.0014,.0060,(.2,.2))      # the fibers of the traps, fanning to the spine
 line(B_,((0,1.400),(0,1.200),(0,.960)),.0030,.0060,(.5,.5)); swell(B_,(.036,.945),(.009,.011),-.0045)
 # front: collarbones, the split in the chest, the brick wall, the V, ribs and side muscles
 line(F_,((.020,1.394),(.055,1.400),(.100,1.408),(.150,1.424)),-.0055,.0065,(.8,.3)); line(F_,((.012,1.350),(.065,1.366),(.120,1.368),(.160,1.356)),.0028,.0065)

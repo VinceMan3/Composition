@@ -35,6 +35,8 @@
   --maroon-ink: #24527C;    /* the same, for writing: kickers, labels, records */
   --mustard: #D8B565;       /* highlights and the shadow behind headings */
   --mustard-light: #E7CB85;
+  --burst: #D8B565;         /* the sunburst behind the figures on the pages */
+  --burst-lit: #E7CB85;
   --tab-mark: rgba(180, 210, 230, .55);    /* the highlighter behind the open tab */
   --done-fill: rgba(34, 48, 60, .14);     /* pencil filling a button that just saved */
   --on-maroon-label: #EBD49A; /* small labels on those buttons, like TOTAL */
@@ -57,10 +59,6 @@
   --opening-ink: #2C557C;
   --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: by day */
   --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
-  --room-gloves: url(../art/room-gloves.webp);
-  --room-gloves-empty: url(../art/room-gloves-empty.webp);
-  --room-photo: url(../art/room-photo.webp);
-  --room-photo-empty: url(../art/room-photo-empty.webp);
   --poses: url(../art/poses-blue.webp);          /* the little pictures of his poses */
   --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
   --pad-card: #A0C7DE;         /* the cover's card, under its picture */
@@ -79,6 +77,12 @@
   --plate-lit: #F3E0A6;
   --plate-deep: #B08A3C;
   --plate-ink: #2E2410;
+  --steel: #C3CAD1;         /* chrome, in the gym list */
+  --steel-lit: #F4F7F9;
+  --steel-deep: #8E99A4;
+  --steel-ink: #1E2A35;
+  --gym-tile: #C9D3DA;      /* the wall behind each thing in the gym list */
+  --gym-tile-lit: #EEF2F4;
   --on-color: #FBFAF6;      /* text on maroon, green and other solid buttons */
 
   /* The muscle map */
@@ -172,11 +176,19 @@
   --plate-lit: #E2C27A;
   --plate-deep: #8A6526;
   --plate-ink: #1D1406;
+  --steel: #8F949B;
+  --steel-lit: #CDD1D6;
+  --steel-deep: #5C6168;
+  --steel-ink: #15171A;
+  --gym-tile: #1B1512;
+  --gym-tile-lit: #4A372A;
   --mustard: #84202F;
   --mustard-light: #A33145;
+  --burst: #A47B34;
+  --burst-lit: #B98F45;
   --tab-mark: rgba(122, 96, 178, .32);
   --done-fill: rgba(236, 232, 225, .18);
-  --on-maroon-label: #F4CDD4;
+  --on-maroon-label: #EFCB86;      /* the gold stays gold in the dim garage */
   --green: #4A7360;
   --green-ink: #A9C7B4;
   --navy-ink: #9DBFDB;
@@ -186,7 +198,7 @@
 
   /* Around the notebook */
   --divider-1: #842234;
-  --divider-2: #777B84;
+  --divider-2: #8A6324;
   --divider-3: #2A2C31;
   --divider-4: #5B4A86;
   --desk: #0D0805;
@@ -195,10 +207,6 @@
   --opening-ink: #CFC8D8;
   --room: url(../art/garage-down.webp);          /* lights down */
   --room-soft: url(../art/garage-down-soft.webp);
-  --room-gloves: url(../art/room-gloves-down.webp);
-  --room-gloves-empty: url(../art/room-gloves-empty-down.webp);
-  --room-photo: url(../art/room-photo-down.webp);
-  --room-photo-empty: url(../art/room-photo-empty-down.webp);
   --poses: url(../art/poses.webp);
   --him: url(../art/him-down.webp);
   --pad-card: #67393C;         /* the cover's card, under its picture */

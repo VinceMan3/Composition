@@ -723,11 +723,7 @@
 .map-room-floor { height: calc(var(--h) * (1 - var(--fold))); background-position-y: 100%; }
 .map-room-wall::before, .map-room-floor::before { content: ""; position: absolute; inset: 0; background: var(--room-soft) 0 0 / var(--w) var(--h) no-repeat; opacity: var(--soft, 0); }
 .map-room-floor::before { background-position-y: 100%; }
-.room-thing { position: absolute; background: 0 0 / 100% 100% no-repeat; opacity: calc(1 - var(--soft, 0)); }   /* earned things and their empty places */
-.room-thing[data-unlock="gloves"] { background-image: var(--room-gloves); }
-.room-thing[data-unlock="gloves"][data-day=""] { background-image: var(--room-gloves-empty); }
-.room-thing[data-unlock="photo"] { background-image: var(--room-photo); }
-.room-thing[data-unlock="photo"][data-day=""] { background-image: var(--room-photo-empty); }
+.room-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; max-width: none; }   /* every thing in the gym, standing by itself */
 .room-tag {      /* a little brass tag, like the ones on old gym equipment */
   position: fixed;
   z-index: 3;
@@ -737,10 +733,11 @@
   background: linear-gradient(112deg, var(--plate-deep), var(--plate-lit) 34%, var(--plate) 60%, var(--plate-deep));
   box-shadow: var(--lift);
   text-align: center;
+  max-width: 270px;
   pointer-events: none;
 }
 .room-tag b { display: block; font-family: var(--f-head); font-weight: 400; font-size: var(--t-body); }
-.room-tag span { font-size: var(--t-small); font-weight: 600; }
+.room-tag span { display: block; font-size: var(--t-small); font-weight: 600; }
 .map-room-floor::after {   /* more floor below, for when he is lifted up above his card */
   content: "";
   position: absolute;

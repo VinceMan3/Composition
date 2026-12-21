@@ -8,7 +8,7 @@ import { chart } from '../chart.js';
 import { mark, weekKey } from '../week.js';
 import { dividers } from '../dividers.js';
 import { levelLine } from '../levels.js';
-import { collect, findSticker } from '../awards.js';
+import { collect } from '../gym.js';
 import { dateKey, daysUntil, niceDate, findCardio, num, tidy } from '../log.js';
 import { BIG_THREE, bests, history, weighins, bodyweight, scores, level, monthChange } from '../strength.js';
 import { unitOf, fromLb, toLbFrom, show } from '../units.js';
@@ -177,9 +177,8 @@ function bodyPart(ctx) {
     });
     sound.play('pencil');
     if (fresh.length) {
-      ctx.state.newStickers = [...(ctx.state.newStickers || []), ...fresh];
       sound.play('stamp');
-      toast(`${w.newSticker} ${fresh.map(id => findSticker(id).name).join(', ')}`);
+      toast(`${words.gym.newToast} ${fresh.map(look => words.gym.things[look.split('-')[0]].steps[look]).join(', ')}`);
     } else {
       toast(w.weighSaved);
     }

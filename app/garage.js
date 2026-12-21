@@ -5,7 +5,8 @@
 // so he can stand on it. Until the live 3D figure is ready (app/figure/) a
 // still picture of him stands on the very same spot.
 
-import { UNLOCKS, PLACES } from './unlocks.js';
+import { GYM, lookOf } from './gym.js';
+import { PLACES } from './gymplaces.js';
 
 const $ = s => document.querySelector(s);
 
@@ -50,8 +51,9 @@ export const space = { top: () => safeTop() + 110, bottom: () => taken.floor + t
 // point camera-high above the spot he stands on. Nothing here changes while he spins.
 const mul = (a, b) => [0, 1, 2].map(r => [0, 1, 2].map(c => a[r][0] * b[0][c] + a[r][1] * b[1][c] + a[r][2] * b[2][c]));
 const css = m => { const k = m[2][2], v = [m[0][0], m[1][0], 0, m[2][0], m[0][1], m[1][1], 0, m[2][1], 0, 0, k, 0, m[0][2], m[1][2], 0, k]; return `matrix3d(${v.map(n => +(n / k).toFixed(9)).join(',')})`; };
-let last = '';
-export function placeRoom({ ppm, x, y, w, h, view }) {
+let last = '', seenFrom = null;
+export function placeRoom(from) {
+  const { ppm, x, y, w, view } = seenFrom = from;
   const across = wideScreen.matches ? WIDER : ROOM.wide;
   const key = [ppm, x, y, w, view.zoom, view.pitch, view.panX, view.panY, across].map(n => n.toFixed(4)).join();
   if (key === last) return;
@@ -73,6 +75,11 @@ export function placeRoom({ ppm, x, y, w, h, view }) {
   room.style.setProperty('--h', `${tall}px`);
   $('#room-wall').style.transform = css(mul(wall, seen));
   $('#room-floor').style.transform = css(mul(mul(floor, seen), [[1, 0, 0], [0, 1, top], [0, 0, 1]]));
+  for (const { el, place: [across_, down, wide_, tall_, deep] } of pieces.values()) {      // an upright sheet at its own distance
+    const far = (D + deep) / D, sheet = look([far, 0, 0], [0, far, E], [0, 0, -deep], [0, 0, 1]);
+    el.style.width = `${wide_ * p}px`; el.style.height = `${tall_ * p}px`;
+    el.style.transform = css(mul(mul(sheet, seen), [[1, 0, (ROOM.x * across + across_ - wide_ / 2) * p], [0, 1, down * p], [0, 0, 1]]));
+  }
   room.style.setProperty('--soft', Math.max(0, Math.min(1, (view.zoom - 1.05) / 0.7)).toFixed(3));
 }
 
@@ -99,26 +106,47 @@ export function heIsHere() {
   requestAnimationFrame(() => requestAnimationFrame(() => { $('#him').hidden = true; }));
 }
 
-// The things that can be earned, each on its own place on the back wall's picture, so
-// they tip with the room. An empty place shows until then. Done again whenever the Map opens.
-let notebook = () => ({ pages: [] });
-export function fillRoom() {
-  const wall = $('#room-wall'), across = wideScreen.matches ? WIDER : ROOM.wide, data = notebook();
-  for (const { id, day } of UNLOCKS) {
-    let el = wall.querySelector(`[data-unlock="${id}"]`);
-    if (!el) { el = document.createElement('i'); el.dataset.unlock = id; el.className = 'room-thing'; wall.append(el); }
-    const { x, y, w, h } = PLACES[id], at = { left: (x - w / 2) / across + 0.5, width: w / across, top: (y - h / 2) / ROOM.tall, height: h / ROOM.tall };
-    for (const side in at) el.style[side] = `calc(var(${side === 'left' || side === 'width' ? '--w' : '--h'}) * ${at[side].toFixed(5)})`;
-    el.dataset.day = day(data);
-  }
+// The things in the gym (app/gym.js), each standing by itself at its own distance, so they stay
+// upright when the floor tips. The far ones only a wide screen can see.
+const PLAIN = ['dumbbell'], FAR = ['tree', 'press', 'bag', 'calf', 'preacher', 'kettle2', 'dumbbell2'];
+const pieces = new Map();      // which thing -> { el, place }
+const dark = () => document.documentElement.dataset.look === 'garage';
+const file = look => `art/gym-${look}${dark() ? '-down' : ''}.webp`;
+export function gymPicture(look) {
+  const img = document.createElement('img');
+  img.alt = ''; img.decoding = 'async'; img.dataset.gym = look; img.src = file(look);
+  return img;
 }
-// What is at this spot of the screen, if anything: { id, day, box }.
-export function thingAt(x, y) {
-  for (const el of document.querySelectorAll('.room-thing')) {
-    const box = el.getBoundingClientRect(), slack = Math.max(4, (44 - box.width) / 2);
-    if (x > box.left - slack && x < box.right + slack && y > box.top - slack && y < box.bottom + slack) return { id: el.dataset.unlock, day: el.dataset.day, box };
+let notebook = () => ({ pages: [] });
+// Puts every thing out the way it has been earned. Done again when the Map opens.
+export function fillRoom() {
+  const data = notebook(), out = new Map(GYM.map(t => [t.id, lookOf(data, t)]));
+  for (const id of PLAIN) out.set(id, id);
+  if (wideScreen.matches) for (const id of FAR) out.set(id, id);
+  for (const [id, { el }] of pieces) if (!out.has(id)) { el.remove(); pieces.delete(id); }
+  let fresh = false;
+  for (const [id, look] of out) {
+    const had = pieces.get(id);
+    if (had?.el.dataset.gym === look) continue;
+    const el = had?.el || gymPicture(look);
+    el.dataset.gym = look; el.src = file(look); el.dataset.thing = id; el.className = 'room-thing';
+    pieces.set(id, { el, place: PLACES[look] });
+    fresh = true;
   }
-  return null;
+  if (!fresh) return;
+  // the ones farther back first, so the nearer ones stand in front of them
+  $('#room-things').replaceChildren(...[...pieces.values()].sort((a, b) => b.place[4] - a.place[4]).map(p => p.el));
+  last = ''; if (seenFrom) placeRoom(seenFrom);
+}
+// Which thing is at this spot of the screen: the smallest one there. { id, box }
+export function thingAt(x, y) {
+  let best = null;
+  for (const [id, { el }] of pieces) {
+    if (!GYM.some(t => t.id === id)) continue;
+    const box = el.getBoundingClientRect(), slack = Math.max(0, (44 - Math.min(box.width, box.height)) / 2), area = box.width * box.height;
+    if (x > box.left - slack && x < box.right + slack && y > box.top - slack && y < box.bottom + slack && (!best || area < best.area)) best = { id, box, area };
+  }
+  return best;
 }
 
 export function startGarage({ withHim, data }) {
@@ -127,4 +155,6 @@ export function startGarage({ withHim, data }) {
   stand();
   fillRoom();
   addEventListener('resize', () => { stand(); fillRoom(); });
+  // the lights go up or down: the same things, drawn in the other light
+  new MutationObserver(() => { for (const img of document.querySelectorAll('img[data-gym]')) img.src = file(img.dataset.gym); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
 }

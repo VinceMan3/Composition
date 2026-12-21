@@ -120,14 +120,6 @@ export function art(file, className, width, height, alt = '') {
   });
 }
 
-// A sticker: the drawing plus a sheen that follows its outline.
-export function sticker(file, className, width, height) {
-  const shine = h('span', { class: 'sticker-shine' });
-  shine.style.webkitMaskImage = `url(art/${file})`;
-  shine.style.maskImage = `url(art/${file})`;
-  return h('span', { class: `sticker ${className}` }, art(file, '', width, height), shine);
-}
-
 // For anything that can't be undone: the first tap changes the button's
 // words and arms it, the second tap within a few seconds does the deed.
 export function twoTap(button, confirmText, action, onArm) {
@@ -172,7 +164,7 @@ export function pageHead(kicker, title, note) {
 // the one on Stats.
 export function framedSketch(file, caption) {
   return h('figure', { class: 'head-fig', 'aria-hidden': 'true' },
-    h('span', { class: 'b3-frame' }, art(file, '', 550, 720)),
+    h('span', { class: 'b3-frame' }, art(file, '', 640, 672)),
     h('figcaption', null, caption),
   );
 }

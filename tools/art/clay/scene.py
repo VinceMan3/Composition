@@ -92,7 +92,7 @@ def bar(y,z,cx,half,lbs,sleeve=.26):
 SPOT=dict(rack=(1.20,1.55),bench=(.90,.38),tree=(-.93,.50),floorbar=1.15,bells=((-.60,-.36,.35),(-.50,-.66,.10)),kettles=((.44,-.42,.085),),bag=(-1.62,1.9))
 THINGS={}; _seen=set()
 def thing(name):      # everything made since the last call belongs to this one
-    new=[o for o in bpy.data.objects if o.name not in _seen and o.type in ('MESH','CURVE')]; _seen.update(o.name for o in bpy.data.objects)
+    new=[o for o in bpy.data.objects if o.name not in _seen and o.type in ('MESH','CURVE','FONT')]; _seen.update(o.name for o in bpy.data.objects)
     if name: THINGS[name]=new
 thing(None)
 # power rack, back right, with the bar sitting in its hooks
@@ -222,7 +222,7 @@ def rack(cx,cy,w,d=1.0,h=2.18,bz=1.42,lbs=(45,45,35),barred=True):
     box((cx,cy+d,.06),(w-.07,.075,.10),paint)
     if barred:
         for x in (a,b): box((x,cy-.065,bz-.032),(.05,.075,.035),nail); box((x,cy-.098,bz),(.05,.012,.06),nail)
-        bar(cy-.0725,bz,cx,w/2+.045,lbs,.24)
+        if lbs: bar(cy-.0725,bz,cx,w/2+.045,lbs,.24)
 def dbrack(cx,cy,w,tiers=(.24,.54,.84),n=5):      # angled shelves of silver dumbbells, ends toward us
     paint=iron if style=='day' else globals()['paint']      # dark by day, or it is lost against the white wall
     for s in (-1,1):
@@ -281,7 +281,8 @@ def towel(x,y,z,w=.16,l=.34):      # thrown over the bar: down the front, down t
     me=bpy.data.meshes.new('towel'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('towel',me); bpy.context.collection.objects.link(o); me.materials.append(cloth_); k=o.modifiers.new('s','SOLIDIFY'); k.thickness=.006
 if MAP:
     thing(None)
-    rack(0,1.55,1.16,bz=1.46,lbs=(45,35)); towel(.40,1.4775,1.46); thing('rack')
+    rack(0,1.55,1.16,bz=1.46,lbs=None); thing('rack')
+    bar(1.4775,1.46,0,1.16/2+.045,(45,35),.24); thing('bar'); towel(.40,1.4775,1.46); thing('towel')
     dbrack(-1.10,2.86,.86); thing('dumbbell rack')
     lean(.42,45,.2); thing('wall plate 1'); lean(.86,35,-.1); thing('wall plate 2')
     tree(2.78,.62); thing('plate tree')
@@ -297,19 +298,29 @@ if MAP:
         im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
     thing('photographs'); flag('flag',2.28,1.93,.56,.36); thing('flag'); clock(1.24,2.06,.09); thing('clock'); rope(1.02,1.46); thing('rope')
     shelf(-2.35,1.62,.56); thing('shelf')
-    # what can be earned (app/unlocks.js). WITH=clue leaves the places for them, WITH=all has them all in
-    WITH=os.environ.get('WITH')
-    if WITH:
+    # what can be earned (app/gym.js): the places that wait for it, and the things. They are only seen in their own pictures (LAYERS)
+    LAYERS=os.environ.get('LAYERS')
+    if LAYERS:
         gx,gz=.583,.745; gy=1.55-.036      # a peg on the front of the right rack post, below his hand
-        cyl((gx,gy,gz),(gx,gy-.05,gz+.006),.006,chrome,16); cyl((gx,gy-.05,gz+.006),(gx,gy-.054,gz+.0065),.011,chrome,20); thing('nail')
+        cyl((gx,gy,gz),(gx,gy-.05,gz+.006),.006,chrome,16); cyl((gx,gy-.05,gz+.006),(gx,gy-.054,gz+.0065),.011,chrome,20); thing('peg')
         px,pz,pw=-.40,.80,.155; ph=pw*1.35
-        if WITH=='all': pic('ph-earned',px,pz,pw,ph)
-        else:
-            fw=.035; y=WY-.016
-            for s_ in (-1,1): box((px+s_*(pw/2+fw/2),y,pz),(fw,.032,ph+2*fw),frame,bev=.005); box((px,y,pz+s_*(ph/2+fw/2)),(pw+.002,.032,fw),frame,bev=.005)
-            box((px,WY-.006,pz),(pw+.004,.008,ph+.004),mat('backing',(.30,.21,.12),.9,bump=.3,scale=300,var=.1))
-        thing('frame')
-        if WITH=='all':
+        fw=.035; y=WY-.016
+        for s_ in (-1,1): box((px+s_*(pw/2+fw/2),y,pz),(fw,.032,ph+2*fw),frame,bev=.005); box((px,y,pz+s_*(ph/2+fw/2)),(pw+.002,.032,fw),frame,bev=.005)
+        thing('frame'); box((px,WY-.006,pz),(pw+.004,.008,ph+.004),mat('backing',(.30,.21,.12),.9,bump=.3,scale=300,var=.1)); thing('backing')
+        bpy.ops.mesh.primitive_plane_add(size=1,location=(px,WY-.012,pz),rotation=(math.pi/2,0,0)); o=bpy.context.object; o.scale=(pw+.004,ph+.004,1); m=mat('p_earned',(1,1,1),.28,spec=.35); n=NT(m); im=n.add('TexImage'); im.image=bpy.data.images.load(os.path.abspath('pic-ph-earned.png')); n.link(im.outputs[0],n.n['Principled BSDF'].inputs['Base Color']); o.data.materials.append(m); thing('photo')
+        # a cup on a wooden block, between his leg and the rack
+        tx,ty=-.43,.95; box((tx,ty,.05),(.20,.20,.10),wood2,bev=.008); box((tx,ty-.101,.05),(.09,.004,.035),brass,bev=.001); thing('block')
+        def turned(pr,m_,sg=56):
+            V=[(r*math.cos(2*math.pi*i/sg),r*math.sin(2*math.pi*i/sg),h) for i in range(sg) for r,h in pr]; k_=len(pr)
+            F=[(i*k_+j,((i+1)%sg)*k_+j,((i+1)%sg)*k_+j+1,i*k_+j+1) for i in range(sg) for j in range(k_-1)]
+            me=bpy.data.meshes.new('cup'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('cup',me); o.location=(tx,ty,.10); bpy.context.collection.objects.link(o); me.materials.append(m_)
+        turned([(.0005,.0),(.062,.0),(.062,.018),(.050,.026),(.024,.036),(.014,.060),(.012,.085),(.021,.095),(.021,.104),(.012,.114),(.014,.130),(.034,.146),(.058,.172),(.071,.205),(.078,.245),(.084,.285),(.090,.290),(.090,.297),(.079,.297),(.070,.245),(.050,.18),(.0005,.150)],chrome)
+        for s_ in (-1,1):
+            cu=bpy.data.curves.new('ear','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0062; cu.bevel_resolution=5; sp=cu.splines.new('NURBS'); sp.points.add(5); sp.use_endpoint_u=True; sp.order_u=4
+            for p,q_ in zip(sp.points,((.078,.270),(.118,.285),(.135,.245),(.112,.200),(.080,.190),(.060,.180))): p.co=(tx+s_*q_[0],ty,.10+q_[1],1)
+            o=bpy.data.objects.new('ear',cu); bpy.context.collection.objects.link(o); cu.materials.append(chrome)
+        thing('cup')
+        if True:
             with bpy.data.libraries.load(os.path.abspath('gloves.blend')) as (src,dst): dst.objects=[n for n in src.objects if src.objects]
             K=.074; M=Matrix.Translation((gx,gy-.052,gz-1.42*K+.004))@Matrix.Rotation(math.pi/2,4,'X')@Matrix.Scale(K,4)
             G=[o for o in dst.objects if o and o.type in ('MESH','CURVE')]
@@ -360,6 +371,7 @@ if MAP: cam.data.shift_y=-.10/4.40      # the picture runs from 1.35 m below his
 
 sc.view_settings.view_transform='AgX'; sc.view_settings.look='AgX - Medium High Contrast'; sc.view_settings.exposure=.7 if CAM=='plates' else 0
 sc.render.image_settings.file_format='PNG'; sc.render.image_settings.color_depth='16'
+if MAP and LAYERS: exec(open('layers.py').read()); sys.exit()
 sc.render.filepath=os.path.abspath(out+'-c.png'); print('built',time.time()-t0); bpy.ops.render.render(write_still=True); print('colour',time.time()-t0)
 # what the ink pass reads: object, crease, depth; then which way things face
 def over(kind):

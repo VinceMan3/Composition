@@ -6,7 +6,7 @@ import { WORDS } from '../content/wording.js';
 import * as store from './store.js';
 import * as sound from './sound.js';
 import * as rest from './rest.js';
-import { collect } from './awards.js';
+import { collect } from './gym.js';
 import { startOffline } from './offline.js';
 import { toast, shortDate } from './ui.js';
 import { dateKey } from './log.js';
@@ -91,8 +91,8 @@ try {
 rest.initRest(document.getElementById('rest'), ctx);
 
 // Anything earned that was never handed out (say, after a restore) is
-// handed out now, and slapped on the back cover the next time it opens.
-store.update(d => { ctx.state.newStickers = collect(d); });
+// handed out now.
+store.update(d => { collect(d); });
 
 // The notebook itself, up or down.
 const lower = ctx.notebook = startLower({
@@ -116,7 +116,7 @@ const router = startRouter({
     if (name === 'page' && !data.pages.some(p => p.id === ctx.state.openPage)) return 'notebook';
     if (name === 'library' || (name === 'lift' && !ctx.state.openLift)) { openAt(ctx.state, 'notebook', 'library'); return 'notebook'; }
     if (name === 'list' && !inGarage) return 'map';
-    if (name === 'stickers') { openAt(ctx.state, 'more', 'stickers'); return 'more'; }
+    if (name === 'gym') { openAt(ctx.state, 'more', 'gym'); return 'more'; }
     return name;
   },
   onShow(name, tabName) {

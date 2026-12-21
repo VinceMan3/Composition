@@ -14,11 +14,13 @@
 
 import { h } from '../ui.js';
 import { PARTS, partById, groupById, partsFor, training, heatStep } from '../muscles.js';
-import { allLifts, lastTime, niceDate } from '../log.js';
+import { allLifts, lastTime } from '../log.js';
 import { loadFigure, W, H } from '../mapart.js';
 import { muscleCard } from '../musclecard.js';
 import { muscleList, shadeList } from './list.js';
 import { taken, onTaken, space, fillRoom, thingAt } from '../garage.js';
+import { GYM, standing } from '../gym.js';
+import { unitOf, show } from '../units.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
 const shows = (part, view) => part.view === 'both' || part.view === view;
@@ -539,8 +541,10 @@ export function render(el, ctx) {
   function putTagAway() { clearTimeout(tagTimer); tag?.remove(); tag = null; }
   function readTag(thing) {
     if (!thing) return;
-    const own = words.garage[thing.id], { box } = thing;
-    tag = h('p', { class: 'room-tag', role: 'status' }, h('b', null, thing.day ? own.name : own.empty), h('span', null, thing.day ? `${own.how} · ${niceDate(thing.day)}` : words.garage.waiting));
+    const { id, box } = thing, own = words.gym.things[id], unit = unitOf(store.get()), piece = GYM.find(t => t.id === id);
+    const { have, on, next, away } = standing(store.get(), piece), say = n => (piece.weight ? `${show(n, unit)} ${unit}` : `${Math.floor(n).toLocaleString('en-US')} ${own.what}`);
+    tag = h('p', { class: 'room-tag', role: 'status' }, h('b', null, on && !away ? own.steps[on.look] : own.name),
+      h('span', null, own.counts), h('span', null, next ? `${say(have)} · ${own.steps[next.look]} ${words.gym.at} ${say(next.need)}` : `${say(have)} · ${words.gym.top}`));
     document.querySelector('.garage-view').append(tag);
     const { width } = tag.getBoundingClientRect();
     tag.style.left = `${Math.max(10, Math.min(innerWidth - width - 10, box.left + box.width / 2 - width / 2))}px`;

@@ -140,13 +140,6 @@ export const WORDS = {
   },
 
   // The muscle map tab, and the trading card that slides up for a muscle
-  // Things you earn for the garage (app/unlocks.js). Tapping one shows its tag.
-  garage: {
-    waiting: 'Something belongs here.',
-    gloves: { name: 'Old gloves', empty: 'An empty peg', how: '25 boxing sessions' },
-    photo: { name: 'Your photograph', empty: 'An empty frame', how: '50 pages filed' },
-  },
-
   map: {
     kicker: 'The muscle map',
     front: 'Front',
@@ -233,8 +226,6 @@ export const WORDS = {
     estMax: 'est. max',
     heaviest: 'heaviest',
     was: 'was',
-    stickerLabel: 'New sticker',
-    stickerNote: 'It goes on the back cover. Find it under More, in Stickers.',
     cardioLabel: 'Cardio',
     compareLabel: 'Against last time',
     best: 'best set',
@@ -296,16 +287,31 @@ export const WORDS = {
     backTo: { stats: 'Back to Stats', page: 'Back to the page', library: 'Back to the library', map: 'Back to the map' },
   },
 
-  stickers: {
-    title: 'Stickers',
+  // The gym you build by training (app/gym.js). what: the word after the number, when it is not a weight.
+  gym: {
+    title: 'Your gym',
+    intro: 'Everything in the garage can be earned. It starts as plain iron, then chrome, then gold.',
     of: 'of',
-    takeOff: 'Peel it off the cover',
-    putOn: 'Stick it on the cover',
-    boardLabel: 'The back cover, with your stickers on it',
-    boardHint: 'The back cover. Drag them where you like.',
+    at: 'at',
+    top: 'as far as it goes',
     earned: 'Earned',
-    starter: 'Yours from the start.',
-    starters: 'Came with the notebook',
+    putAway: 'Put it away',
+    putOut: 'Put it out',
+    newLabel: 'New in the gym',
+    newNote: 'It is in the garage. Put the notebook down and look.',
+    newToast: 'New in the gym:',
+    things: {
+      bar: { name: 'The bar', counts: 'Your squat, bench and deadlift added up.', steps: { 'bar-chrome': 'Chrome plates', 'bar-black': 'Black and gold plates', 'bar-gold': 'Gold plates' } },
+      rack: { name: 'The rack', counts: 'Your heaviest squat.', steps: { 'rack-chrome': 'Chrome rack', 'rack-gold': 'Gold rack' } },
+      bench: { name: 'The bench', counts: 'Your heaviest bench press.', steps: { 'bench-chrome': 'Chrome bench', 'bench-gold': 'Gold bench' } },
+      plates: { name: 'Plates on the floor', counts: 'Your heaviest deadlift.', steps: { 'plates-chrome': 'Chrome floor plates', 'plates-gold': 'Gold floor plates' } },
+      cup: { name: 'An empty block', counts: 'Big lifts at the Elite level for your bodyweight. Weigh in and pick your standards in Stats.', what: 'Elite lifts', steps: { 'cup-chrome': 'Silver cup', 'cup-gold': 'Gold cup' } },
+      kettle: { name: 'The kettlebell', counts: 'Weeks in a row with three days or more.', what: 'weeks', steps: { 'kettle-chrome': 'Chrome kettlebell', 'kettle-gold': 'Gold kettlebell' } },
+      photo: { name: 'An empty frame', counts: 'Pages filed.', what: 'pages', steps: { 'photo-hung': 'Your photograph', 'photo-gold': 'Photograph in gold' } },
+      bells: { name: 'The dumbbell rack', counts: 'Every pound you ever moved.', steps: { 'bells-gold': 'Gold dumbbells' } },
+      gloves: { name: 'An empty peg', counts: 'Days with boxing.', what: 'days', steps: { 'gloves-red': 'Red gloves', 'gloves-gold': 'Gold gloves' } },
+      rope: { name: 'The jump rope', counts: 'Miles run.', what: 'miles', steps: { 'rope-gold': 'Gold rope' } },
+    },
   },
 
   rest: {
@@ -424,7 +430,6 @@ export const WORDS = {
     recordsLabel: 'Records and ribbons',
     recordsNone: 'Beat one of your own records and it gets pinned here.',
     was: 'was',
-    newSticker: 'New sticker:',
   },
 
   calc: {
@@ -476,7 +481,7 @@ export const WORDS = {
   },
 
   more: {
-    dividers: { settings: 'Settings', stickers: 'Stickers', backup: 'Backup' },
+    dividers: { settings: 'Settings', gym: 'Gym', backup: 'Backup' },
     unitsLabel: 'Units',
     unitsNote: 'Units are for new pages and every total. Old pages keep the unit they were written in.',
     lookLabel: 'Look',
@@ -499,7 +504,6 @@ export const WORDS = {
     roundCount: 'Rounds',
     roundLength: 'Each round',
     breakLength: 'Break',
-    newSticker: 'New sticker:',
     backupLabel: 'Backup',
     backupNote: 'Everything is saved on this device. A backup is a copy you can keep somewhere else.',
     backupButton: 'Make a backup',

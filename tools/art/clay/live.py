@@ -80,7 +80,7 @@ h_=((P-trh)@Rm-[0,1.53,-.01])/1.07+[0,1.53,-.01]; x_=np.abs(h_[:,0]); y_=h_[:,1]
 browy=np.interp(x_,[.010,.030,.050],[.0200,.0248,.0172]); brow=np.exp(-((y_-browy)/.0036)**4)*np.clip((x_-.010)/.004,0,1)*np.clip((.049-x_)/.010,0,1)
 xe_=x_-.0305; ye_=y_-.0050-.08*xe_; w_=np.clip(1-(xe_/.0150)**2,0,1); ball_=np.sqrt(xe_**2+(y_-.0055)**2+(z_-.0625)**2)
 eye_=np.exp(-((ye_-.0042*w_)/.0011)**2)*(w_>0); iris=np.clip(1.5-np.hypot(xe_+.0005,y_-.0060)/.0036,0,1)*(ball_<.0138)
-lip=np.exp(-((y_+.0583+.0010*(x_/.0275))/.0011)**2)*np.clip((.026-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.42,eye_*.85,iris*.80,lip*.45]),0)
+lip=np.exp(-((y_+.0597+.0010*(x_/.0275))/.0011)**2)*np.clip((.026-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.42,eye_*.85,iris*.80,lip*.45]),0)
 _,hi=cKDTree(tv).query(tp,workers=-1); Nt=Nt[hi]; tp=tp+Nt*(.0022*np.clip(t['cut'][hi]/.004,.45,1))[:,None].astype(np.float32)
 D,k=cKDTree(tv).query(P,workers=-1); P=P-N*(np.clip((.016-D)/.006,0,1)*(.35+.65*np.clip((t['cut'][k]-.001)/.004,0,1))*.0050)[:,None]      # tucked in under the cloth
 A=graph(T,ns)

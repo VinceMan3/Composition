@@ -1,6 +1,5 @@
 // The cover of the notebook: the name plate, today's verse, a gold plate with how
-// far along you are, and a small card that takes you to today's page. The stickers
-// are on the back cover (app/stickerboard.js).
+// far along you are, and a small card that takes you to today's page.
 
 import { h, put, count, shortDate } from '../ui.js';
 import { BIG_THREE, dateKey } from '../log.js';

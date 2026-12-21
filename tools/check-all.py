@@ -8,7 +8,7 @@ time. Nothing is skipped, and a section that stops early counts as a failure.
 To run the checks in one go instead, see tools/README.md.
 
 While building, words after it run only the sections with those words in their
-names:  python tools/check-all.py stickers "3D"
+names:  python tools/check-all.py gym "3D"
 """
 import ast, http.server, os, re, subprocess, sys, tempfile, threading, time
 from concurrent.futures import ThreadPoolExecutor

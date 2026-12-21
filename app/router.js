@@ -29,7 +29,7 @@ export const ROUTES = {
   calc: { tab: 'stats', at: 31 },
   meet: { tab: 'stats', at: 32 },
   more: { tab: 'more', at: 40 },
-  stickers: { tab: 'more', at: 41 },       // and one in More
+  gym: { tab: 'more', at: 41 },            // and one in More
 };
 
 // The pages kept in the pile, made ahead of time.
