@@ -27,8 +27,8 @@ sc = start(smp, (round(bw * K), round(bh * K))); sc.render.film_transparent = Tr
 col = bpy.context.collection
 X = lambda x: x / 100; Y = lambda y: -y / 100
 def hexl(h): return tuple((v / 12.92 if v <= .04045 else ((v + .055) / 1.055) ** 2.4) for v in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
-blue = hexl('#651D2B') if G else hexl('#93C3E0'); core = hexl('#A48C78') if G else hexl('#EFE2BD')
-paper = hexl('#33363B') if G else hexl('#F1E3B8'); edge = hexl('#202226') if G else hexl('#CDB07A')
+blue = hexl('#651D2B') if G else hexl('#9CC9E6'); core = hexl('#A48C78') if G else hexl('#F4F0E2')
+paper = hexl('#33363B') if G else hexl('#F7F5EC'); edge = hexl('#202226') if G else hexl('#BFB59C')
 
 def outline(x0, y0, x1, y1, cut=0, r=3):
     """a pad's outline: two soft top corners, two lower corners cut off the way his are"""
@@ -126,8 +126,8 @@ elif part == 'rings2':           # open: out of the page, over the gap, and into
     for x in XS: bore(x, up, .052, .22, -.003); bore(x, dn, .052, .30, -.003); loop(x, yc, ry, -.10, .235, lambda y, z: z > -.16)
 else:
     big = part == 'name'; s, cx, base = (60, 163, 55) if big else (33, 85, 28.5); th = 1 if big else .62
-    # small, over the rings, maroon on blue could not be read: cream on a maroon edge there (round 6)
-    face, rim = ('#F4ECDD', '#1A070C') if G else ('#8A2438', '#F0B92E') if big else ('#F8F0DA', '#6E1A2B')
+    # small, over the rings, dark on blue could not be read: near-white on a deep blue edge there
+    face, rim = ('#F4ECDD', '#1A070C') if G else ('#2C557C', '#E0B95C') if big else ('#FDFBF4', '#2C557C')
     enam = mat('enam', hexl(face), .26, spec=.6); e = enam.node_tree.nodes['Principled BSDF']; e.inputs['Coat Weight'].default_value = .7; e.inputs['Coat Roughness'].default_value = .1
     under = mat('under', hexl(rim), .42, spec=.5)
     catch.append(slab([(-200, -200), (-200, 400), (600, 400), (600, -200)], -.05, .05, mat('c', blue, .5), .004))
@@ -137,8 +137,8 @@ cx, cy = X(bx + bw / 2), Y(by + bh / 2)
 if part in ('name', 'mark'): OX, OY = cx + 1.2, cy - 1.6
 # one bulb up and to the left, its glow on everything, and a little light off the room
 k = .88 if G else 1; mx, my = (X(181), Y(150)) if part in ('front', 'under') else (cx, cy)
-far = part in ('front', 'under', 'strip'); light('AREA', (mx - 4.4, my + 4.6, 5.6) if not far else (mx - 7, my + 8, 10), (mx, my, 0), (560 if not far else 1750) * k, (1, .88, .74) if not far else (1, .94, .88), 1.1); light('AREA', (mx + 5, my - 3, 9), (mx, my, 0), 260 * k, (1, .92, .84), 6); light('AREA', (mx - 1, my + 6, 3), (mx, my, 0), 70 * k, (1, .80, .58), 1.4)
-sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.26, .23, .20, 1) if not G else (.18, .155, .14, 1)
+far = part in ('front', 'under', 'strip'); light('AREA', (mx - 4.4, my + 4.6, 5.6) if not far else (mx - 7, my + 8, 10), (mx, my, 0), (560 if not far else 1750) * k, ((1, .88, .74) if not far else (1, .94, .88)) if G else (1, .97, .93), 1.1); light('AREA', (mx + 5, my - 3, 9), (mx, my, 0), 260 * k, (1, .92, .84), 6); light('AREA', (mx - 1, my + 6, 3), (mx, my, 0), 70 * k, (1, .80, .58), 1.4)
+sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.27, .275, .28, 1) if not G else (.18, .155, .14, 1)
 cd = bpy.data.cameras.new('c'); cd.sensor_fit = 'HORIZONTAL'; cd.sensor_width = 36; cd.lens = 36 * D / (bw / 100); m_ = max(bw, bh) / 100
 if bh > bw: cd.sensor_fit = 'VERTICAL'; cd.sensor_height = 36; cd.lens = 36 * D / (bh / 100)
 cd.shift_x = (cx - OX) / m_; cd.shift_y = (cy - OY) / m_

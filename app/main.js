@@ -91,7 +91,7 @@ try {
 rest.initRest(document.getElementById('rest'), ctx);
 
 // Anything earned that was never handed out (say, after a restore) is
-// handed out now, and slapped on the cover the next time it opens.
+// handed out now, and slapped on the back cover the next time it opens.
 store.update(d => { ctx.state.newStickers = collect(d); });
 
 // The notebook itself, up or down.

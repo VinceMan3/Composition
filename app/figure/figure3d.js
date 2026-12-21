@@ -86,7 +86,7 @@ async function readModel(url) {
   set('a_weights', weave(4, Uint8Array), 4, true);
   set('a_flex', weave(4, Int8Array), 4);
   set('a_vac', weave(3, Int8Array, 4), 4);
-  set('a_side', weave(2, Uint8Array, 4), 4);              // the muscle next door, and how far off its border is
+  set('a_side', weave(4, Uint8Array), 4);                // the muscle next door, how far off its border is; how far off the nearest vein is, and how big that is
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
@@ -167,7 +167,7 @@ in vec4 normal; in vec4 a_fiber; in vec4 a_flexn; in vec4 a_side;
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 uniform sampler2D tHeat; uniform float uSel;
 out vec3 vN; out vec3 vP; out vec3 vRest; out vec3 vFib; out vec4 vHeat; out vec4 vTell; out float vNear;
-out float vMat;
+out float vMat; out vec2 vVein;
 void main() {
   vec4 r; float fl;
   vec3 p = posedAt(r, fl);
@@ -182,6 +182,7 @@ void main() {
   vHeat = mix(vec4(h1.rgb * h1.a, h1.a), vec4(h0.rgb * h0.a, h0.a), a_kind.y > 150.0 ? 1.0 : own);
   vTell = vec4(uSel < 0.5 ? 0.0 : abs(a_kind.x - uSel) < 0.5 ? own : abs(a_side.x - uSel) < 0.5 ? 1.0 - own : 0.0, a_kind.z / 255.0, a_kind.w / 255.0, fl);
   vMat = a_kind.y / 100.0;
+  vVein = vec2((a_side.z - 128.0) * 0.0645, a_side.w / 252.0 * mix(0.42, 1.0, clamp(fl, 0.0, 1.0)));   // millimeters to one side of it; they rise when the muscle works
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vNear = mv.z;
   gl_Position = projectionMatrix * mv;
@@ -190,11 +191,11 @@ void main() {
 const CLAY_FRAG = /* glsl */`
 precision highp float;
 in vec3 vN; in vec3 vP; in vec3 vRest; in vec3 vFib; in vec4 vHeat; in vec4 vTell; in float vNear;
-in float vMat;
+in float vMat; in vec2 vVein;
 uniform vec3 uEye; uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uRimDir;
 uniform vec3 uClay; uniform vec3 uDeep; uniform vec3 uHair; uniform vec3 uTrunks; uniform vec3 uRed;
 uniform vec3 uKey; uniform vec3 uFill; uniform vec3 uRim; uniform vec3 uSky; uniform vec3 uGround;
-uniform float uSel; uniform float uDim; uniform float uCut; uniform float uGrain; uniform float uSheen; uniform float uFar; uniform float uMid; uniform float uWeek; uniform float uPx;
+uniform float uSel; uniform float uDim; uniform float uCut; uniform float uGrain; uniform float uSheen; uniform float uFar; uniform float uMid; uniform float uWeek; uniform float uPx; uniform float uVein;
 layout(location = 0) out vec4 outColor;
 layout(location = 1) out vec4 outTell;   // how far away, picked, covered
 ${SUN}
@@ -214,7 +215,7 @@ void main() {
   // the hand of the sculptor: a fine, barely there tooth, and the muscle's strands when it is squeezed
   // bare clay at rest; the strands only rise in a muscle that is really working. Each one is a fine
   // speckle smeared along the way the fibers run just there, so it follows every curve.
-  float g = 0.0, work = skin ? smoothstep(0.35, 1.0, fl) * smoothstep(0.02, 0.2, length(vFib)) * (1.0 - hair) : 0.0;
+  float g = 0.0, work = skin ? mix(0.10, 1.0, smoothstep(0.30, 1.0, fl)) * smoothstep(0.02, 0.2, length(vFib)) * (1.0 - hair) : 0.0;
   if (work > 0.01) {
     vec3 F = normalize(vFib) * 0.0050;
     float near = clamp(1.4 - uPx * 420.0, 0.0, 1.0);            // gone before it gets finer than the screen
@@ -224,11 +225,15 @@ void main() {
   vec3 dx = dFdx(vP), dy = dFdy(vP), R1 = cross(dy, N), R2 = cross(N, dx);
   float det = dot(dx, R1);
   vec3 grad = sign(det) * (dFdx(g) * R1 + dFdy(g) * R2);
-  N = normalize(abs(det) * N - grad * 0.0011 + 1e-12);
+  // a vein is a soft cord lying under the skin
+  float cord = skin ? exp(-vVein.x * vVein.x / 1.9) * vVein.y * uVein : 0.0;
+  vec3 rise = sign(det) * (dFdx(cord) * R1 + dFdy(cord) * R2);
+  N = normalize(abs(det) * N - grad * 0.0015 - rise * 0.00095 + 1e-12);
 
   vec3 base = skin ? mix(uClay, vec3(dot(uClay, vec3(0.3, 0.5, 0.2))) * vec3(1.06, 1.0, 0.94), uWeek * 0.8) : uTrunks;   // This week: bare clay, so the colors tell
   if (skin) {
-    base = mix(base, uDeep, clamp(cut * 0.85, 0.0, 0.9));
+    base = mix(base, uDeep, clamp(cut * 0.62, 0.0, 0.9));
+    base *= mix(vec3(1.0), vec3(0.93, 0.95, 0.97), cord);
     base = mix(base, uHair, hair);
     base *= 1.0 + g * 0.28;
     base *= 1.0 + 0.05 * (n3(vRest * 21.0) - 0.5);                // hand-mixed, never one flat color
@@ -326,6 +331,9 @@ void main() {
   outColor = col;
 }`;
 
+// Where the garage's camera stood: meters back from him, and up from the floor.
+export const CAMERA = { back: 6.6, high: 0.95 };
+
 export async function createFigure(canvas, { modelUrl, info, colors = {} } = {}) {
   const geo = await readModel(modelUrl);
   const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, premultipliedAlpha: true, antialias: false, preserveDrawingBuffer: true });
@@ -345,20 +353,24 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   const flex = new Float32Array(48);
   // the framing follows the pose: the standing box, stretched as far as the bones moved
   const frame = new THREE.Box3().copy(box), boneBox = new THREE.Box3();
-  const center = new THREE.Vector3();
+  const middle = new THREE.Vector3();                       // the middle of him, however he is posed
   function reframe() {
     rig.box(boneBox);
     frame.min.copy(box.min).add(boneBox.min).sub(rig.restBox.min);
     frame.max.copy(box.max).add(boneBox.max).sub(rig.restBox.max);
     frame.min.y = Math.min(frame.min.y, 0);
-    frame.getCenter(center);
+    frame.getCenter(middle);
   }
   reframe();
   let size = { w: 1, h: 1 };
   const view = { yaw: 0, pitch: 0, zoom: 1, panX: 0, panY: 0, lift: 0, top: 0, bottom: 0, side: 0, foot: 0 };
-  const camera = new THREE.PerspectiveCamera(16, 1, 0.5, 40);
+  // The same camera that took the picture of the garage (tools/art/clay/scene.py): this far
+  // back and this high. It looks at the line he turns on, straight up from between his feet,
+  // so the floor he stands on and the floor in the picture are one floor.
+  const camera = new THREE.PerspectiveCamera(20, 1, 0.5, 40), DIST = CAMERA.back;
+  const center = new THREE.Vector3(0, CAMERA.high, 0);
   // As he turns, the widest he can be is measured once for the pose, so he never grows or shrinks.
-  const fitW = () => Math.max(frame.max.x - frame.min.x, frame.max.z - frame.min.z);
+  const fitW = () => 2 * Math.max(-frame.min.x, frame.max.x, -frame.min.z, frame.max.z);
   // Half the picture's height at zoom 1, in meters: the whole figure fits, arms and all,
   // between the words at the top and the bottom (view.top and view.bottom, in pixels),
   // and left of anything down the right side (view.side).
@@ -390,7 +402,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
       uEye: v3(), uKeyDir: v3(), uFillDir: v3(), uRimDir: v3(),
       uClay: v3(), uDeep: v3(), uHair: v3(), uTrunks: v3(), uRed: v3(),
       uKey: v3(), uFill: v3(), uRim: v3(), uSky: v3(), uGround: v3(),
-      uDim: { value: 0.5 }, uCut: { value: 1 }, uGrain: { value: 1 }, uSheen: { value: 1 }, uFar: { value: 40 }, uMid: { value: -6 }, uPx: { value: 0.001 },
+      uDim: { value: 0.5 }, uCut: { value: 1 }, uGrain: { value: 1 }, uVein: { value: 1 }, uSheen: { value: 1 }, uFar: { value: 40 }, uMid: { value: -6 }, uPx: { value: 0.001 },
     },
   });
   const shadowMat = raw({ vertexShader: SHADOW_VERT, fragmentShader: SHADOW_FRAG, side: THREE.DoubleSide, uniforms: { ...pose, uSun: sun.uSun }, colorWrite: false });
@@ -475,8 +487,8 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     if (!sunStale && sunYaw === view.yaw) return false;
     const r = Math.max(1.02, frame.min.distanceTo(frame.max) * 0.5);
     sunCam.left = -r; sunCam.right = r; sunCam.top = r; sunCam.bottom = -r; sunCam.near = 0.1; sunCam.far = 8;
-    sunCam.position.copy(center).addScaledVector(u.uKeyDir.value, 4);
-    sunCam.lookAt(center);
+    sunCam.position.copy(middle).addScaledVector(u.uKeyDir.value, 4);
+    sunCam.lookAt(middle);
     sunCam.updateProjectionMatrix(); sunCam.updateMatrixWorld();
     sun.uSun.value.multiplyMatrices(sunCam.projectionMatrix, sunCam.matrixWorldInverse);
     sunStale = false; sunYaw = view.yaw;
@@ -486,8 +498,13 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   function placeCamera() {
     // a low or wide pose leaves room over: most of it goes above his head, so his feet stay down by the bottom
     const over = room() - (frame.max.y - frame.min.y) * 1.03 * size.h / (2 * half());
-    view.foot = (view.top - view.bottom) / 2 + Math.max(0, over) * 0.36;
-    const dist = half() / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) / view.zoom;
+    const ppm = size.h / (2 * half()), sp = Math.sin(view.pitch), cp = Math.cos(view.pitch);
+    view.foot = (view.top - view.bottom) / 2 + Math.max(0, over) * 0.36 + (middle.y - CAMERA.high) * ppm;
+    // looking down on him, the spot he stands on keeps its place on the screen (less so once you have zoomed in)
+    const low = CAMERA.high + view.panY, hold = Math.min(1, Math.max(0, 2.2 - 1.2 * view.zoom));
+    view.foot += (low - low * cp * DIST / (DIST + low * sp)) * ppm * view.zoom * hold;
+    const dist = DIST;                                          // zooming is done with the lens, not by walking up to him
+    camera.fov = 2 * Math.atan(half() / view.zoom / DIST) * 180 / Math.PI;
     // a pan slides along the picture, whichever way he is turned
     const t = new THREE.Vector3(center.x + view.panX * Math.cos(view.yaw), center.y + view.panY, center.z - view.panX * Math.sin(view.yaw));
     const dir = new THREE.Vector3(Math.sin(view.yaw) * Math.cos(view.pitch), Math.sin(view.pitch), Math.cos(view.yaw) * Math.cos(view.pitch));
@@ -555,14 +572,9 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     renderer.clear();
     renderer.render(post, postCam);
     tapFresh = false;
-    const ppm = size.h / (2 * half());        // screen pixels to a meter, before any zoom
-    // where the spot between his feet lands on the picture (before any zoom), tilted and turned as he is
-    const spot = floor.material.uniforms.uFade.value, dist = half() / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const sx = spot.x - center.x, sy = rig.floorY - center.y, sz = spot.y - center.z;
-    const ahead = sx * Math.sin(view.yaw) + sz * Math.cos(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
-    const near = ppm * dist / (dist - ahead * cp - sy * sp);
-    api.onFrame?.({ ppm, floorX: size.w / 2 - view.side / 2 + (sx * Math.cos(view.yaw) - sz * Math.sin(view.yaw)) * near,
-      floorY: size.h / 2 + view.foot - (sy * cp - ahead * sp) * near, w: size.w, h: size.h, view });
+    // what the garage needs to stay one place with him: pixels to a meter where he stands
+    // (before any zoom), and where on the screen the camera is looking
+    api.onFrame?.({ ppm: size.h / (2 * half()), x: size.w / 2 - view.side / 2, y: size.h / 2 + view.foot + view.lift, w: size.w, h: size.h, view });
   }
   // after turning bones or changing squeezes: send them to the shader and redraw
   function posed({ vac = 0 } = {}) {
@@ -659,7 +671,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     setView(v) { Object.assign(view, v); queue(); },
     getView() { return { ...view }; },
     select(partId) { selected = partId ? info.parts.indexOf(partId) + 1 : 0; queue(); },
-    rig, flex, posed, center: () => center.clone(), half, pick, near, pickPiece, partRect, partRects, setColors, setHeat, render, queue, resize: () => { resize(); queue(); },
+    rig, flex, posed, center: () => middle.clone(), half, pick, near, pickPiece, partRect, partRects, setColors, setHeat, render, queue, resize: () => { resize(); queue(); },
     dispose() { if (target) { target.dispose(); tapTarget.dispose(); } sunTarget.dispose(); geo.dispose(); heatTex.dispose(); renderer.dispose(); },
     onFrame: null,
   };

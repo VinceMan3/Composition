@@ -12,8 +12,8 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 const frame = () => new Promise(done => requestAnimationFrame(done));
 
 // The pictures every screen leans on, as named in content/colors.css, and the handwriting.
-const PICTURES = ['--room', '--room-soft', '--him', '--pad-front', '--pad-under', '--pad-strip', '--pad-mark', '--pad-name', '--pad-rings', '--pad-rings-open'];
-const ALSO = ['art/paper-grain.webp', 'art/poses.webp', 'art/ink-stamp.webp'];
+const PICTURES = ['--room', '--room-soft', '--him', '--poses', '--pad-front', '--pad-under', '--pad-strip', '--pad-mark', '--pad-name', '--pad-rings', '--pad-rings-open'];
+const ALSO = ['art/paper-grain.webp', 'art/ink-stamp.webp'];
 const LETTERS = ['26px "Bowlby One"', '600 16px "Archivo Narrow"', '700 16px "Archivo Narrow"', '13px "Special Elite"', '18px "Handlee"'];
 const held = [];                                        // kept, so the phone keeps them too
 

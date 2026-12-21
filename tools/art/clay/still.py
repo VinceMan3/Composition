@@ -22,7 +22,7 @@ with sync_playwright() as p:
           const f = m.frame, url = c.toDataURL('image/png'), w = c.clientWidth, h = c.clientHeight;
           fig.setView({ top: 0, bottom: 0 }); const half = fig.half();          // width decides, on a phone this narrow
           c.style.width = '3000px'; fig.resize(); fig.render(); const tall = fig.half() / .515;   // and here height does
-          return { url, w, h, ppm: f.ppm, floorX: f.floorX, floorY: f.floorY, foot: was.foot, wide: half * w / h / .52, tall }; }""", look)
+          return { url, w, h, ppm: f.ppm, floorX: f.x, floorY: f.y + .95 * f.ppm, foot: (was.top - was.bottom) / 2 + Math.max(0, h - was.top - was.bottom - tall * 1.03 * f.ppm) * .36, wide: half * w / h / .52, tall }; }""", look)
         im = Image.open(io.BytesIO(base64.b64decode(m['url'].split(',')[1])))
         k = im.width / m['w']; P = m['ppm']; above = 1.92
         y0 = round((m['floorY'] - above * P) * k); y1 = min(im.height, round((m['floorY'] + .22 * P) * k))

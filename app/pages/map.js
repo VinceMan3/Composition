@@ -103,7 +103,7 @@ export function render(el, ctx) {
 
   function drawHeader() {
     heading.textContent = state.list ? w.listTitle : state.view === 'front' ? w.front : w.back;
-    turnButton.hidden = state.list;
+    turnButton.hidden = state.list || !!f3;      // he turns with a finger; only the flat drawing needs a button
     poseButton.hidden = state.list || !f3;
     listButton.textContent = state.list ? w.figure : w.listShort;
     listButton.setAttribute('aria-label', state.list ? w.figure : w.list);

@@ -12,11 +12,11 @@ srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),H); threading.Thread(target=
 U=f'http://127.0.0.1:{srv.server_address[1]}/'; W,Hh=736,530
 # looked over one by one: a better side, pose or closeness for the ones that need it
 SAY=json.load(open('cards.json')) if os.path.exists('cards.json') else {}
-JS=r'''async ([U,only,SAY])=>{
+JS=r'''async ([U,only,SAY,TR])=>{
  const {createFigure}=await import(U+'app/figure/figure3d.js');const {makePoser}=await import(U+'app/figure/poser.js');const P=await import(U+'app/figure/poses.js');const {PARTS}=await import(U+'content/muscles.js');
  const info=await (await fetch(U+'model/figure.json')).json(); const cv=document.querySelector('canvas');
  const css=getComputedStyle(document.documentElement), g=n=>css.getPropertyValue(n).trim();
- const fig=await createFigure(cv,{modelUrl:U+'model/figure.bin',info,colors:{clay:g('--clay'),deep:g('--clay-deep'),hair:g('--clay-hair'),trunks:g('--clay-trunks'),line:g('--clay-line'),red:g('--clay-red'),key:g('--lamp'),keyPower:g('--lamp-power'),fill:g('--lamp-fill'),fillPower:.5,rim:g('--lamp-rim'),rimPower:g('--lamp-rim-power'),sky:g('--lamp-room'),ground:g('--lamp-floor'),skyPower:.62,floor:'rgba(0,0,0,0)',tune:{uDim:.86}}});
+ const fig=await createFigure(cv,{modelUrl:U+'model/figure.bin',info,colors:{clay:g('--clay'),deep:g('--clay-deep'),hair:g('--clay-hair'),trunks:TR,line:g('--clay-line'),red:g('--clay-red'),key:g('--lamp'),keyPower:g('--lamp-power'),fill:g('--lamp-fill'),fillPower:.5,rim:g('--lamp-rim'),rimPower:g('--lamp-rim-power'),sky:g('--lamp-room'),ground:g('--lamp-floor'),skyPower:.62,floor:'rgba(0,0,0,0)',tune:{uDim:.86}}});
  const poser=makePoser(fig,{groups:P.GROUPS,parts:info.parts}), res={}, D=Math.PI/180, W=cv.clientWidth,H=cv.clientHeight;
  const still={panX:0,panY:0,zoom:1,pitch:0,lift:0,top:0,bottom:0};
  for(const part of PARTS){ if(only.length&&!only.includes(part.id))continue;
@@ -43,13 +43,18 @@ with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-angle=d3d11','--ignore-gpu-blocklist'])
     pg=b.new_page(viewport={'width':W,'height':Hh},device_scale_factor=2); pg.on('pageerror',lambda e:print('!',e))
     pg.goto(U+'manifest.webmanifest'); pg.set_content(f'<link rel=stylesheet href="{U}content/colors.css"><body style="margin:0"><canvas style="width:100vw;height:100vh;display:block"></canvas>'); pg.wait_for_timeout(300)
-    res=pg.evaluate(JS,[U,only,SAY]); b.close()
-tot=0; cells=[]
+    # the same lamps for both looks (the garage's): only his trunks change, maroon or blue
+    TR=pg.evaluate("()=>{const v=()=>getComputedStyle(document.documentElement).getPropertyValue('--clay-trunks').trim(),blue=v();document.documentElement.dataset.look='garage';return [v(),blue]}")
+    res=pg.evaluate(JS,[U,only,SAY,TR[0]]); day=pg.evaluate(JS,[U,only,SAY,TR[1]]); b.close()
+import numpy as np
+tot=0; cells=[]; blues=[]
 for k,v in res.items():
     if not v: print('HIDDEN',k); continue
     im=Image.open(io.BytesIO(base64.b64decode(v['url'].split(',')[1]))).resize((W,Hh),Image.LANCZOS); f=f'{out}/card-{k}.webp'; im.save(f,quality=74,method=6,alpha_quality=80); tot+=os.path.getsize(f)
+    blue=Image.open(io.BytesIO(base64.b64decode(day[k]['url'].split(',')[1]))).resize((W,Hh),Image.LANCZOS)      # a second picture, only where his trunks show
+    if (np.abs(np.asarray(blue).astype(int)-np.asarray(im)).max(2)>14).mean()>.002: f=f'{out}/card-{k}-blue.webp'; blue.save(f,quality=74,method=6,alpha_quality=80); tot+=os.path.getsize(f); blues.append(k)
     bg=Image.new('RGBA',im.size,'#A9CBE0'); bg.alpha_composite(im); cells.append((k,v,bg.convert('RGB').resize((W//3,Hh//3))))
-print(len(cells),'pictures',tot//1024,'KB')
+print('blue trunks show on:',blues); print(len(cells),'pictures',tot//1024,'KB')
 from PIL import ImageDraw
 c=8; S=Image.new('RGB',(c*W//3+c,-(-len(cells)//c)*(Hh//3+14)),'white'); d=ImageDraw.Draw(S)
 for i,(k,v,im) in enumerate(cells): x,y=i%c*(W//3+1),i//c*(Hh//3+14); S.paste(im,(x,y+14)); d.text((x+2,y+1),f"{k} {v['pose'][:9]} {v['yaw']} x{v['z']}",fill='black')

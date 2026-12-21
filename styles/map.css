@@ -208,7 +208,7 @@
   background: linear-gradient(160deg, rgba(255, 255, 255, .5), transparent 34%, rgba(0, 0, 0, .1)), url(../art/paper-grain.webp) 0 0 / 300px 300px, var(--tc-stock);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .28), inset 0 -1px 2px rgba(0, 0, 0, .35);
 }
-.tc-front { transform: translateZ(5px); transform-style: preserve-3d; }
+.tc-front { transform: translateZ(5px); }
 .tc-back { transform: rotateY(180deg) translateZ(11px); padding: 8px; }
 /* the shadow it throws, sliding the other way as it leans */
 .tc-tilt::before {
@@ -287,8 +287,18 @@
   transform: translateX(calc(var(--x) * -19.9%));
   will-change: transform;
 }
-/* the pieces standing on top: each one lifted off the card */
-.tc-stripe, .tc-team, .tc-badge, .tc-flip.on-front { backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+/* The pieces standing on top. They slide with the lean instead of standing out
+   in real depth: a phone sorts deep pieces by their middles, and at some angles
+   it used to put the name, the group, the number and the flip button behind the
+   picture. Flat on the face, in the order they are written, they always show. */
+.tc-stripe, .tc-team, .tc-badge, .tc-flip.on-front { z-index: 2; }
+/* gold: a line pressed round the window, and a corner on each corner */
+.tc-front::after { content: ""; position: absolute; z-index: 1; inset: 6px; border: 2px solid var(--tc-gold); border-radius: 9px; box-shadow: 0 1px 0 rgba(255, 255, 255, .4), inset 0 1px 1px rgba(60, 34, 0, .5); pointer-events: none; }
+.tc-corner { position: absolute; z-index: 1; width: 24px; height: 24px; background: linear-gradient(135deg, var(--tc-gold-lit), var(--tc-gold) 45%, var(--tc-gold-deep)); clip-path: polygon(0 0, 100% 0, 78% 22%, 34% 34%, 22% 78%, 0 100%); border-radius: 8px 0 0; pointer-events: none; }
+.tc-corner.is-1 { left: 3px; top: 3px; }
+.tc-corner.is-2 { right: 3px; top: 3px; transform: scaleX(-1); }
+.tc-corner.is-3 { left: 3px; bottom: 3px; transform: scaleY(-1); }
+.tc-corner.is-4 { right: 3px; bottom: 3px; transform: scale(-1); }
 .tc-stripe {
   position: absolute;
   left: -7px;
@@ -301,7 +311,7 @@
   background: linear-gradient(180deg, rgba(255, 255, 255, .2), transparent 30%, rgba(0, 0, 0, .18)), url(../art/paper-grain.webp) 0 0 / 300px 300px, var(--maroon);
   border: 2px solid var(--navy);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, .3), 0 2px 0 var(--maroon-dark), 0 3px 0 var(--navy), 10px 11px 11px rgba(10, 5, 2, .6);
-  transform: translateZ(20px) skewX(-12deg);
+  transform: translate(calc(var(--x) * 6px), calc(var(--y) * 4px)) skewX(-12deg);
   transform-origin: left bottom;
 }
 .tc-name {
@@ -328,7 +338,7 @@
   font-size: 13px;
   letter-spacing: .08em;
   text-transform: uppercase;
-  transform: translateZ(13px) rotate(-1.5deg);
+  transform: translate(calc(var(--x) * 4px), calc(var(--y) * 3px)) rotate(-1.5deg);
 }
 .tc-badge {
   position: absolute;
@@ -347,7 +357,7 @@
   color: var(--tc-badge-ink);
   font-family: var(--f-head);
   line-height: .95;
-  transform: translateZ(17px);
+  transform: translate(calc(var(--x) * 5px), calc(var(--y) * 3.5px));
 }
 .tc-badge-no { font-size: 9px; letter-spacing: .1em; }
 .tc-badge b { font-weight: 400; font-size: 22px; }
@@ -364,7 +374,7 @@
   letter-spacing: .04em;
   box-shadow: var(--key);
 }
-.tc-flip.on-front { position: absolute; left: 18px; top: 18px; transform: translateZ(9px); }
+.tc-flip.on-front { position: absolute; left: 18px; top: 18px; transform: translate(calc(var(--x) * 3px), calc(var(--y) * 2px)); }
 
 /* back: a seventies card. Racing stripes sweep round his picture in the corner. */
 .tc-back-in {
@@ -655,7 +665,7 @@
   right: 0;
   top: 0;
   aspect-ratio: 1;
-  background: url(../art/poses.webp) calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3) / 400% 400% no-repeat;
+  background: var(--poses) calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3) / 400% 400% no-repeat;
 }
 .map-pose[aria-pressed="true"] { background: var(--room-mark); box-shadow: 0 0 0 1.5px var(--room-mark), var(--lift); }
 .map-pose[aria-pressed="true"] .map-pose-pic { box-shadow: 0 0 0 1px var(--navy); }
@@ -697,22 +707,30 @@
   --clock: env(safe-area-inset-top, 0px);      /* the phone's own clock sits up there */
 }
 .garage-view { position: absolute; inset: 0; overflow: clip; }
-.map-room {
+/* One picture in two pieces, folded where the floor meets the back wall (app/garage.js
+   has the sums). --w and --h are the whole picture's size, --fold how far down the fold is. */
+.map-room { position: absolute; inset: 0; pointer-events: none; }
+.map-room-wall, .map-room-floor {
   position: absolute;
   left: 0;
   top: 0;
+  width: var(--w);
+  height: calc(var(--h) * (var(--fold) + .03));   /* a little wall behind the floor's edge, so no gap can show */
   transform-origin: 0 0;
-  background: var(--room) 0 0 / 100% 100% no-repeat;
-  pointer-events: none;
+  background: var(--room) 0 0 / var(--w) var(--h) no-repeat;
   will-change: transform;
 }
-.map-room-soft { position: absolute; inset: 0; background: var(--room-soft) 0 0 / 100% 100% no-repeat; opacity: var(--soft, 0); }
-.map-room::after {   /* more floor below, for when he is lifted up above his card */
+.map-room-floor { height: calc(var(--h) * (1 - var(--fold))); background-position-y: 100%; }
+.map-room-wall::before, .map-room-floor::before { content: ""; position: absolute; inset: 0; background: var(--room-soft) 0 0 / var(--w) var(--h) no-repeat; opacity: var(--soft, 0); }
+.map-room-floor::before { background-position-y: 100%; }
+.map-room-floor::after {   /* more floor below, for when he is lifted up above his card */
   content: "";
   position: absolute;
-  inset: 99.8% 0 auto;
-  height: 24%;
-  background: var(--room-soft) 0 100% / 100% 416.7% no-repeat;
+  left: 0;
+  right: 0;
+  top: calc(100% - 2px);
+  height: calc(var(--h) * .2);
+  background: var(--room-soft) 0 100% / var(--w) var(--h) no-repeat;
   transform: scaleY(-1);
 }
 .him { position: absolute; background: var(--him) 0 0 / 100% 100% no-repeat; pointer-events: none; }

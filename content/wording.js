@@ -17,6 +17,7 @@ export const WORDS = {
   count: {
     lift: ['lift', 'lifts'],
     set: ['set', 'sets'],
+    page: ['page', 'pages'],
   },
 
   // The five tabs along the bottom. The cover has no tab: tap the
@@ -42,9 +43,19 @@ export const WORDS = {
     doneLabel: 'Filed today',
     doneNote: 'in the notebook',
     doneButton: 'New page',
+    // the gold plate
+    plateTotal: 'The Big Three',
+    plateToClub: '{n} to the {club} pound club',
+    plateTopClub: 'In the 1,500 pound club',
+    platePages: 'In this notebook',
+    plateToPages: '{n} more to page {mark}',
+    plateFirst: 'Page one is waiting',
   },
 
   today: {
+    // The first time anyone opens the notebook
+    welcomeTitle: 'How a page works',
+    welcomeSteps: ['Name the page, then add your lifts.', 'Check off each set as you do it.', 'File it. Next time, your numbers are waiting.'],
     // Before a page is started
     title: 'Today\'s page',
     note: 'nothing written yet',
@@ -216,7 +227,7 @@ export const WORDS = {
     heaviest: 'heaviest',
     was: 'was',
     stickerLabel: 'New sticker',
-    stickerNote: 'Slapped on your cover. Drag it where you like.',
+    stickerNote: 'It goes on the back cover. Find it under More, in Stickers.',
     cardioLabel: 'Cardio',
     compareLabel: 'Against last time',
     best: 'best set',
@@ -283,6 +294,8 @@ export const WORDS = {
     of: 'of',
     takeOff: 'Peel it off the cover',
     putOn: 'Stick it on the cover',
+    boardLabel: 'The back cover, with your stickers on it',
+    boardHint: 'The back cover. Drag them where you like.',
     earned: 'Earned',
     starter: 'Yours from the start.',
     starters: 'Came with the notebook',
@@ -307,6 +320,8 @@ export const WORDS = {
     figure: 'Fig. 3 · Side triceps',
     open: 'Open',
     empty: 'No pages filed yet.',
+    emptyNote: 'Every workout you file lands here, month by month, to look back on or repeat.',
+    emptyButton: 'Start page one',
     findButton: 'Find a page',
     findPlaceholder: 'Find a page: its name or a lift',
     findNone: 'No page matches that.',
@@ -327,6 +342,7 @@ export const WORDS = {
     dividers: { lifts: 'Lifts', body: 'Body', calendar: 'Calendar', records: 'Records' },
     bigThree: 'The Big Three',
     chartNo: 'Chart no. 1',
+    liftsEmpty: 'File a page with one of these, or tap one to log a max you already know.',
     figure: 'Fig. 1 · Back pose',
     tested: 'tested',
     estimated: 'estimated',

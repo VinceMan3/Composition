@@ -74,7 +74,8 @@ body {
   -webkit-tap-highlight-color: transparent;
   overscroll-behavior: none;
 }
-html, body { overflow: hidden; }   /* the pages scroll, never the room they are in */
+html { overflow: hidden; }   /* the pages scroll, never the room they are in */
+body { overflow: hidden; overflow: clip; }   /* clip: not even the browser can nudge it sideways to bring a box into view */
 
 h1, h2, h3, p, ul { margin: 0; }
 ul { padding: 0; list-style: none; }
@@ -105,7 +106,7 @@ button { cursor: pointer; }
   pointer-events: none;
   background:
     linear-gradient(180deg, rgba(40, 26, 8, .26), rgba(40, 26, 8, .07) 13px, transparent 32px),
-    linear-gradient(90deg, rgba(60, 38, 12, .1), transparent 8px, transparent calc(100% - 8px), rgba(60, 38, 12, .13)),
+    linear-gradient(90deg, rgba(60, 48, 30, .1), transparent 8px, transparent calc(100% - 3px), rgba(60, 48, 30, .34) calc(100% - 2.4px), rgba(255, 255, 255, .28) calc(100% - 1.8px), rgba(60, 48, 30, .12)),   /* the edge of this sheet, and the next one just past it */
     radial-gradient(130% 100% at 22% 12%, transparent 58%, rgba(70, 44, 14, .12) 100%),
     var(--soft-end) 0 calc(100% + 2px) / 100% calc(var(--cut) + 20 * var(--u)) no-repeat;
 }
@@ -122,6 +123,7 @@ button { cursor: pointer; }
   scrollbar-width: thin;
   scrollbar-color: rgba(74, 59, 44, .28) transparent;
   background:
+    var(--page-lay) 0 0 / 100% 100%,
     radial-gradient(90% 60% at 16% 10%, var(--bulb-page), transparent 70%),
     linear-gradient(90deg, transparent var(--margin-x), var(--margin-line) var(--margin-x), var(--margin-line) calc(var(--margin-x) + 2px), transparent calc(var(--margin-x) + 2px)),
     url(../art/paper-grain.webp) 0 0 / 420px 420px,
