@@ -1,4 +1,4 @@
-# Composition: roadmap draft (Dec 18, 2026)
+# Composition: roadmap (Dec 18, 2026; phases 4 to 7 added Dec 21)
 
 A first draft for Vince to push on. His Dec 18 answers are at the bottom; phase 2 starts with a style sheet of stills for his approval.
 
@@ -46,7 +46,30 @@ A training log that feels like a keepsake: Papa Al's notebook, made for your own
 - **Learn:** anatomy quizzes from the muscle cards.
 - **Later, with an app wrapper:** Apple Health and Health Connect for weigh-ins, a watch app.
 
-### 4. Launch
+### 4. The gym you build (started Dec 21)
+- 23 things to earn in five areas, chrome then gold: `notes/gym-unlocks.md`.
+- One connected gym with five areas, not five rooms: `notes/connected-gym.md`.
+- See what the chrome and the gold look like before earning them.
+- Move things between set spots in each area.
+
+### 5. The floor plan (Vince, Dec 21)
+- A top-down map of the whole gym, drawn like a plan in the notebook.
+- Move things anywhere on it, not only between set spots, and the gym is drawn from it.
+- Room to add more areas later (five for now).
+
+### 6. He does every exercise (Vince, Dec 21)
+- The figure performs each of the 97 lifts, with good form, in the gym.
+- Short teaching clips in the app, on each lift's page.
+- The same clips made to post online, with the notebook's look.
+- Needs: a rig that moves well, a motion per lift (keyed by hand or from reference), and a way to
+  render clips. A big job; worth a plan of its own with a few test lifts first.
+
+### 7. Anatomy to learn from (Vince, Dec 21)
+- A second figure with bones and organs under the muscles, to teach anatomy.
+- Peel back layers: skin, muscle, bone, organs. Tap a part for its card.
+- Z-Anatomy (CC BY-SA) has the bones and organs already; its license needs credit and share-alike.
+
+### 8. Launch
 - Settle the art rights: the friend's back double biceps sketch, Z-Anatomy attribution (CC BY-SA).
 - Privacy page and terms, a support email, a simple landing page.
 - Web app first for friends to beta test (GitHub Pages), App Store later.
