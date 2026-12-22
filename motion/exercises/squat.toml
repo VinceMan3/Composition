@@ -1,0 +1,48 @@
+# High-bar back squat. Distances in meters, angles in degrees, times in seconds.
+# A note after `#` names its source (evidence/sources.toml) or says it is a choice.
+
+name = "High-bar back squat"
+equipment = "barbell, 20 kg, 29 mm shaft (an Olympic men's bar)"        # ipf_rules
+
+[bar]
+rests_on = "upper traps, above the shoulder blades, below the bony bump at the base of the neck"   # glassbrook2017 (high bar)
+over = "mid foot"                    # choice (the usual coaching rule): seen from the side the bar stays over the middle of the foot
+drift = 0.03                         # choice: how far it may wander forward or back
+squash = 0.005                       # choice: how far the bar may press into the skin of his traps
+
+[grip]
+width = 0.58                         # choice: from the middle of one hand to the other, a little wider than the shoulders
+hold = "full grip, thumbs round"
+bar_in_hand = 0.85                   # choice: across the top of the palm (0 at the wrist, 1 at the knuckles)
+wrist_back = 35                      # choice: the wrist bent back under the bar
+
+[feet]
+heels_apart = 0.38                   # choice: about shoulder width
+toes_out = 25                        # choice, within the 15 to 30 coaches use
+flat = true                          # heels and toes stay down the whole rep
+
+[depth]
+rule = "the top of the thigh at the hip joint is below the top of the knee"   # ipf_rules
+by = [0.025, 0.045]                  # Vince (Dec 22): about 3 cm below; checked on the skin
+why = "deep squats are not more dangerous for the knee or spine with sound technique"   # hartmann2013
+
+[trunk]
+lean_at_bottom = 46                  # forward from upright. hales2009: about 41 at the hardest point (later than the bottom); high bar is more upright than low bar: glassbrook2017
+together = "hips and knees bend and straighten together"   # hales2009
+
+[phases]                             # "hold" is the only place he stops; every move follows the minimum jerk curve: flash_hogan1985
+brace   = { time = 0.6, hold = true }
+down    = { time = 1.8 }             # choice: controlled
+pause   = { time = 0.4, hold = true }   # Vince (Dec 22): 0.3 to 0.6
+up      = { time = 1.4 }             # choice
+lockout = { time = 0.7, hold = true }
+
+[limits]                             # what must never happen (each one is a check)
+knees = "out over the toes"
+back = "flat: the lower back does not round under the bar"
+balance = "him and the bar over the middle of his feet"
+stops = "only in the holds"
+
+[muscles]                            # the colors in the app; milestone 6 splits them by phase
+primary = ["quads", "glutes", "adductors"]   # caterisano2002 (glutes work harder the deeper he goes); clark2012
+helps = ["hamstrings", "lower back", "abs", "calves"]

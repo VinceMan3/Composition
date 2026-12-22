@@ -3,10 +3,11 @@
 # finish in layers.py can turn them chrome or gold; pads are `vinyl`, weights are `iron_`.
 rubber=mat('rubber',(.018,.018,.019) if style!='day' else (.045,.047,.05),.72,bump=.25,scale=220,var=.2)
 def at(x,y,deg,fn,*a,**k):
-    was={o.name for o in bpy.data.objects}; fn(*a,**k); e=bpy.data.objects.new('stand',None); bpy.context.collection.objects.link(e)
+    for o in bpy.data.objects: o['_was']=1      # marked on the object, not by name (see thing() in scene.py)
+    fn(*a,**k); e=bpy.data.objects.new('stand',None); bpy.context.collection.objects.link(e)
     bpy.context.view_layer.update()
     for o in bpy.data.objects:
-        if o.name not in was and o is not e and o.parent is None: o.parent=e
+        if not o.get('_was') and o is not e and o.parent is None: o.parent=e
     e.location=(x,y,0); e.rotation_euler=(0,0,math.radians(deg)); bpy.context.view_layer.update()
 def tube(P,r,m,bend=.05,closed=False):      # steel tube or cable through these points, bent round at the corners
     P=[Vector(p) for p in P]; out=[]; n=len(P)

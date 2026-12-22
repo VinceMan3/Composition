@@ -673,7 +673,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
 
   const api = {
-    THREE, renderer, camera, info, view, height,
+    THREE, renderer, camera, info, view, height, geo,
     setView(v) { Object.assign(view, v); queue(); },
     addScenery(obj, update) { if (scenery) scene.remove(scenery); scenery = obj; sceneryUpdate = update; scene.add(obj); floor.position.y = 0.0065; queue(); },
     removeScenery(obj) { if (scenery === obj) { scene.remove(obj); scenery = sceneryUpdate = null; queue(); } },

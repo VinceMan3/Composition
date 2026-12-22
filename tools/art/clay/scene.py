@@ -129,9 +129,13 @@ def bar(y,z,cx,half,lbs,sleeve=.26):
         cyl((X+s*t,y,z),(X+s*(t+.022),y,z),.034,nail,32,.003)      # collar
 # ---- where things stand on the floor (across, back). CHECK=1 makes sure no two of them touch, and draws the room from above
 SPOT=dict(rack=(1.20,1.55),bench=(.90,.38),tree=(-.93,.50),floorbar=1.15,bells=((-.60,-.36,.35),(-.50,-.66,.10)),kettles=((.44,-.42,.085),),bag=(-1.62,1.9))
-THINGS={}; _seen=set()
+THINGS={}
+# Each object is marked once it has been seen, on the object itself: not by its name, as Blender gives the
+# name of a deleted object to the next new one, and such a new object (a plate of the deadlift bar, Dec 22)
+# would be taken for an old one and left out of its thing.
 def thing(name):      # everything made since the last call belongs to this one
-    new=[o for o in bpy.data.objects if o.name not in _seen and o.type in ('MESH','CURVE','FONT')]; _seen.update(o.name for o in bpy.data.objects)
+    new=[o for o in bpy.data.objects if not o.get('_seen') and o.type in ('MESH','CURVE','FONT')]
+    for o in bpy.data.objects: o['_seen']=1
     if name: THINGS[name]=new
 thing(None)
 # power rack, back right, with the bar sitting in its hooks

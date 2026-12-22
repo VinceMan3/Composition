@@ -4,13 +4,64 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
+## Start here (evening of Dec 22): milestone 1 of the shorts, the three lift bugs fixed
+**Vince approved the plan** (`notes/video-plan.md`, his nine answers at the top) and milestone 1
+is built: the bench bar in the palm with every finger and thumb closed round it
+(`app/figure/grip.js`), the squat one smooth move each way to his depth with a short pause, the
+deadlift bar over mid foot touching but never crossing the shins and a real lockout, the lost
+plates back on the deadlift bar (the build scripts mark objects instead of trusting names; the
+gym exported again), and the muscle colors for bench and deadlift following the two reviews
+(also in `content/lifts.js`). The definitions are in `motion/` (read `motion/README.md`).
+**Next:** Vince checks the stills and the lifts on his phone, reads the three definitions, and
+records himself (plan section 9). Then milestone 2 (Pose2Sim on his recordings).
+
+- **How the lifts work now** (`app/figure/lifts.js`): keys as before, but two keys the same is a
+  hold and everything between holds is one minimum jerk move through the keys between
+  (`phases()` and `at()`, exported for the checks). The deadlift raises his hips until the shins
+  clear the bar (a lean search against `FRONT`, the measured front of the thigh and shin). The
+  grip is `grip.js`: a point in the palm on the bar, the palm turned to face it, the forearm
+  twisting 40/60 as in `poser.js`, each finger closed joint by joint until it touches, the thumb
+  pointed round the far side.
+- **Measuring on the skin:** `app/figure/touch.js` poses the model's points on the computer, the
+  same sums as the drawing, so checks measure the real skin: `lifter.touch()`, `lifter.depth()`,
+  `lifter.hold(t)` to stop a lift at one moment for pictures.
+- **The checks** (all pass): palm touching the bar, fingers round it, nothing through him, shins
+  touched not crossed, squat depth 2.5 to 4.5 cm, no stop except in holds (catches both old squat
+  stops), no unfiled geometry inside a bar (catches the old lost plates).
+- **Installed:** OpenSim 4.6 and Pose2Sim 0.10 in the conda environment `opensim`
+  (`%USERPROFILE%\anaconda3\envs\opensim\python.exe`). License notes in the plan.
+- **The gym export ran here** in a working copy in the scratchpad, using the wall pictures and
+  `gloves.blend` an earlier session left in its own scratchpad
+  (`%LOCALAPPDATA%\Temp\claude\s\173005795352\scratchpad\w`). Those temp folders can be cleared;
+  if they are, `pic-ph-*.png` come from `tools/art/clay/photos.py`, `gloves.blend` from
+  `stickers3d.py` with `SAVE=gloves.blend` (clay README, step 1 of the stickers), and the other
+  `pic-*.png` are the pose pictures the clay recipe makes.
+- **Weak spots, honestly:** the bar sits across the top of the palm, not on the heel of the hand
+  where coaches put it for the bench (the figure's thumb muscle is too firm there); the deadlift's
+  knees-then-hips order is written down but not checked yet; the body range has no ANSUR numbers
+  yet (milestone 3); the master videos in `videos/` were made before these fixes and need making
+  again.
+
+## Earlier on Dec 22: the exercise shorts plan
+**Plan only, nothing built.** Vince asked for 30 to 60 second vertical exercise shorts made from
+written exercise definitions, with OpenSim as the source of truth, checks over a range of bodies,
+a free voice and captions. The plan is `notes/video-plan.md`: the causes of the three lift bugs
+(bench bar through the hand, squat stops halfway, deadlift bar through the shins and two plates
+filed under the building), the tools and their licenses, the milestones and his questions.
+**Next:** his answers and his approval, then milestone 1 (the three bugs fixed, the definitions
+written, OpenSim and Pose2Sim installed, the recording session).
+
+Found on the way: OpenCap's terms forbid for-profit use, so the plan uses Pose2Sim on the laptop
+instead; MuscleWiki, Precision Nutrition and ACE allow no downloads or reuse; the app's
+deadlift and bench highlights disagree with two systematic reviews (section 7 of the plan).
+
 ## Start here (night of Dec 22)
 **The gym is real 3D now, and he lifts in it.** This is the plan in `notes/3d-gym-brief.md`, built overnight. **Next:** Vince's verdict on the stills and on his phone; then the master scene's videos at full quality, moving things (`notes/moving-things.md`), and the anatomy layers.
 
 - **The gym in the app** is the whole of `gym.py` as real shapes, drawn live with him by `app/figure/gym3d.js` (three.js, one file, no build). The light of the bulbs is baked into pictures, so the phone does no lighting; both looks have their own (`model/gym/day-*.webp`, `dim-*.webp`) on the very same shapes: the dark look is made from the light look's `gym.blend` (`SHAPES=`), or a kettlebell or two came out turned differently and its light did not line up. `gymship.py` stops if the shapes differ. Each wall kind is its own piece, so the wall picked for each area shows. Earned metals, put away things and the try-on previews work as before (`refresh3d` and `tryOn` in `app/garage.js`). The old room pictures stay for phones that can't draw 3D, while it loads, and in the one-file preview.
 - **Spinning him leaves the room still on screen,** as the pictures did; during a lift the camera goes round him instead.
 - **The lifts:** Pose has a Lifts row (Squat, Bench press, Deadlift). He walks to the rack or the platform and does it on a loop, the main muscles red and the helpers orange, until you pick a pose. The moves are worked out in `app/figure/lifts.js` from the key positions in `notes/lifts.md`: feet are held flat on their spots and hands round the bar by two-bone reaching, both checked to within 2 cm (they land within 1 mm). The flat bench comes out only for the bench press; the incline bench and the towel step aside.
-- **Making it:** `tools/art/clay/README.md`, "The gym in real 3D": `export.py` (about 20 minutes a look), then `glb.py` and `gymship.py`. Raise `CACHE` in `sw.js` with every new export (`composition-v24` now). The photos on the walls keep their own picture layout (`UVMap`) next to the light's (`light`); both on one layout made them bake as smudges, and two active layouts crashed Blender's bake.
+- **Making it:** `tools/art/clay/README.md`, "The gym in real 3D": `export.py` (about 20 minutes a look), then `glb.py` and `gymship.py`. Raise `CACHE` in `sw.js` with every new export (`composition-v25` now). The photos on the walls keep their own picture layout (`UVMap`) next to the light's (`light`); both on one layout made them bake as smudges, and two active layouts crashed Blender's bake.
 - **The master scene for videos:** `tools/art/clay/liftrec.py` records each lift from the app, frame by frame; `master.py` opens the exported gym, rebuilds him in Blender from `model/figure.*` (same skin, bones and weights), keys the lift onto his bones, moves the bar with him and renders a phone-shaped video with Cycles: 720 by 1280 at 64 samples by default (`FULL=1` for 1080 by 1920), about 25 seconds a frame on the laptop, so an hour a lift. Anything between the camera and him steps out of the shot. The videos go in `videos/` in the project, which git leaves out (too big); the commands make them again.
 - **Weak spots:** the bench press camera looks down steeply so the near plate stays out of the way; the deadlift starts on the low side (hips 8 cm above the knees with the shoulders over the bar; many lifters start 10 to 20 cm higher), so it reads a little like a squat at the bottom; plates do not slide on sleeves and machines do not move yet; the gym is about 6 MB to fetch the first time (then kept); and not timed on a real iPhone yet, only the iPhone check (which now waits for the 3D gym and squats). The master videos are clay-skinned: no skin detail, plain studio camera, no music or titles; the YouTube style is the next step there.
 

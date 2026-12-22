@@ -1,0 +1,34 @@
+# The bodies every check must pass for, not only the figure (milestone 3 builds and checks them).
+# Vince (Dec 22): adult men from the 5th to the 95th percentile of the US Army's public body survey
+# (ANSUR II, 2012); women's proportions later.
+#
+# The percentiles are filled in from the ANSUR II tables in milestone 3. Until then each body is
+# described by what makes it hard for the lifts, which is what the checks need to try.
+
+source = "ANSUR II, US Army, 2012 (public domain)"
+percentiles = [5, 95]
+
+[[body]]
+name = "short and stocky"
+what = "5th percentile height, short thighs and arms, heavy build"
+hard_for = "the bench grip and arch; the bar's place on the traps"
+
+[[body]]
+name = "tall, long thighs"
+what = "95th percentile height, thighs long for the trunk"
+hard_for = "squat balance and depth (more forward lean), deadlift start (hips high)"
+
+[[body]]
+name = "long arms"
+what = "arms long for the height"
+hard_for = "deadlift start (hips low), bench touch point"
+
+[[body]]
+name = "short arms"
+what = "arms short for the height"
+hard_for = "deadlift start (hips high, back more level), the squat grip"
+
+[[body]]
+name = "stiff ankles"
+what = "the ankle bends forward less with the knee bent"
+hard_for = "squat depth with heels down"

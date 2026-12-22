@@ -9,6 +9,23 @@ legs and the arms then reach for the floor and the bar on their own (two-bone re
 animator's rig does it), so his feet never slide and his hands never leave the bar. The bar is
 a real piece of the gym, moved along its path.
 
+**Fixed Dec 22 (milestone 1 of `notes/video-plan.md`):** the definitions now live in
+`motion/exercises/*.toml` with their sources in `motion/evidence/sources.toml`; where this page
+and those files differ, the files win. What changed in the animation:
+- **The grip** (`app/figure/grip.js`): the bar sits in the palm (across the top of it, at the
+  base of the fingers) and each finger closes until it touches the bar; the thumb goes round the
+  other way. The heel of the hand, where coaches put the bench bar, does not work on this
+  figure: its thumb muscle is too firm and the bar would go into it.
+- **Smooth moves**: he stops only in the holds (two keys the same). Each move follows the minimum
+  jerk curve and passes through the keys between without stopping.
+- **Squat depth**: the top of the thigh at the hip about 3 cm below the top of the knee, measured
+  on the skin (hip joints 0.33 m off the floor, the knee bent about 120 degrees), a 0.4 s pause.
+- **Deadlift**: the bar stays over the middle of the foot; his hips rise until the shins only
+  touch it (they cannot cross it). At lockout he stands tall, shoulders behind the bar, the bar
+  resting on the thighs.
+- **Muscles** follow two systematic reviews: bench, chest and triceps main, front delts helping;
+  deadlift, lower back, quads and glutes main, hamstrings helping.
+
 Sources read (coaching guides and one review; no single source is the rule, and where they
 disagree the more common choice is taken):
 - Review of high-bar and low-bar back squat mechanics: https://pubmed.ncbi.nlm.nih.gov/28570490/

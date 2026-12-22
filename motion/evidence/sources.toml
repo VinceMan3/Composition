@@ -1,0 +1,97 @@
+# Every paper and rule book the lifts lean on. The key in [brackets] is the name used after `#`
+# in the exercise files. "found" says how it was found; "read" what of it was read (the abstract,
+# or the whole paper). Papers were found through PubMed.
+
+[ipf_rules]
+title = "IPF Technical Rules Book"
+by = "International Powerlifting Federation"
+where = "powerlifting.sport, the current edition (the wording of each rule to be checked against it in milestone 2)"
+used_for = "squat depth (top of the legs at the hip below the top of the knees), bench grip (81 cm at most between the forefingers), bench contact, deadlift lockout, bar and plate sizes"
+
+[hales2009]
+title = "Kinematic analysis of the powerlifting style squat and the conventional deadlift during competition: is there a cross-over effect between lifts?"
+by = "Hales ME, Johnson BF, Johnson JT"
+in = "Journal of Strength and Conditioning Research, 2009"
+doi = "10.1519/JSC.0b013e3181bc1d2a"
+read = "abstract"
+used_for = "trunk and thigh angles at the hardest point of the squat and deadlift; the squat moves hips and knees together, the deadlift in sequence"
+
+[glassbrook2017]
+title = "A review of the biomechanical differences between the high-bar and low-bar back-squat"
+by = "Glassbrook DJ, Helms ER, Brown SR, Storey AG"
+in = "Journal of Strength and Conditioning Research, 2017"
+doi = "10.1519/JSC.0000000000002007"
+read = "abstract"
+used_for = "high bar: more knee bend, less hip bend, a more upright trunk, deeper"
+
+[hartmann2013]
+title = "Analysis of the load on the knee joint and vertebral column with changes in squatting depth and weight load"
+by = "Hartmann H, Wirth K, Klusemann M"
+in = "Sports Medicine, 2013"
+doi = "10.1007/s40279-013-0073-6"
+read = "abstract"
+used_for = "a full-depth squat is not more dangerous for the knee or spine with sound technique"
+
+[duffey_challis2007]
+title = "Fatigue effects on bar kinematics during the bench press"
+by = "Duffey MJ, Challis JH"
+in = "Journal of Strength and Conditioning Research, 2007"
+doi = "10.1519/R-19885.1"
+read = "abstract"
+used_for = "the bench bar path is a J that changes with fatigue, so it is a range, not one line"
+
+[martin_fuentes2020]
+title = "Electromyographic activity in deadlift exercise and its variants. A systematic review"
+by = "Martín-Fuentes I, Oliva-Lozano JM, Muyor JM"
+in = "PLoS One, 2020"
+doi = "10.1371/journal.pone.0229507"
+read = "abstract"
+used_for = "deadlift muscles: the lower back and quads more active than the glutes and hamstrings"
+
+[stastny2017]
+title = "A systematic review of surface electromyography analyses of the bench press movement task"
+by = "Stastny P, Gołaś A, Blazek D, et al."
+in = "PLoS One, 2017"
+doi = "10.1371/journal.pone.0171632"
+read = "abstract"
+used_for = "bench muscles: chest and triceps similar, both more active than the front delts"
+
+[caterisano2002]
+title = "The effect of back squat depth on the EMG activity of 4 superficial hip and thigh muscles"
+by = "Caterisano A, Moss RF, Pellinger TK, et al."
+in = "Journal of Strength and Conditioning Research, 2002"
+pmid = "12173958"
+read = "abstract"
+used_for = "the glutes work harder the deeper the squat"
+
+[clark2012]
+title = "Muscle activation in the loaded free barbell squat: a brief review"
+by = "Clark DR, Lambert MI, Hunter AM"
+in = "Journal of Strength and Conditioning Research, 2012"
+doi = "10.1519/JSC.0b013e31822d533d"
+read = "abstract"
+used_for = "stance width and front or back squat change muscle activity little"
+
+[vigotsky2018]
+title = "Interpreting signal amplitudes in surface electromyography studies in sport and rehabilitation sciences"
+by = "Vigotsky AD, Halperin I, Lehman GJ, Trajano GS, Vieira TM"
+in = "Frontiers in Physiology, 2018"
+doi = "10.3389/fphys.2017.00985"
+read = "abstract"
+used_for = "surface EMG amplitude is not how much a muscle grows or how much force it makes: the narration never claims more"
+
+[flash_hogan1985]
+title = "The coordination of arm movements: an experimentally confirmed mathematical model"
+by = "Flash T, Hogan N"
+in = "Journal of Neuroscience, 1985"
+doi = "10.1523/JNEUROSCI.05-07-01688.1985"
+read = "known work, not re-read"
+used_for = "the minimum jerk curve: how each move speeds up and slows down"
+
+[fritsch_carlson1980]
+title = "Monotone piecewise cubic interpolation"
+by = "Fritsch FN, Carlson RE"
+in = "SIAM Journal on Numerical Analysis, 1980"
+doi = "10.1137/0717021"
+read = "known work, not re-read"
+used_for = "the smooth line through the key positions that never overshoots them"
