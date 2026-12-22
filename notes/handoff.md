@@ -15,7 +15,8 @@ gym exported again), and the muscle colors for bench and deadlift following the 
 **Next (changed later that evening):** Vince tried the lifts and milestone 1 is reopened. The list
 is at the top of `notes/video-plan.md`: the squat's legs roll backward past parallel and its depth
 is not met, the trunks crop through, and the metal, tiles and dim walls need a new look (he approved
-matte iron). No recording session: milestone 2 solves the motion from the definitions, and online
+matte iron). Done from that list so far: the squat's adductors are helpers (orange), not main.
+No recording session: milestone 2 solves the motion from the definitions, and online
 videos are only for looking at (plan section 3).
 
 - **How the lifts work now** (`app/figure/lifts.js`): keys as before, but two keys the same is a

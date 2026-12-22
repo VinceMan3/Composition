@@ -44,5 +44,5 @@ balance = "him and the bar over the middle of his feet"
 stops = "only in the holds"
 
 [muscles]                            # the colors in the app; milestone 6 splits them by phase
-primary = ["quads", "glutes", "adductors"]   # caterisano2002 (glutes work harder the deeper he goes); clark2012
-helps = ["hamstrings", "lower back", "abs", "calves"]
+primary = ["quads", "glutes"]        # caterisano2002 (glutes work harder the deeper he goes); clark2012
+helps = ["hamstrings", "lower back", "adductors", "abs", "calves"]   # Vince (Dec 22): the adductors help; they are less well measured

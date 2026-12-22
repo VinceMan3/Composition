@@ -41,7 +41,8 @@ export const LIFTS = {
     // the bar across the top of the palm, the wrist bent back under it
     hold: { at: 0.85, ext: 35, palm: 0.022 },
     elbows: m => [m * 0.25, -1, -0.55],
-    muscles: { primary: ['quads', 'glutes', 'adductors'], helps: ['hamstrings', 'lower-back', 'abs', 'calves'] },
+    // the adductors are less well measured in the squat, so they help (Vince, Dec 22)
+    muscles: { primary: ['quads', 'glutes'], helps: ['hamstrings', 'lower-back', 'adductors', 'abs', 'calves'] },
     // hip: how high the hip joints are; lean: the trunk forward from upright; head: the chin, down is more
     // Down in 1.8 s, a 0.4 s pause at the bottom, up in 1.4 s. At the bottom the top of his thigh at
     // the hip is about 3 cm below the top of his knee, measured on his skin (the checks measure it).
