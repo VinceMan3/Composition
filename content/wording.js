@@ -192,6 +192,9 @@ export const WORDS = {
     pose: 'Pose',
     poseTitle: 'Hit a pose',
     poseDone: 'Done',
+    // the lifts, done in the gym (app/figure/lifts.js)
+    liftsTitle: 'Lifts',
+    lifts: { squat: 'Squat', bench: 'Bench press', deadlift: 'Deadlift' },
     relax: 'Stand relaxed',
     flexIt: 'Flex it',
     poseSets: { Classic: 'Classic', 'Golden Era': 'Golden Era' },

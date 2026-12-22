@@ -438,6 +438,9 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   post.add(quad);
   const postCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 
+  // Anything else drawn in the same picture as him (the gym, app/figure/gym3d.js), and what
+  // it needs told before each drawing: where the camera is.
+  let scenery = null, sceneryUpdate = null;
   let selected = 0;
   let queued = false;
   let sunStale = true, sunYaw = null;
@@ -535,7 +538,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
       x += (a.x + t.x) / 8; z += (a.z + t.z) / 8;
     }
     f.uFade.value.set(x, z);
-    floor.position.set(0, 0, 0);
+    floor.position.set(0, scenery ? 0.0065 : 0, 0);      // just above the gym's mats, so his shadow lies on them
   }
 
   function resize() {
@@ -558,6 +561,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
       renderer.render(alone, sunCam);
     }
     placeFloor();
+    sceneryUpdate?.(camera, view);
     u.uSel.value = selected;
     renderer.setRenderTarget(target);
     renderer.setClearColor(0x000000, 0);
@@ -577,11 +581,13 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     api.onFrame?.({ ppm: size.h / (2 * half()), x: size.w / 2 - view.side / 2, y: size.h / 2 + view.foot + view.lift, w: size.w, h: size.h, view });
   }
   // after turning bones or changing squeezes: send them to the shader and redraw
-  function posed({ vac = 0 } = {}) {
-    rig.update();
+  // ground: set his lowest point on the floor (off while a lift places him itself);
+  // hold: keep the camera's framing as it is, so it does not breathe in and out as he squats
+  function posed({ vac = 0, ground = true, hold = false } = {}) {
+    rig.update({ ground });
     boneTex.needsUpdate = true;
     pose.uVac.value = vac;
-    reframe();
+    if (!hold) reframe();
     sunStale = true;
     queue();
   }
@@ -669,6 +675,8 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   const api = {
     THREE, renderer, camera, info, view, height,
     setView(v) { Object.assign(view, v); queue(); },
+    addScenery(obj, update) { if (scenery) scene.remove(scenery); scenery = obj; sceneryUpdate = update; scene.add(obj); floor.position.y = 0.0065; queue(); },
+    removeScenery(obj) { if (scenery === obj) { scene.remove(obj); scenery = sceneryUpdate = null; queue(); } },
     getView() { return { ...view }; },
     select(partId) { selected = partId ? info.parts.indexOf(partId) + 1 : 0; queue(); },
     rig, flex, posed, center: () => middle.clone(), half, pick, near, pickPiece, partRect, partRects, setColors, setHeat, render, queue, resize: () => { resize(); queue(); },

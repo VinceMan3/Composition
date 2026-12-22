@@ -17,7 +17,8 @@
 import { createFigure, CAMERA } from './figure3d.js';
 import { makePoser } from './poser.js';
 import { POSES, GROUPS, FLEX_MOVES } from './poses.js';
-import { placeRoom, heIsHere } from '../garage.js';
+import { placeRoom, heIsHere, gymIn3D, gymNow } from '../garage.js';
+import { makeLifter } from './lifts.js';
 
 export { POSES, FLEX_MOVES };
 
@@ -63,6 +64,7 @@ async function make() {
   fig.setView(view);
   fig.onFrame = f => { m.frame = f; placeRoom(f); };
   hookTouches(m);
+  gymIn3D(fig);      // the real gym comes in behind him when it has loaded; the pictures stand in till then
   return m;
 }
 
@@ -194,7 +196,29 @@ function controls(m) {
     unfocus() { glide(m, m.byHand ? { lift: 0 } : { ...BACK, lift: 0 }, { dur: 420 }); },
     turnAround() { turnTo(view.yaw + Math.PI); },
     showSide(side) { if (facing() !== side) turnTo(side === 'back' ? Math.PI : 0); },
+    // The lifts (app/figure/lifts.js): only once the real gym is in, as he needs its bar.
+    canLift: () => !!gymNow(),
+    lifting: () => m.lifter?.playing() || '',
+    lift(id) {
+      const gym = gymNow();
+      if (!gym) return false;
+      m.lifter ||= makeLifter(fig, poser, { groups: GROUPS, parts: fig.info.parts, gym });
+      stopFling(m);
+      view.yaw = 0; fig.setView(view);
+      if (!m.lifter.start(id)) return false;
+      m.current = `lift:${id}`;
+      const bench = id === 'bench';      // the bench from past his feet and a little above, so the near plate is out of the way
+      glide(m, { yaw: bench ? 1.15 : 0.62, pitch: (bench ? 30 : 4) * Math.PI / 180, ...BACK, lift: 0 }, { dur: 900, ease: inOut });
+      return true;
+    },
+    stopLift() {
+      if (!m.lifter?.playing()) return false;
+      m.lifter.stop(); m.current = ''; poser.snap(poser.stand); m.hooks.lifted?.();
+      turnTo(0);
+      return true;
+    },
     pose(id) {
+      this.stopLift();
       const spec = POSES.find(p => p.id === id);
       if (spec) strike(spec, id, 950);
     },
@@ -206,7 +230,7 @@ function controls(m) {
     },
     // after Flex it: stand easy again, square to the front or the back
     settle() { if (!m.current.startsWith('flex:')) return false; this.relax(); turnTo(facing() === 'back' ? Math.PI : 0); return true; },
-    relax() { m.current = ''; if (still()) poser.snap(poser.stand); else poser.relax(); },
+    relax() { this.stopLift(); m.current = ''; if (still()) poser.snap(poser.stand); else poser.relax(); },
     stop() { stopFling(m); },
   };
 }

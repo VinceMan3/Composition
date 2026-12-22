@@ -32,6 +32,11 @@ def hold(objs, M):      # things made in some other frame, put where they belong
         if o.parent is None and o is not e: o.parent = e
     return e
 def kindof(owner): return ROOM if owner == SPACE else AREAS[owner][2]
+KINDS = ['planks', 'brick', 'hall', 'concrete', 'tin']
+def tag(objs, group):      # for export.py: which piece of the gym each object belongs to
+    for o in objs:
+        try: o['grp'] = group
+        except ReferenceError: pass
 
 # ---------- the materials of every kind of wall and floor, whichever wall was picked
 hue = lambda c: [v * dk for v in c]
@@ -87,33 +92,37 @@ def wall(L, kind, seed):
     box((L / 2, .085, 2.0), (L + .1, .1, 4.0), paint, bev=0)      # what the wall is built on, up into the roof
     for z in (.085, 2.27): box((L / 2, -.018, z), (L - .02, .036, .14), rail, bev=.005)
 def door(L):      # a roll-up garage door, a sectional one: up a little by day to let the light in, shut at night
-    lift = .48 if style == 'day' else 0; pane = mat('paint', (.016, .016, .019), .38, .2, bump=.12, scale=120, var=.4)
+    lift = .48 if style == 'day' or EXPORT else 0; pane = mat('paint', (.016, .016, .019), .38, .2, bump=.12, scale=120, var=.4)      # the export's one shape serves both looks
     for i in range(4): box((L / 2, .03, lift + .27 + .55 * i), (L - .06, .045, .53), pane, bev=.012)
     for i in range(4):
         for k in range(5): box((L * (k + .5) / 5, .002, lift + .27 + .55 * i), (L / 5 - .12, .012, .36), pane, bev=.01)      # the raised panels
     for s in (0, L): box((s, -.02, 1.2), (.06, .06, 2.4), steel, bev=.004)      # the tracks
     box((L / 2, .03, 2.5 + lift / 2), (L + .2, .1, .3), rail, bev=.005); box((L / 2, .045, lift + .02), (L * .2, .02, .03), steel)      # header, and the handle
     box((L / 2, .085, 2.0), (L + .1, .1, 4.0), paint, bev=0) if lift == 0 else box((L / 2, .085, 3.2), (L + .1, .1, 1.6), paint, bev=0)
-    if lift: light('AREA', (L / 2, .9, .25), (L / 2, -2, .2), 900, (.86, .93, 1), 2.6)      # the day, coming in under it
+    if lift and style == 'day': light('AREA', (L / 2, .9, .25), (L / 2, -2, .2), 900, (.86, .93, 1), 2.6)      # the day, coming in under it
 
 def shell():
     out = []
     for i, ((x0, y0), owner) in enumerate(OUTLINE):
         (x1, y1) = OUTLINE[(i + 1) % len(OUTLINE)][0]; L = math.hypot(x1 - x0, y1 - y0); a = math.atan2(y1 - y0, x1 - x0)
+        at = Matrix.Translation((x0, y0, 0)) @ Matrix.Rotation(a, 4, 'Z')
+        if EXPORT and owner != 'door':      # every kind of wall, each its own piece, so the app can show the one picked
+            for k in KINDS: objs = made(lambda: wall(L, k, i)); tag(objs, f'wall/{owner}/{k}'); out.append(hold(objs, at))
+            continue
         objs = made(lambda: door(L) if owner == 'door' else wall(L, kindof(owner), i))
-        out.append(hold(objs, Matrix.Translation((x0, y0, 0)) @ Matrix.Rotation(a, 4, 'Z')))
+        out.append(hold(objs, at))
     # one slab for the whole building, cut every 2.4 m, and each area's mat on it
     box((-1.7, -1.25, -.05), (13.8, 10.3, .1), bpy.data.materials['floor'], bev=0)
     for x in (-6.1, -3.66, -1.22, 1.22, 3.66): box((x, -1.25, .001), (.008, 10.0, .003), paint, bev=0)
     for y in (-4.6, -2.2, .2, 2.6): box((-1.7, y, .001), (13.6, .008, .003), paint, bev=0)
-    for area in AREAS:
-        k = kindof(area); M = kinds(); R = random.Random(len(area)); tilt = math.radians(R.uniform(-1.2, 1.2))
+    for area, k in [(a, k) for a in AREAS for k in (KINDS if EXPORT else [kindof(a)])]:
+        M = kinds(); R = random.Random(len(area)); tilt = math.radians(R.uniform(-1.2, 1.2))
         if k == 'planks': continue      # Papa's own corner: the bare slab
-        def mat_down():
+        def mat_down(k=k):
             if k == 'hall':
                 for i in range(41): box((-2.4 + .118 * i + .059, 1.88, .006), (.112, 2.5, .006), M['oaks'][i % 5], bev=0)
             else: box((0, 1.88, .005), (4.8, 2.5, .008), M['floor-' + k], bev=.002)
-        hold(made(mat_down), T(area) @ Matrix.Rotation(tilt, 4, 'Z'))
+        objs = made(mat_down); tag(objs, f'mat/{area}/{k}'); hold(objs, T(area) @ Matrix.Rotation(tilt, 4, 'Z'))
     roof()
 def roof():
     global FRONT
@@ -175,20 +184,32 @@ for area in AREAS:
     if area == SPACE:      # his own area: its things are made already, in his frame
         for name in DROP.get(area, []):
             for o in THINGS.pop(name, []): bpy.data.objects.remove(o, do_unlink=True)
-        bulbs(area); continue
+        bulbs(area)
+        if EXPORT:
+            for k, v in THINGS.items(): tag(v, f'{area}/{k}')
+        continue
     thing(None)
     if area == 'rack': objs = made(lambda: rack_things(False))
     else:
         if 'spaces' not in globals(): exec(open('machines.py').read())
         objs = made(lambda: spaces(area))
     thing(None); theirs = {k: v for k, v in THINGS.items() if keep.get(k) is not v}; THINGS.clear(); THINGS.update(keep); names = [o.name for o in objs]
-    for name in EARN[area] + DROP.get(area, []):
+    if EXPORT:
+        for k, v in theirs.items(): tag(v, f'{area}/{k}')
+    for name in ([] if EXPORT else EARN[area]) + DROP.get(area, []):
         for o in theirs.pop(name, []): bpy.data.objects.remove(o, do_unlink=True)
-    objs = [bpy.data.objects[n] for n in names if n in bpy.data.objects] + made(lambda: bulbs(area, .75))
+    objs = [bpy.data.objects[n] for n in names if n in bpy.data.objects] + made(lambda: bulbs(area, 1 if EXPORT else .75))
     hold(objs, TOA @ T(area)); theirs_all.update({f'{area}: {k}': v for k, v in theirs.items()}); print('gym:', area, round(time.time() - t0))
+if EXPORT:      # a flat bench under the rack, brought out only for the bench press (app/figure/lifts.js)
+    def flat_bench(x, y):
+        box((x, y, .435), (1.20, .29, .07), vinyl, bev=.02)      # the pad, head end toward the west
+        for dx in (-.48, .48):
+            box((x + dx, y, .04), (.06, .46, .06), paint); box((x + dx, y, .22), (.06, .06, .36), paint)
+        box((x, y, .38), (1.02, .06, .05), paint)
+    objs = made(lambda: flat_bench(-.10, .35)); tag(objs, 'lift/flat bench'); hold(objs, TOA)
 bpy.context.view_layer.update()
-FRONT = [o for o in FRONT if o.matrix_world.translation.y < 0]      # his key light leaves the near beams alone, or their ends glare
-for o in bpy.data.objects:      # nothing between the camera and him
+FRONT =[o for o in FRONT if o.matrix_world.translation.y < 0]      # his key light leaves the near beams alone, or their ends glare
+for o in [] if EXPORT else bpy.data.objects:      # nothing between the camera and him
     if o.type in ('MESH', 'CURVE', 'FONT') and max((o.matrix_world @ Vector(c)).y for c in o.bound_box) < -NEAR: o.hide_render = True
 def alive(o):
     try: return bool(o.name)

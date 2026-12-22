@@ -839,3 +839,11 @@
   .map-buttons { order: 3; flex-basis: 100%; margin-top: 6px; }
   .map-mode { padding: 0 10px; }
 }
+
+/* The real 3D gym is in (app/figure/gym3d.js): it is drawn with him, so the pictures step back.
+   The things stay where they are, unseen, so a tap on one still finds it. */
+#garage.is-3d .map-room-wall, #garage.is-3d .map-room-floor, #garage.is-3d #room-things { visibility: hidden; }
+/* the lifts, under the poses: words, not pictures, across both columns */
+.map-poses { grid-auto-rows: minmax(40px, auto); }
+.map-lift-head { grid-column: 1 / -1; margin: 6px 0 0; }
+.map-lift { grid-column: 1 / -1; color: var(--ink); font-size: var(--t-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
