@@ -108,7 +108,7 @@ sc.frame_start, sc.frame_end = 1, len(L['frames']); sc.render.fps = int(FPS)
 camd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', camd); sc.collection.objects.link(cam); sc.camera = cam
 camd.lens = 32
 aim = rig.location + Vector((0, 0, .55 if L['lying'] else .95))
-side = Vector((1.5, -1.8, 1.5)) if L['lying'] else Vector((1.35, -2.55, .35))
+side = Vector(json.loads(os.environ['SIDE'])) if os.environ.get('SIDE') else Vector((-1.9, -1.5, 1.4)) if L['lying'] else Vector((1.35, -2.55, .35))      # SIDE='[x, y, z]': the camera from where he is
 cam.location = aim + side
 cam.rotation_euler = (aim - cam.location).to_track_quat('-Z', 'Y').to_euler()
 # nothing between the camera and him: any piece all of which is nearer the camera than he is, and
