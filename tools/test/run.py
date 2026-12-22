@@ -1951,10 +1951,11 @@ with sync_playwright() as p:
                     check(f'3D gym: {lift}: its button shows it is on', page.locator('.map-lift[aria-pressed="true"]').count() == 1)
                     # through the whole lift, a tenth of a second at a time, measured on his skin (app/figure/touch.js)
                     a = page.evaluate("""async id => { const { lifter: L } = await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure();
-                        const long = L.LIFTS[id].keys.at(-1)[0], w = { miss: 0, palm: [1, -1], fingers: 0, held: true, body: 1, legs: 1, start: 1 };
+                        const long = L.LIFTS[id].keys.at(-1)[0], w = { miss: 0, palm: [1, -1], fingers: 0, held: true, body: 1, legs: 1, start: 1, knee: 0, cap: 0, shin: 0, thigh: true };
                         for (let t = 0; t < long; t += 0.1) { L.sample(id, t); const c = L.touch(); w.miss = Math.max(w.miss, ...L.miss());
                           w.palm = [Math.min(w.palm[0], ...c.palms), Math.max(w.palm[1], ...c.palms)]; w.fingers = Math.min(w.fingers, ...c.fingers.map(f => f.gap));
-                          w.held = w.held && L.held().every(h => h.every(Boolean)); w.body = Math.min(w.body, c.body.gap); w.legs = Math.min(w.legs, c.legs.gap); }
+                          w.held = w.held && L.held().every(h => h.every(Boolean)); w.body = Math.min(w.body, c.body.gap); w.legs = Math.min(w.legs, c.legs.gap);
+                          for (const f of L.facing()) { for (const n of ['knee', 'cap', 'shin']) w[n] = Math.max(w[n], f[n]); w.thigh = w.thigh && f.thigh; } }
                         L.sample(id, 0.3); w.start = L.touch().legs.gap;
                         if (id === 'squat') { L.sample(id, 2.6); w.depth = L.depth(); }
                         return w; }""", lift)
@@ -1962,6 +1963,8 @@ with sync_playwright() as p:
                     check(f'3D gym: {lift}: the bar sits in his palms, the skin touching it all the way through', -0.005 <= a['palm'][0] and a['palm'][1] <= 0.003, f"{mm(a['palm'][0])} to {mm(a['palm'][1])}")
                     check(f'3D gym: {lift}: every finger and thumb closes round the bar, none pushed into it', a['held'] and a['fingers'] >= -0.004, f"held {a['held']}, deepest {mm(a['fingers'])}")
                     check(f'3D gym: {lift}: the bar never goes into him (5 mm of squash at most)', a['body'] >= -0.005, mm(a['body']))
+                    # (Dec 22: past parallel both legs of the squat were on backward, calves in front, and nothing noticed)
+                    check(f'3D gym: {lift}: his knees, kneecaps and shins face the way his toes do, all the way through (within 25 degrees)', max(a['knee'], a['cap'], a['shin']) <= 25 and a['thigh'], f"knee {a['knee']:.0f}, kneecap {a['cap']:.0f}, shin {a['shin']:.0f}, thigh the right way round {a['thigh']}")
                     if lift == 'deadlift':
                         check('3D gym: deadlift: the bar touches his shins at the start and never crosses his legs', a['legs'] >= -0.005 and a['start'] <= 0.005, f"start {mm(a['start'])}, deepest {mm(a['legs'])}")
                     if lift == 'squat':

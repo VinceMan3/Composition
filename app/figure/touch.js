@@ -9,6 +9,8 @@
 // A bar here is a line: `c` a point on it, `a` its direction, `r` its radius, `half`
 // how far it runs each way from c. All in his directions, as lifts.js gives them.
 
+import * as THREE from './three.module.js';
+
 export function makeSkin(fig) {
   const { rig, geo } = fig;
   const P = geo.attributes.position.array, J = geo.attributes.a_joints.array, W = geo.attributes.a_weights.array;
@@ -60,6 +62,14 @@ export function makeSkin(fig) {
         if (d < -deep) inside++;
       }
       return { gap, inside };
+    },
+    // the point of the skin of these bones (by number) that is furthest forward on him standing, level
+    // with `at` (within `band`) and straight ahead of it: a kneecap, the front of a shin. Where it is now.
+    front(bones, at, band) {
+      let best = -1, z = -Infinity;
+      for (const b of bones) for (const i of byBone.get(b) || [])
+        if (Math.abs(P[i * 3 + 1] - at.y) < band && Math.abs(P[i * 3] - at.x) < 0.012 && P[i * 3 + 2] > z) { z = P[i * 3 + 2]; best = i; }
+      return new THREE.Vector3(...posed(best));
     },
     // the highest point of the skin of these bones that `keep` lets through (keep gets [x, y, z])
     top(bones, keep) {

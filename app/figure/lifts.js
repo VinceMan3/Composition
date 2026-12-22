@@ -49,17 +49,17 @@ export const LIFTS = {
     keys: [
       [0.0, { hip: 0.835, lean: 4, head: 0 }],
       [0.6, { hip: 0.835, lean: 4, head: 0 }],
-      [1.5, { hip: 0.62, lean: 24, head: -10 }],
-      [2.4, { hip: 0.332, lean: 46, head: -22 }],
-      [2.8, { hip: 0.332, lean: 46, head: -22 }],
-      [3.5, { hip: 0.6, lean: 32, head: -16 }],
+      [1.5, { hip: 0.60, lean: 22, head: -10 }],
+      [2.4, { hip: 0.28, lean: 40, head: -20 }],
+      [2.8, { hip: 0.28, lean: 40, head: -20 }],
+      [3.5, { hip: 0.57, lean: 29, head: -15 }],
       [4.2, { hip: 0.835, lean: 4, head: 0 }],
       [4.9, { hip: 0.835, lean: 4, head: 0 }],
     ],
   },
   bench: {
     station: { x: 0, y: 0.35, h: 0 }, bar: 'rack/bar', hide: ['rack/towel', 'rack/bench'], show: ['lift/flat bench'], lying: true,
-    feet: { reach: 0.42, half: 0.27, toe: 15 }, grip: 0.40,
+    feet: { reach: 0.42, half: 0.27, toe: 25 }, grip: 0.40,
     // the bar across the top of the palm, the wrist bent back so it sits over the forearm.
     // (Coaches put it lower, on the heel of the hand; this figure's thumb muscle is too firm
     // to sit the bar there without the bar going into it. Noted in notes/video-plan.md.)
@@ -215,7 +215,10 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     for (const [i, g] of legs.entries()) {
       const hip = rig.posHead[g.thigh].clone(), { ankle, foot, pole } = spots[i];
       const { b, c } = reach(hip, ankle, g.l1, g.l2, pole);
-      const R = aim(g.d0, Z, b.clone().sub(hip), pole);
+      // the front of the thigh is the way square to it in the plane the knee bends in. (The way the
+      // toes point is not enough: past parallel it ends up behind the thigh, and the leg rolls over.)
+      const thigh = b.clone().sub(hip), front = ankle.clone().sub(hip).cross(pole).cross(thigh);
+      const R = aim(g.d0, Z, thigh, front);
       rig.q[g.thigh].copy(W[pelvis].clone().invert().multiply(R));
       const shin = new THREE.Quaternion().setFromUnitVectors(g.s0, c.clone().sub(b).normalize().applyQuaternion(R.clone().invert()));
       rig.q[g.shin].copy(shin);
@@ -280,7 +283,8 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     const spots = legs.map(g => {
       if (lying) {
         const side = g.m;      // his left is away from the camera now
-        return { ankle: new THREE.Vector3(rig.posHead[pelvis].x + F.reach, floor + 0.066, -side * F.half), foot: new THREE.Quaternion().setFromAxisAngle(Y, (90 + side * F.toe) * D), pole: new THREE.Vector3(-0.2, 1, -side * 0.5) };
+        const way = (90 + side * F.toe) * D;      // the way his toes point, and so his knee
+        return { ankle: new THREE.Vector3(rig.posHead[pelvis].x + F.reach, floor + 0.066, -side * F.half), foot: new THREE.Quaternion().setFromAxisAngle(Y, way), pole: new THREE.Vector3(Math.sin(way), 0, Math.cos(way)) };
       }
       return { ankle: new THREE.Vector3(g.m * F.half, floor + 0.066, F.z), foot: new THREE.Quaternion().setFromAxisAngle(Y, g.m * F.toe * D), pole: new THREE.Vector3(Math.sin(g.m * F.toe * D), 0, Math.cos(F.toe * D)) };
     });
@@ -366,7 +370,7 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     const L = LIFTS[lift], p = at(L.keys, (now - t0) / 1000);
     const b = pose(L, p);
     const end = L.keys[L.keys.length - 1][0], s = ((now - t0) / 1000) % end;
-    const effort = L === LIFTS.bench ? p.drop : L === LIFTS.squat ? (0.835 - p.hip) / 0.503 : 1 - (p.bar - 0.225) / 0.575;
+    const effort = L === LIFTS.bench ? p.drop : L === LIFTS.squat ? (0.835 - p.hip) / 0.555 : 1 - (p.bar - 0.225) / 0.575;
     const f = flexOf(L, 0.55 + 0.45 * Math.max(0, Math.min(1, effort)) * (s > 0.5 ? 1 : 0.6));
     for (let i = 0; i < 48; i++) fig.flex[i] = f[i];
     bar?.place(b, L.lying ? Math.PI / 2 : 0);
@@ -392,6 +396,26 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
         thigh: skin.top(['thigh.l'], p => Math.abs(p[0] - hip.x) < 0.04 && Math.abs(p[2] - hip.z) < 0.015),
         knee: skin.top(['thigh.l', 'shin.l'], p => Math.hypot(p[0] - knee.x, p[1] - knee.y, p[2] - knee.z) < 0.055),
       };
+    },
+    // Which way each leg faces, on his skin: how many degrees the kneecap and the front of the shin
+    // are turned round the leg from the way that foot's toes point (0 is the same way, 180 is a leg
+    // on backward), and whether the front of the thigh is on the kneecap's side.
+    facing() {
+      skin ||= makeSkin(fig);
+      return legs.map(g => {
+        const [hip, knee, ankle, toe] = [g.thigh, g.shin, g.foot, I(`toes.${g.s}`)];
+        const half = (a, b, list) => list[a].clone().lerp(list[b], 0.5);
+        const cap = skin.front([hip, knee], rig.head[knee], 0.02).sub(rig.posHead[knee]);
+        const shin = skin.front([knee], half(knee, ankle, rig.head), 0.02).sub(half(knee, ankle, rig.posHead));
+        const thigh = skin.front([hip], half(hip, knee, rig.head), 0.02).sub(half(hip, knee, rig.posHead));
+        const down = rig.posHead[ankle].clone().sub(rig.posHead[knee]).normalize();
+        const round = v => v.clone().addScaledVector(down, -v.dot(down)), toes = round(rig.posTail[toe].clone().sub(rig.posHead[ankle]));
+        // a kneecap sits on the outside of the bend, whichever way the thigh lies; on a straight leg that is forward
+        const bend = rig.posHead[hip].clone().sub(rig.posHead[knee]).normalize().sub(down.clone().negate()).multiplyScalar(-1);
+        const outside = bend.length() < 0.2 ? toes : bend, side = down.clone().cross(toes).normalize();
+        const over = round(outside).angleTo(toes) / D;      // the knee itself, over the toes
+        return { knee: over, cap: Math.atan2(Math.abs(cap.dot(side)), cap.dot(outside.normalize())) / D, shin: round(shin).angleTo(toes) / D, thigh: thigh.dot(cap) > 0 };
+      });
     },
     touch(bones) {
       if (!line) return null;
