@@ -50,9 +50,9 @@ overhead press, row, pull-up and lunge. Accuracy before looks.
   frozen on the plates and probably on the wall tiles too. Leave glossy light out of the bake; a
   soft highlight is drawn live.
 - **Dim walls too dark:** half of each dim wall picture is darker than about 10 to 14 out of 255.
-- **Squat adductors to helpers** (Vince): move them from main to helping in `app/figure/lifts.js`
-  (`primary` to `helps`) and `motion/exercises/squat.toml`, and make sure the squat in
-  `content/lifts.js` agrees, so the lift, the definition and This week all say the same.
+- **Squat adductors to helpers** (Vince): **done.** The lift (`app/figure/lifts.js`), the definition
+  (`motion/exercises/squat.toml`) and the lift list (`content/lifts.js`) all say the same, and a
+  check keeps the three in step for every lift.
 - **New checks:** kneecaps and shins face the way the toes do, in every lift at every moment; no
   skin through the trunks and no holes, in every lift and pose.
 
@@ -429,7 +429,7 @@ repeated by others, who paid for it.
 - **Squat** stays close: quads and glutes main; the glutes' share grows with depth (Caterisano et
   al. 2002); a review of 18 studies found stance width and front against back squat change
   muscle activity little (Clark et al. 2012). The adductors are less well measured, so they are
-  secondary (Vince agreed, Dec 22). **Not done yet:** it is on the milestone 1 list at the top.
+  secondary (Vince agreed, Dec 22; done).
 
 ---
 

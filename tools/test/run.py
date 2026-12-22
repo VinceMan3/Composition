@@ -1928,6 +1928,18 @@ with sync_playwright() as p:
                       out[id] = bad; } return out; }""")
                 for lift, bad in stops.items():
                     check(f'3D gym: {lift}: he only stops where the lift holds, never partway through a move', not bad, str(bad[:5]))
+                # the red and orange muscles agree everywhere: the lift he does, its written definition
+                # (motion/exercises) and the lift list This week is shaded from (which may name fewer helpers)
+                import tomllib
+                shown = page.evaluate("""async () => { const { LIFTS } = await import(new URL('app/figure/lifts.js', document.baseURI)); const list = (await import(new URL('content/lifts.js', document.baseURI))).LIFTS;
+                    const words = s => s.split(',').map(n => n.trim()); const out = {};
+                    for (const [id, name] of [['squat', 'squat'], ['bench', 'bench-press'], ['deadlift', 'deadlift']]) { const l = list.find(x => x.id === name), m = LIFTS[id].muscles;
+                      out[id] = { main: m.primary.map(n => n.replace('-', ' ')), helps: m.helps.map(n => n.replace('-', ' ')), listMain: words(l.works), listHelps: words(l.helps) }; }
+                    return out; }""")
+                for lift, m in shown.items():
+                    d = tomllib.loads((pathlib.Path(__file__).resolve().parents[2] / 'motion' / 'exercises' / f'{lift}.toml').read_text(encoding='utf-8'))['muscles']
+                    check(f'3D gym: {lift}: the lift, its definition and the lift list name the same main and helping muscles',
+                          set(m['main']) == set(d['primary']) == set(m['listMain']) and set(m['helps']) == set(d['helps']) and set(m['listHelps']) <= set(m['helps']), str((m, d)))
                 for i, lift in enumerate(['squat', 'bench', 'deadlift']):
                     page.locator('.map-lift').nth(i).scroll_into_view_if_needed(); page.locator('.map-lift').nth(i).click()
                     worst = 0
