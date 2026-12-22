@@ -305,6 +305,9 @@ export const WORDS = {
     earned: 'Earned',
     putAway: 'Put it away',
     putOut: 'Put it out',
+    // See it before it is earned: shown on the card, and in the garage if it stands where he is, for a few seconds
+    seeIn: { chrome: 'See it in chrome', black: 'See it in black and gold', gold: 'See it in gold', red: 'See it in red', hung: 'See it hung' },
+    previewTag: 'Preview',
     newLabel: 'New in the gym',
     newNote: 'It is in the garage. Put the notebook down and look.',
     newToast: 'New in the gym:',

@@ -148,6 +148,15 @@ export function fillRoom() {
   $('#room-things').replaceChildren(...[...pieces.values()].sort((a, b) => b.place[4] - a.place[4]).map(p => p.el));
   last = ''; if (seenFrom) placeRoom(seenFrom);
 }
+// A thing shown as it would look once earned, for a moment: the same spot, the other picture.
+// fillRoom puts it back the way it really is.
+export function tryOn(id, look) {
+  const had = pieces.get(id);
+  if (!had || !PLACES[look]) return false;
+  had.el.dataset.gym = look; had.el.src = file(look); had.el.classList.add('is-preview'); had.place = PLACES[look];
+  last = ''; if (seenFrom) placeRoom(seenFrom);
+  return true;
+}
 // He walks to another place, or the walls change: the lights dip, and come up on it. The new
 // pictures are ready before the lights go, so nothing fills in while you watch.
 let walking = 0;

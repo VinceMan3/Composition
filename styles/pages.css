@@ -433,6 +433,11 @@
 .gym-bar { height: 8px; border-radius: 4px; background: var(--gym-tile); box-shadow: var(--sunk); overflow: clip; }
 .gym-bar i { display: block; height: 100%; border-radius: 4px; background: linear-gradient(180deg, var(--plate-lit), var(--plate) 45%, var(--plate-deep)); }
 .gym-far { font-size: var(--t-small); font-weight: 600; }
+.gym-sees { display: flex; flex-wrap: wrap; gap: 2px 12px; }
+.gym-see { min-height: 36px; padding: 0; border: 0; background: none; color: var(--ink); font: inherit; font-size: var(--t-small); font-weight: 600; text-decoration: underline; text-decoration-style: dotted; text-underline-offset: 3px; cursor: pointer; }
+.gym-see[aria-pressed=true] { text-decoration-style: solid; }
+.gym-view { position: relative; }
+.gym-tag { position: absolute; left: 6px; top: 6px; padding: 1px 7px; border: 1px dashed currentColor; border-radius: 99px; background: var(--card); color: var(--ink); font-size: var(--t-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
 .gym-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px; }
 .gym-foot .btn { flex: none; white-space: nowrap; }
 .record.is-gym { border-color: var(--edge-key); background: url(../art/paper-grain.webp) 0 0 / 420px 420px, var(--card); }
