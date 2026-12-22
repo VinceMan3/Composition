@@ -4,6 +4,19 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
+## Start here (Dec 22, later): the exercise shorts plan
+**Plan only, nothing built.** Vince asked for 30 to 60 second vertical exercise shorts made from
+written exercise definitions, with OpenSim as the source of truth, checks over a range of bodies,
+a free voice and captions. The plan is `notes/video-plan.md`: the causes of the three lift bugs
+(bench bar through the hand, squat stops halfway, deadlift bar through the shins and two plates
+filed under the building), the tools and their licenses, the milestones and his questions.
+**Next:** his answers and his approval, then milestone 1 (the three bugs fixed, the definitions
+written, OpenSim and Pose2Sim installed, the recording session).
+
+Found on the way: OpenCap's terms forbid for-profit use, so the plan uses Pose2Sim on the laptop
+instead; MuscleWiki, Precision Nutrition and ACE allow no downloads or reuse; the app's
+deadlift and bench highlights disagree with two systematic reviews (section 7 of the plan).
+
 ## Start here (night of Dec 22)
 **The gym is real 3D now, and he lifts in it.** This is the plan in `notes/3d-gym-brief.md`, built overnight. **Next:** Vince's verdict on the stills and on his phone; then the master scene's videos at full quality, moving things (`notes/moving-things.md`), and the anatomy layers.
 
