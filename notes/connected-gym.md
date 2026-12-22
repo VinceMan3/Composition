@@ -59,7 +59,7 @@ About 12 by 10 meters with the lean-to. Bigger than a two-car garage, which is w
   area they are left out, so a neighbor never shows a plain bench you have already turned gold.
   The things that are always there (plate trees, chalk, clocks, boards on the wall) do show.
 - **A little lived in:** rubber mats laid a bit crooked, a fan, a bucket, a towel, a broom, chalk on
-  the floor by the platform, a cord across a beam, a step down into the lean-to.
+  the floor by the platform, a cord across a beam.
 
 ## In the app
 

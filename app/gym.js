@@ -133,13 +133,31 @@ for (const thing of GYM) thing.spot ||= 'rack';
 // with any place. always is what stands there from the start, and wide is what only a
 // wide screen has room for.
 export const SPOTS = [
-  { id: 'rack', wall: 'planks', always: ['dumbbell', 'rack-wall'], wide: ['tree', 'press', 'bag', 'calf', 'preacher', 'kettle2', 'dumbbell2', 'cable'] },
-  { id: 'platform', wall: 'hall', always: ['chalk', 'tree2', 'platform-wall'], wide: ['platform-left', 'platform-right'] },
+  { id: 'rack', wall: 'planks', always: ['dumbbell', 'rack-wall'], wide: ['tree', 'press', 'bag', 'preacher', 'kettle2', 'dumbbell2', 'cable'] },
+  { id: 'platform', wall: 'hall', always: ['chalk', 'tree2', 'platform-wall'], wide: ['platform-left'] },
   { id: 'cables', wall: 'brick', always: ['cables-wall'], wide: ['cables-left', 'cables-right'] },
   { id: 'legs', wall: 'tin', always: ['legs-wall'], wide: ['legs-left', 'legs-right'] },
-  { id: 'iron', wall: 'concrete', always: ['iron-wall'], wide: ['iron-left', 'iron-right'] },
+  { id: 'iron', wall: 'concrete', always: ['iron-wall'], wide: ['iron-left'] },
 ];
 export const WALLS = ['planks', 'brick', 'hall', 'concrete', 'tin'];
+// It is one gym, and these are where its areas are in it (notes/connected-gym.md): meters seen from above,
+// x to the east and y to the north, the spot he stands on and which way he faces, in degrees turning left
+// from north. tools/art/clay/gym.py draws the gym from the same numbers, and OUTLINE is its outside walls.
+export const PLAN = {
+  rack: { at: [0, 0], faces: 0 }, platform: { at: [-4.65, 0.55], faces: 0 }, cables: { at: [1.84, -3.0], faces: -90 },
+  iron: { at: [-1.4, -3.04], faces: 180 }, legs: { at: [-5.24, -3.3], faces: 90 },
+};
+export const OUTLINE = [[-7, 3.71], [-2.3, 3.71], [-2.3, 3.16], [3.4, 3.16], [3.4, -0.1], [5, -0.1], [5, -6.2], [-7, -6.2], [-7, -5.4], [-8.4, -5.4], [-8.4, -1.2], [-7, -1.2]];
+export const DOOR = [[4.6, -6.2], [1.6, -6.2]];
+// Walking from one area to another: which way the room goes past you. 1 is to the right (you turn or step
+// to your left), -1 to the left.
+export function sideOf(from, to) {
+  const a = PLAN[from], b = PLAN[to]; if (!a || !b || from === to) return 0;
+  const turn = ((b.faces - a.faces + 540) % 360) - 180;
+  if (Math.abs(turn) > 1 && Math.abs(turn) < 179) return turn > 0 ? 1 : -1;
+  const r = a.faces * Math.PI / 180, across = (b.at[0] - a.at[0]) * Math.cos(r) + (b.at[1] - a.at[1]) * Math.sin(r);
+  return across < 0 ? 1 : -1;
+}
 export const spotOf = data => SPOTS.find(s => s.id === data.gym?.spot) || SPOTS[0];
 export const wallOf = (data, spot) => (WALLS.includes(data.gym?.walls?.[spot.id]) ? data.gym.walls[spot.id] : spot.wall);
 export const STEPS = GYM.reduce((sum, t) => sum + t.steps.length, 0);

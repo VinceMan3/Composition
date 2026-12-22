@@ -20,6 +20,7 @@ import { muscleCard } from '../musclecard.js';
 import { muscleList, shadeList } from './list.js';
 import { taken, onTaken, space, fillRoom, thingAt, changeRoom, roomPicture } from '../garage.js';
 import { GYM, standing, SPOTS, WALLS, spotOf, wallOf } from '../gym.js';
+import { planDrawing, markPlan } from '../plan.js';
 import { unitOf, show } from '../units.js';
 
 const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -539,13 +540,17 @@ export function render(el, ctx) {
       const spot = spotOf(store.get()), wall = wallOf(store.get(), spot);
       for (const b of strip.querySelectorAll('.map-pose')) b.setAttribute('aria-pressed', String(b.dataset.spot === spot.id || b.dataset.wall === wall));
       poseName.textContent = `${w.spots[spot.id]} · ${w.walls[wall]}`;
+      markPlan(plan, spot.id);
     };
+    const walkTo = id => { sound.play('flick'); putTagAway(); changeRoom(() => { store.update(d => { d.gym ||= {}; d.gym.spot = id; }); mark(); }); };
+    const plan = planDrawing(id => { if (id !== spotOf(store.get()).id) walkTo(id); });
     const tile = (kind, id, name, change) => h('button', { class: 'map-pose', type: 'button', [`data-${kind}`]: id, 'aria-pressed': 'false', 'data-sound': 'none', onClick() {
       sound.play('flick');
       putTagAway();
       changeRoom(() => { store.update(d => { d.gym ||= {}; change(d.gym); }); mark(); });
     } }, h('span', { class: 'map-move-pic' }, roomPicture(kind, id)), h('span', { class: 'sr-only' }, name));
     strip = h('div', { class: 'map-poses map-moves', role: 'group', 'aria-label': w.moveTitle },
+      h('div', { class: 'map-plan' }, plan),
       h('p', { class: 'map-move-head' }, w.moveSpots), h('p', { class: 'map-move-head' }, w.moveWalls),
       SPOTS.flatMap((s, i) => [tile('spot', s.id, w.spots[s.id], g => { g.spot = s.id; }),
         tile('wall', WALLS[i], w.walls[WALLS[i]], g => { g.walls = { ...g.walls, [spotOf(store.get()).id]: WALLS[i] }; })]));

@@ -667,7 +667,18 @@
   aspect-ratio: 1;
   background: var(--poses) calc(var(--col) * 100% / 3) calc(var(--row) * 100% / 3) / 400% 400% no-repeat;
 }
-.map-moves { grid-template-rows: auto repeat(5, minmax(56px, 78px)); }      /* places on the left, walls on the right */
+.map-moves { grid-template-rows: auto auto repeat(5, minmax(56px, 78px)); }      /* the plan, then areas on the left and walls on the right */
+.map-plan { grid-column: 1 / -1; padding: 4px; border-radius: 3px; background: var(--card); }   /* the gym from above (app/plan.js) */
+.plan { display: block; width: 100%; height: auto; }
+.plan-floor { fill: none; stroke: var(--ink); stroke-width: .16; stroke-linejoin: round; }
+.plan-door { stroke: var(--card); stroke-width: .3; }
+.plan-spot { cursor: pointer; }
+.plan-spot line { stroke: var(--ink); stroke-width: .14; stroke-linecap: round; opacity: .45; }
+.plan-dot { fill: var(--ink); opacity: .45; }
+.plan-hit { fill: transparent; }
+.plan-spot :not(.plan-hit) { pointer-events: none; }      /* the whole circle takes the tap */
+.plan-spot.is-here .plan-dot { r: .85; fill: var(--room-mark); opacity: 1; }
+.plan-spot.is-here line { stroke: var(--room-mark); stroke-width: .22; opacity: 1; }
 .map-move-head { align-self: end; padding: 3px 0 2px; border-radius: 3px; background: var(--card); color: var(--ink); font-size: var(--t-small); font-weight: 700; text-align: center; }
 .map-move-pic { display: block; height: 100%; overflow: hidden; border-radius: 2px; }
 .map-move-pic img { display: block; width: 100%; height: 100%; object-fit: cover; }

@@ -5,7 +5,7 @@
 // so he can stand on it. Until the live 3D figure is ready (app/figure/) a
 // still picture of him stands on the very same spot.
 
-import { GYM, lookOf, spotOf, wallOf } from './gym.js';
+import { GYM, lookOf, spotOf, wallOf, sideOf } from './gym.js';
 import { PLACES } from './gymplaces.js';
 
 const $ = s => document.querySelector(s);
@@ -157,25 +157,32 @@ export function tryOn(id, look) {
   last = ''; if (seenFrom) placeRoom(seenFrom);
   return true;
 }
-// He walks to another place, or the walls change: the lights dip, and come up on it. The new
-// pictures are ready before the lights go, so nothing fills in while you watch.
+// He walks to another area, or the walls change. It is one gym, so going to another area is turning and
+// walking inside it: the room goes past the way the plan says (sideOf in app/gym.js), dims for a moment,
+// and the new area comes in from the other side. New walls only dim and come up. The pictures are ready
+// before anything moves, so nothing fills in while you watch.
 let walking = 0;
 export async function changeRoom(change) {
   const turn = ++walking, dip = $('#room-dip'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const from = spotOf(notebook()).id;
   change();
   const data = notebook(), spot = spotOf(data), probe = document.createElement('i');
   probe.className = 'room-probe'; probe.dataset.spot = spot.id; probe.dataset.wall = wallOf(data, spot); document.body.append(probe);
   const seen = getComputedStyle(probe).backgroundImage; probe.remove();
   const wait = [...[...seen.matchAll(/url\("([^"]+)"\)/g)].map(m => m[1]), ...[...standingIn(data, spot).values()].map(file)]
     .map(src => { const img = new Image(); img.src = src; return img.decode().catch(() => {}); });
-  const fade = (to, ms) => dip.animate([{ opacity: getComputedStyle(dip).opacity }, { opacity: to }], { duration: still ? 1 : ms, easing: 'ease', fill: 'forwards' }).finished.catch(() => {});
+  const way = still ? 0 : sideOf(from, spot.id), parts = ['#room-wall', '#room-floor', '#room-things'].map(s => $(s));
+  const fade = (to, ms, easing = 'ease') => dip.animate([{ opacity: getComputedStyle(dip).opacity }, { opacity: to }], { duration: still ? 1 : ms, easing, fill: 'forwards' }).finished.catch(() => {});
+  const go = (a, b, ms, easing) => Promise.all(parts.map(el => el.animate([{ translate: a }, { translate: b }], { duration: ms, easing }).finished.catch(() => {})));
   await Promise.race([Promise.all(wait), new Promise(done => setTimeout(done, 4000))]);
   if (turn !== walking) return;
-  await fade(1, 170);
+  const across = `${(way * 16).toFixed(0)}vw 0`, back = `${(-way * 16).toFixed(0)}vw 0`;
+  await (way ? Promise.all([go('0 0', across, 230, 'cubic-bezier(.5,0,.9,.6)'), fade(1, 230, 'ease-in')]) : fade(1, 170));
   if (turn !== walking) return;
   fillRoom();
   await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
-  if (turn === walking) await fade(0, 320);
+  if (turn !== walking) return;
+  await (way ? Promise.all([go(back, '0 0', 320, 'cubic-bezier(.15,.5,.35,1)'), fade(0, 320, 'ease-out')]) : fade(0, 320));
 }
 // Which thing is at this spot of the screen: the smallest one there. { id, box }
 export function thingAt(x, y) {

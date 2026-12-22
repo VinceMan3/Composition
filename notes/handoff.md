@@ -4,6 +4,18 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
+## Start here (evening of Dec 21)
+**Three of Vince's four pieces are merged:** the neck and chin (PR 55), the previews (PR 56) and one connected gym (PR 57). Moving things is planned, not built: `notes/moving-things.md` has the plan and three questions for him. **Next:** his verdict on the connected gym and the previews, his answers on moving things, then phase 5 of `notes/roadmap.md`.
+
+- **Neck and chin:** the throat is cut back below the jaw (`sculpt.py`, after `body=-sd[sl]`, and the nape is carved the same way or it fills the throat again), with two neck cords, and the back of the jaw is a touch fuller (`face.py`). Cards, page drawings, poses and the still are drawn again.
+- **One connected gym:** `tools/art/clay/gym.py` builds the whole floor (five areas, walls, roof, bulbs, posts, a garage door, a fan, buckets, a broom); `notes/connected-gym.md` has the floor plan and how it is drawn. Each area is seen from where he stands, with the other areas in view where they really are. In the app, going to another area slides the room the way you turn and dims for a moment (`changeRoom` and `sideOf`); the Move strip has a small floor plan on top (`app/plan.js`), tap a dot to walk there. Room pictures are now `art/room-<area>-<wall>-up/down(-wide)(-soft).webp`; the old `garage-*.webp` are gone.
+- **Previews:** each Gym card has "See it in chrome", "See it in gold" (and black and gold, red, hung). The card shows it with a PREVIEW tag for 4 seconds; the one in the garage changes too and breathes (`tryOn` in `app/garage.js`).
+- **Making the gym's pictures** now takes about two and a half hours (`gym.sh`, then `cut.py` for each look, then `bash tools/art/clay/putin.sh` to list the art in `sw.js`). `lib.py` builds its boxes from data now; with `bpy.ops` the whole gym took over ten minutes just to build.
+- **Offline cache:** `composition-v22`.
+- **Weak spots:** an area seen from another one always shows its own kind of wall, not the one picked for it; the earned metals of other areas are left out of the view (they would need every combination drawn), so a gold machine looks plain from across the room; the art grew by about 6 MB; the photographs on the walls still show the older sculpt; turning is a slide of a flat picture, not a real walk.
+
+**Choices made for him:** the floor plan (rack and platform side by side, the cable corner and chest and back across from them, legs in the lean-to; garage door on the cable side), where the two steel posts stand, dropping a few extras that stood where another area now is (the calf raise beside the rack, a plate tree and a spare bench), rubber mats or oak strips under each area, the clutter, the half-second turn with no sound, 4 seconds for a preview, "Area" in the Move strip, and the slimmer throat and jaw numbers.
+
 ## Start here (midday of Dec 21)
 **The gym you build by training is in the app,** with everything from Vince's notes that morning ("complete the gym", more things to earn, make it customizable). `notes/gym-unlocks.md` has the table, how it works, and what he still has to decide. **Next:** his verdict on the look and on the numbers, then moving things around.
 
@@ -12,7 +24,7 @@ Since Dec 18 these notes live in the repository, so Claude Code can read them. T
 - **Every thing is its own picture,** standing at its own distance, so nothing stretches when the camera tips. A check drags both ways and measures.
 - **The figure:** a chin, softer cheeks, true ears, bigger arms and forearms, deeper cuts in the back. Hip and glute muscles show through the trunks when picked. All 46 cards, the poses, the stills and the figures on the pages (now pen drawings, always centered) are drawn again from him.
 - **The dim look keeps its gold** on dividers, the frame and labels.
-- **Making the gym's pictures:** `tools/art/clay/gym.sh` then `cut.py` (its README has the steps; about 25 minutes). Never start it twice: check with `ps -ef | grep gym.sh` first.
+- **Making the gym's pictures:** `tools/art/clay/gym.sh` then `cut.py` (its README has the steps). Never start it twice: check with `ps -ef | grep gym.sh` first.
 - **Weak spots:** the adductor magnus card shows only a sliver (it sits deep); the photographs on the walls show the older sculpt; some machines are partly cut off by the edge of a phone until Move is open and he steps back.
 
 **Choices made for him:** the numbers for the machines, the deadlift bar going by bodyweight, all walls free to pick, the words on the chalkboards, which wall comes with which place, and that a place change dims the lights (no sound).

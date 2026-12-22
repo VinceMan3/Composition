@@ -33,6 +33,7 @@ WY=3.16                       # the face of the back wall
 LAYERS=os.environ.get('LAYERS'); ROOM=os.environ.get('ROOM','planks'); SPACE=os.environ.get('SPACE','rack'); plain_=mat_ if style=='day' else mat; dk=.42 if style!='day' else 1      # the dark look has the same walls, only deeper
 if ROOM!='planks':
     fl=dict(brick=(.045,.047,.05),hall=(.42,.24,.11),concrete=(.035,.037,.04),tin=(.21,.205,.195))[ROOM]; floor=plain_('floor2',[c*dk for c in fl],.55 if ROOM!='hall' else .3,bump=.5 if ROOM!='hall' else .1,scale=160 if ROOM!='tin' else 14,var=.3)
+_preshell=set(bpy.data.objects.keys())
 box((0,-2,-.05),(7,11,.1),floor,bev=0)
 for x in (-1.22,1.22): box((x,-2,.001),(.008,11,.003),paint,bev=0)
 for y in (-2.2,.2,2.6): box((0,y,.001),(7,.008,.003),paint,bev=0)
@@ -100,9 +101,9 @@ def bulb(x,y,z,col,e):
         a=2*math.pi*i/sg; V+=[(r*math.cos(a),r*math.sin(a),h) for r,h in pr]
     k=len(pr); F=[(i*k+j,((i+1)%sg)*k+j,((i+1)%sg)*k+j+1,i*k+j+1) for i in range(sg) for j in range(k-1)]
     me=bpy.data.meshes.new('b'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('b',me); o.location=(x,y,z); bpy.context.collection.objects.link(o); me.materials.append(mat('glow',col,emit=e)); o.visible_shadow=False
-def cable(y,xs):
-    cu=bpy.data.curves.new('cable','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0042; sp=cu.splines.new('BEZIER'); pts=[]; x=-3.0
-    while x<=3.0: pts.append(x); x+=.5
+def cable(y,xs,half=3.0):
+    cu=bpy.data.curves.new('cable','CURVE'); cu.dimensions='3D'; cu.bevel_depth=.0042; sp=cu.splines.new('BEZIER'); pts=[]; x=-half
+    while x<=half: pts.append(x); x+=.5
     pts=sorted(set(round(p,3) for p in pts if min(abs(p-q) for q in xs)>.12)|set(xs)); sp.bezier_points.add(2*len(pts)-2)
     for i,p in enumerate(pts):
         sp.bezier_points[2*i].co=(p,y-.041,BT+.03)
@@ -115,6 +116,10 @@ B={'bulb':1,'comic':1.15,'dim':.45,'stand':.75,'day':.55}[style]
 for x,y,z,c,e in ((-1.02,1.6,2.10,(1,.42,.12),46),(.86,1.6,2.13,(1,.62,.32),34),(-.22,2.85,2.19,(1,.5,.2),28))+(((-2.35,1.6,2.12,(1,.46,.15),34),(2.40,1.6,2.12,(1,.55,.24),34)) if MAP else ()):
     bulb(x,y,z,c,e*B); light('POINT',(x,y,z-.02),(0,0,0),62*B*(.5 if abs(x)>2 else 1 if x>-.5 else 1.25),c,.05)
 cable(1.6,[-2.35,-1.02,.86,2.40] if MAP else [-1.02,.86]); cable(2.85,[-.22])
+GYM=os.environ.get('GYM')
+if GYM:      # one connected gym: gym.py puts up the whole building instead of this one box
+    for o in [o for o in bpy.data.objects if o.name not in _preshell]: bpy.data.objects.remove(o,do_unlink=True)
+    FRONT=[]
 # a barbell the way they are made: thin shaft, shoulder, thick sleeve; plates slide up against the shoulder
 def bar(y,z,cx,half,lbs,sleeve=.26):
     cyl((cx-half,y,z),(cx+half,y,z),.0145,chrome,28)
@@ -313,8 +318,7 @@ def towel(x,y,z,w=.16,l=.34):      # thrown over the bar: down the front, down t
             V.append((x+a*w*(1-.10*min(1,s*3)),y+y_,z+(.019*math.cos(min(1,s/.03)*math.pi/2))-max(0,s-.03)*(1 if t<0 else .8)))
     F=[(j*(n+1)+i,j*(n+1)+i+1,(j+1)*(n+1)+i+1,(j+1)*(n+1)+i) for j in range(m) for i in range(n)]
     me=bpy.data.meshes.new('towel'); me.from_pydata(V,[],F); me.shade_smooth(); o=bpy.data.objects.new('towel',me); bpy.context.collection.objects.link(o); me.materials.append(cloth_); k=o.modifiers.new('s','SOLIDIFY'); k.thickness=.006
-if MAP and SPACE!='rack': thing(None); exec(open('machines.py').read()); spaces(SPACE)
-elif MAP:
+def rack_things(earn=True):      # Papa's corner: everything in it, and with earn the things that wait to be earned
     thing(None)
     rack(0,1.55,1.16,bz=1.46,lbs=None); thing('rack')
     bar(1.4775,1.46,0,1.16/2+.045,(45,35),.24); thing('bar'); towel(.40,1.4775,1.46); thing('towel')
@@ -331,9 +335,9 @@ elif MAP:
                     ('ph-archer',-1.10,1.45,.20),('ph-lat-spread',-.46,1.43,.185),('ph-triceps',-.16,1.43,.17),('ph-kneel',.14,1.43,.17),('ph-biceps',.45,1.43,.20),
                     ('ph-vacuum',-1.46,1.93,.19),('ph-atlas',-1.42,1.46,.18),('ph-thighs',1.72,1.95,.20),('ph-mantis',2.62,1.50,.20)):
         im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
-    flag('flag',2.28,1.93,.56,.36); clock(1.24,2.06,.09); shelf(-2.35,1.62,.56); thing('wall'); rope(-.583,1.25,1.55-.036); thing('rope')      # on the left post of the rack, as the gloves are on the right one
+    flag('flag',2.28,1.93,.56,.36); clock(1.24,2.06,.09); shelf(3.05 if GYM else -2.35,1.62,.56); thing('wall'); rope(-.583,1.25,1.55-.036); thing('rope')      # on the left post of the rack, as the gloves are on the right one
     # what can be earned (app/gym.js): the places that wait for it, and the things. They are only seen in their own pictures (LAYERS)
-    if LAYERS:
+    if LAYERS and earn:
         gx,gz=.583,.745; gy=1.55-.036      # a peg on the front of the right rack post, below his hand
         cyl((gx,gy,gz),(gx,gy-.05,gz+.006),.006,chrome,16); cyl((gx,gy-.05,gz+.006),(gx,gy-.054,gz+.0065),.011,chrome,20); thing('peg')
         px,pz,pw=-.40,.80,.155; ph=pw*1.35
@@ -361,6 +365,10 @@ elif MAP:
             bpy.context.view_layer.update()
             for o in G: o.matrix_world=M@o.matrix_world
             bpy.context.view_layer.update(); thing('gloves')
+if MAP and SPACE!='rack': thing(None); exec(open('machines.py').read()); spaces(SPACE)
+elif MAP:
+    rack_things()
+if GYM: exec(open('gym.py').read())
 if os.environ.get('CHECK'):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); box((0,0,.9),(.62,.40,1.8),red); thing('him')
@@ -377,7 +385,7 @@ if os.environ.get('CHECK'):
             else: gap=min(T[b][0].find_nearest(v)[3] for v in T[a][1][::7]); near.append((gap,a,b))
     print('touching pairs:',bad,'| closest:',', '.join(f'{a} to {b} {g*100:.0f} cm' for g,a,b in sorted(near)[:6]))
     if os.environ['CHECK']!='top': sys.exit(bad>0)
-    cd=bpy.data.cameras.new('top'); cd.type='ORTHO'; cd.ortho_scale=6.8; c_=bpy.data.objects.new('top',cd); c_.location=(0,1.1,2.28); bpy.context.collection.objects.link(c_); sc.camera=c_; light('AREA',(0,-1,2.25),(0,1.2,0),160,(1,.9,.8),2)
+    cd=bpy.data.cameras.new('top'); cd.type='ORTHO'; cd.ortho_scale=TOP[2] if GYM else 6.8; c_=bpy.data.objects.new('top',cd); c_.location=(TOP[0],TOP[1],2.28) if GYM else (0,1.1,2.28); bpy.context.collection.objects.link(c_); sc.camera=c_; light('AREA',(0,-1,2.25),(0,1.2,0),160,(1,.9,.8),2)
     sc.render.resolution_x,sc.render.resolution_y=1000,900; sc.cycles.samples=24; sc.view_settings.exposure=1.5; sc.render.filepath=os.path.abspath(out+'-top.png'); bpy.ops.render.render(write_still=True); sys.exit(bad>0)
 # him
 D=S; skin=clay('clay',D['skin'][0],D['skin'][1],D['skin'][2],sss=.06,amount={'bulb':.85,'comic':1,'dim':1,'stand':.75,'day':.85}[style],grain=.16,rough=.47)

@@ -80,16 +80,22 @@ away, and stand up straight when the camera tips.
 1. Once: `SAVE=gloves.blend` in front of `stickers3d.py` for the boxing sticker keeps the
    modeled gloves. Put the file next to `scene.py`.
 2. Draw them all: `bash gym.sh some-folder` (or `bash gym.sh some-folder day` for one look),
-   in a working copy of this folder that also has the wall pictures (`pic-*.png`). It draws
-   five empty rooms, one for each kind of wall, and then the five places to train: their
-   shadows alone, and each thing alone in each metal. What is done is kept, so a stopped run
-   carries on; delete a `.done` file to have that part drawn again.
+   in a working copy of this folder that also has the wall pictures (`pic-*.png`). It is one
+   connected gym (`gym.py`: the floor plan, the walls, the roof, the bulbs and the clutter), seen
+   from each of the five areas. For each area it draws the room behind it in all five kinds of
+   wall (`GYM=1 BACK=1`), with the other areas' machines standing where they stand, and then that
+   area's shadows and each thing alone in each metal. What is done is kept, so a stopped run
+   carries on; delete a `.done` file to have that part drawn again. About two hours for both looks.
 3. `python cut.py some-folder path/to/art` cuts them out, dims the dark ones, makes the small
    pictures for the Move strip, and prints `PLACES` for `app/gymplaces.js`. It also saves
    `day-rack.png` and so on, each place put back together, to look at.
+4. Copy the pictures into `art/`, put `PLACES` into `app/gymplaces.js`, run
+   `bash tools/art/clay/putin.sh` from the top folder to list every picture in `sw.js`, and raise
+   `CACHE` there.
 
 The machines are modeled in `machines.py`, part by part and in real sizes; `spaces()` at the
 end says what stands where. For a quick look at one place:
-`SPACE=legs ROOM=tin QUICK=1 python scene.py day x out .34 32 mapwide`.
+`SPACE=legs ROOM=tin QUICK=1 python scene.py day x out .34 32 mapwide` (add `GYM=1` for the
+connected gym; `CHECK=top` looks down on the whole floor plan).
 
 What each thing stands for is in `app/gym.js`; the plan is in `notes/gym-unlocks.md`.

@@ -40,12 +40,24 @@ def fin(o,m,bev=.004):
     o.data.materials.append(m)
     if bev: b=o.modifiers.new('b','BEVEL'); b.width=bev; b.segments=2; b.limit_method='ANGLE'
     return o
+# Shapes are made straight from their points rather than with Blender's add-object operators, which
+# get slower with every object already there: a whole gym has thousands.
+CUBE=((0,1,3,2),(4,6,7,5),(0,4,5,1),(2,3,7,6),(0,2,6,4),(1,5,7,3))
+def _made(name,V,F,loc,rot,smooth=None):
+    me=bpy.data.meshes.new(name); me.from_pydata(V,[],F); me.update()
+    if smooth is not None: me.shade_smooth(); me.set_sharp_from_angle(angle=smooth)
+    o=bpy.data.objects.new(name,me); bpy.context.collection.objects.link(o); o.location=loc; o.rotation_euler=rot; return o
+def _cube(s): return [(a*s[0]/2,b*s[1]/2,e*s[2]/2) for a in (-1,1) for b in (-1,1) for e in (-1,1)]
 def box(c,s,m,rot=(0,0,0),bev=.004):
-    bpy.ops.mesh.primitive_cube_add(size=1,location=c,rotation=rot); o=bpy.context.object; o.scale=s; bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); return fin(o,m,bev)
+    return fin(_made('Cube',_cube(s),CUBE,c,rot),m,bev)
 def cyl(a,b,r,m,seg=24,bev=0):
-    a,b=Vector(a),Vector(b); d=b-a; bpy.ops.mesh.primitive_cylinder_add(radius=r,depth=d.length,vertices=seg,location=(a+b)/2,rotation=d.to_track_quat('Z','Y').to_euler()); o=bpy.context.object; bpy.ops.object.shade_smooth_by_angle(angle=.6); return fin(o,m,bev)
+    a,b=Vector(a),Vector(b); d=b-a; L=d.length/2
+    V=[(r*math.cos(2*math.pi*i/seg),r*math.sin(2*math.pi*i/seg),z) for z in (-L,L) for i in range(seg)]
+    F=[(i,(i+1)%seg,seg+(i+1)%seg,seg+i) for i in range(seg)]+[tuple(range(seg,2*seg)),tuple(range(seg-1,-1,-1))]
+    return fin(_made('Cylinder',V,F,(a+b)/2,d.to_track_quat('Z','Y').to_euler(),.6),m,bev)
 def beam(a,b,w,h,m):
-    a,b=Vector(a),Vector(b); d=b-a; bpy.ops.mesh.primitive_cube_add(size=1,location=(a+b)/2,rotation=d.to_track_quat('X','Z').to_euler()); o=bpy.context.object; o.scale=(d.length,w,h); bpy.ops.object.transform_apply(location=False,rotation=False,scale=True); return fin(o,m,.006)
+    a,b=Vector(a),Vector(b); d=b-a
+    return fin(_made('Cube',_cube((d.length,w,h)),CUBE,(a+b)/2,d.to_track_quat('X','Z').to_euler()),m,.006)
 def plate(c,axis,r,m,face=None,th=.045,ink=None,txt='45'):
     """an old deep-dish iron plate, turned on a profile"""
     pr=[(.025,.5),(.07,.5),(.085,.28),(r*.72,.2),(r*.8,.42),(r*.86,.5),(r*.97,.5),(r,.38)]
@@ -58,7 +70,7 @@ def plate(c,axis,r,m,face=None,th=.045,ink=None,txt='45'):
         for j in range(k): F.append((i*k+j,((i+1)%seg)*k+j,((i+1)%seg)*k+(j+1)%k,i*k+(j+1)%k))
     me=bpy.data.meshes.new('plate'); me.from_pydata(V,[],F); me.update(); o=bpy.data.objects.new('plate',me); bpy.context.collection.objects.link(o)
     q=Vector(axis).to_track_quat('Z','Y'); o.location=c; o.rotation_euler=q.to_euler(); me.materials.append(m)
-    bpy.context.view_layer.objects.active=o; o.select_set(True); bpy.ops.object.shade_smooth_by_angle(angle=.5); o.select_set(False)
+    me.shade_smooth(); me.set_sharp_from_angle(angle=.5)
     if ink:
         for s in (0,math.pi):
             cu=bpy.data.curves.new('t','FONT'); cu.body=txt; cu.size=r*.34; cu.extrude=.003; cu.align_x='CENTER'; cu.align_y='CENTER'; t=bpy.data.objects.new('t',cu); bpy.context.collection.objects.link(t)
