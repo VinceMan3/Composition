@@ -1,9 +1,9 @@
 """The gym, cut into its pictures: python cut.py folder path/to/art
 
 The folder is what scene.py leaves with LAYERS, for day and for bulb (gym.sh runs it all):
-  walls/<wall>/     the empty room with one kind of wall
-  spaces/<space>/   the shadows of one place to train, and each thing standing in it
-Makes the rooms (art/garage-*.webp), the shadows (art/shade-*.webp), every standing thing
+  rooms/<area>/<wall>/  the room behind one area, with one kind of wall (one connected gym, gym.py)
+  spaces/<area>/        the shadows of one area, and each thing standing in it
+Makes the rooms (art/room-<area>-<wall>-up.webp and so on), the shadows (art/shade-*.webp), every standing thing
 in every metal (art/gym-*.webp), all again with -down for the dark gym, and the list for
 app/gymplaces.js: where each picture sits, in meters from the spot he stands on."""
 import sys, os, json, numpy as np, bpy
@@ -19,11 +19,11 @@ def jump(a, t):
     return e
 fit = lambda a, h, w: np.pad(a[:2 * h, :2 * w], ((0, max(0, 2 * h - a.shape[0])), (0, max(0, 2 * w - a.shape[1])), (0, 0)), 'edge')      # rounding can lose a dot
 lum = lambda c: c @ [.2126, .7152, .0722]
-places = {}; WALLS = [w for w in ('planks', 'brick', 'hall', 'concrete', 'tin') if os.path.isdir(f'{src}/walls/{w}')]; SPACES = [d for d in ('rack', 'platform', 'cables', 'legs', 'iron') if os.path.isdir(f'{src}/spaces/{d}')]
+places = {}; KINDS = ('planks', 'brick', 'hall', 'concrete', 'tin'); SPACES = [d for d in ('rack', 'platform', 'cables', 'legs', 'iron') if os.path.isdir(f'{src}/spaces/{d}')]
 COMES = dict(rack='planks', platform='hall', cables='brick', legs='tin', iron='concrete')      # the walls each place comes with, as in app/gym.js
 for look in only:
     day = look == 'day'; tail = '' if day else '-down'; nm = 'up' if day else 'down'; have = lambda d: os.path.exists(f'{src}/{d}/{look}.done')
-    W, H = json.load(open(f'{src}/walls/planks/{look}.json'))['size']; k = 2 * W / 2160
+    W, H = json.load(open(f'{src}/rooms/rack/planks/{look}.json'))['size']; k = 2 * W / 2160
     yy, xx = np.mgrid[-1:1:H * 1j, -1:1:W * 1j]; vig = 1 - (.16 if day else .5) * np.clip(np.hypot(xx * .8, yy * .75) - .45, 0, 1) ** 1.5
     def inked(C, A, N, v):      # the same hand as post.py: a little crisper, thin ink on the edges, a glow round what is bright
         C = np.clip(C + .55 * (C - ni.gaussian_filter(C, (1.1, 1.1, 0))), 0, None); depth = A[..., 2] * 12
@@ -39,27 +39,31 @@ for look in only:
     def dim(a, G, lamps=False):      # the bulbs turned low, the corners left dark: one light for the room and everything in it
         if day: return a
         L = lum(a ** 2.2); gl = np.clip((L - .75) / .25, 0, 1)[..., None] if lamps else 0; b = a ** 2.2 * G[..., None] * [1.0, .93, .82]; return np.clip(b * (1 - gl * .8) + a ** 2.2 * [1, .86, .62] * gl * .8, 0, 1) ** (1 / 2.2)
-    for wall in WALLS:
-        if not have(f'walls/{wall}'): continue
-        C, A, N = get(f'walls/{wall}', 'room'); room = inked(C[..., :3], A, N, vig)
-        if wall == 'planks':
-            plain = C[..., :3]; back = room
-            if not day: pool = ni.gaussian_filter(lum(room ** 2.2), W * .07); pool /= np.percentile(pool, 99.5); gain = .20 + .30 * np.clip(pool, 0, 1) ** .6
-        im = dimmed[wall] = save(dim(room, gain, True)); small(im, f'wall-{wall}', (-1.0, 1.05, 1.0, 1.24), (150, 186)); end_ = '' if wall == 'planks' else f'-{wall}'
-        for end, pic in (('', im.crop(mid)), ('-wide', im)):
-            if end: pic = pic.resize((2800, round(2800 * H / W)), Image.LANCZOS)
-            f_ = f'{out}/garage-{nm}{end_}{end}.webp'; pic.save(f_, quality=72 if not end else 50, method=6); total += os.path.getsize(f_); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/garage-{nm}{end_}{end}-soft.webp', quality=70, method=6)
+    plains, gains = {}, {}
+    for sp in SPACES:      # the room behind each area, in every kind of wall: its own kind first, which lights its things
+        for wall in sorted(KINDS, key=lambda k: k != COMES[sp]):
+            if not have(f'rooms/{sp}/{wall}'): continue
+            C, A, N = get(f'rooms/{sp}/{wall}', 'room'); room = inked(C[..., :3], A, N, vig)
+            if wall == COMES[sp]:
+                plains[sp] = C[..., :3]; gains[sp] = np.ones((H, W))
+                if not day: pool = ni.gaussian_filter(lum(room ** 2.2), W * .07); pool /= np.percentile(pool, 99.5); gains[sp] = .20 + .30 * np.clip(pool, 0, 1) ** .6
+            im = save(dim(room, gains.get(sp, gain), True))
+            if wall == COMES[sp]: dimmed[sp] = im
+            if sp == 'rack': small(im, f'wall-{wall}', (-1.0, 1.05, 1.0, 1.24), (150, 186))
+            for end, pic in (('', im.crop(mid)), ('-wide', im)):
+                if end: pic = pic.resize((2800, round(2800 * H / W)), Image.LANCZOS)
+                f_ = f'{out}/room-{sp}-{wall}-{nm}{end}.webp'; pic.save(f_, quality=72 if not end else 50, method=6); total += os.path.getsize(f_); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/room-{sp}-{wall}-{nm}{end}-soft.webp', quality=70, method=6)
     print(look, 'walls', total // 1024, 'KB')
     for sp in SPACES:
         d = f'spaces/{sp}'; total = 0
         if not have(d): continue
-        J = json.load(open(f'{src}/{d}/{look}.json')); q = rd(f'{src}/{d}/{look}-shade-c.png'); al = np.clip(q[..., 3:] * 1.05 - .02, 0, 1); q = np.dstack([dim(np.clip(q[..., :3], 0, 1) * vig[..., None], gain), al]); im = save(q, 'RGBA'); whole = dimmed[COMES[sp]].copy().convert('RGBA'); whole.alpha_composite(im); stand = []
+        J = json.load(open(f'{src}/{d}/{look}.json')); q = rd(f'{src}/{d}/{look}-shade-c.png'); al = np.clip(q[..., 3:] * 1.05 - .02, 0, 1); q = np.dstack([dim(np.clip(q[..., :3], 0, 1) * vig[..., None], gains[sp]), al]); im = save(q, 'RGBA'); whole = dimmed[sp].copy().convert('RGBA'); whole.alpha_composite(im); stand = []
         for end, pic, width in (('', im.crop(mid), 740), ('-wide', im, 1600)): f_ = f'{out}/shade-{sp}{tail}{end}.webp'; pic.resize((width, round(width * pic.height / pic.width)), Image.LANCZOS).save(f_, quality=60, method=6, alpha_quality=70); total += os.path.getsize(f_)
         for name, bx in J['box'].items():
             if name in ('room', 'shade'): continue
             base = next((name[:-len(e)] for e in ('-chrome', '-gold', '-black') if name.endswith(e) and name[:-len(e)] in J['box'] and not os.path.exists(f'{src}/{d}/{look}-{name}-a.png')), name)
             c = rd(f'{src}/{d}/{look}-{name}-c.png'); a, n = (rd(f'{src}/{d}/{look}-{base}-{t}.png') for t in 'an'); h, w_ = c.shape[:2]; X, Y = round(bx[0] * W), H - round(bx[3] * H)
-            al = c[..., 3:]; under = plain[Y:Y + h, X:X + w_]; G = gain[Y:Y + h, X:X + w_] * (1.25 if name.endswith(('-gold', '-chrome', '-black')) else 1)
+            al = c[..., 3:]; under = plains[sp][Y:Y + h, X:X + w_]; G = gains[sp][Y:Y + h, X:X + w_] * (1.25 if name.endswith(('-gold', '-chrome', '-black')) else 1)
             pic = dim(inked(under * (1 - al) + c[..., :3] * al, fit(a, h, w_), fit(n, h, w_), vig[Y:Y + h, X:X + w_]), G)
             ys, xs = np.nonzero(al[..., 0] > .02); t, b_, l_, r = max(0, ys.min() - 1), ys.max() + 2, max(0, xs.min() - 1), xs.max() + 2
             q = np.dstack([pic, al[..., 0]])[t:b_, l_:r]; X += l_; Y += t; far = name in FAR; p = save(q, 'RGBA'); stand.append((-J['y'][name], X, Y, p) if name == base else None)

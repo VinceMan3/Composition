@@ -57,8 +57,8 @@
   --opening-light: rgba(255, 255, 255, .8);      /* the screen while the app gets ready: the bulb, the line, the words */
   --opening-track: rgba(35, 66, 92, .16);
   --opening-ink: #2C557C;
-  --room: url(../art/garage-up.webp);            /* Papa's garage, behind the notebook and around him: by day */
-  --room-soft: url(../art/garage-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
+  --room: url(../art/room-rack-planks-up.webp);            /* Papa's garage, behind the notebook and around him: by day */
+  --room-soft: url(../art/room-rack-planks-up-soft.webp);  /* the same, out of focus, for when you zoom in on him */
   --poses: url(../art/poses-blue.webp);          /* the little pictures of his poses */
   --him: url(../art/him-up.webp);                /* a still picture of him, until the live one is ready */
   --pad-card: #A0C7DE;         /* the cover's card, under its picture */
@@ -205,8 +205,8 @@
   --opening-light: rgba(150, 110, 200, .16);
   --opening-track: rgba(236, 232, 225, .16);
   --opening-ink: #CFC8D8;
-  --room: url(../art/garage-down.webp);          /* lights down */
-  --room-soft: url(../art/garage-down-soft.webp);
+  --room: url(../art/room-rack-planks-down.webp);          /* lights down */
+  --room-soft: url(../art/room-rack-planks-down-soft.webp);
   --poses: url(../art/poses.webp);
   --him: url(../art/him-down.webp);
   --pad-card: #67393C;         /* the cover's card, under its picture */
@@ -273,6 +273,6 @@
 
 /* A wide screen gets a wider picture of the same garage (WIDER in app/garage.js). */
 @media (min-width: 620px) {
-  :root { --room: url(../art/garage-up-wide.webp); --room-soft: url(../art/garage-up-wide-soft.webp); }
-  :root[data-look="garage"] { --room: url(../art/garage-down-wide.webp); --room-soft: url(../art/garage-down-wide-soft.webp); }
+  :root { --room: url(../art/room-rack-planks-up-wide.webp); --room-soft: url(../art/room-rack-planks-up-wide-soft.webp); }
+  :root[data-look="garage"] { --room: url(../art/room-rack-planks-down-wide.webp); --room-soft: url(../art/room-rack-planks-down-wide-soft.webp); }
 }

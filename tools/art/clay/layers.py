@@ -32,6 +32,8 @@ if SPACE!='rack': KIT={
          'iron-wall':(['wall'],3.14,{'':{}}),'iron-right':(['far right'],.95,{'':{}}),'iron-left':(['far left'],1.40,{'':{}})},
  'platform':{'floorbar':(['deadlift bar'],1.53,{'':{},'-chrome':{'iron':shine,'raised':iron},'-gold':{'iron':gold,'raised':goldin,'chrome':gold}}),'stands':(['squat stands'],2.78,{'':{},'-chrome':{'paint':shine},'-gold':{'paint':gold,'chrome':gold}}),
              'chalk':(['chalk'],.22,{'':{}}),'tree2':(['tree here'],.70,{'':{}}),'platform-wall':(['wall'],3.14,{'':{}}),'platform-left':(['far left'],1.05,{'':{}}),'platform-right':(['far right'],1.60,{'':{}})}}[SPACE]
+if GYM:
+    for k_ in KITDROP.get(SPACE,[]): KIT.pop(k_,None)
 only=os.environ.get('ONLY','').split(); DIR=os.path.abspath(LAYERS); os.makedirs(DIR,exist_ok=True)
 mine={k:[o for t_ in v[0] for o in THINGS[t_]] for k,v in KIT.items()}; waits=[o for t_ in ('photo','cup','gloves') for o in THINGS.get(t_,[])]      # not in the room until earned: no shadow either
 loose=sorted({o for v in mine.values() for o in v},key=lambda o:o.name); allo=[o for o in bpy.data.objects if o.type in ('MESH','CURVE','FONT')]
@@ -52,9 +54,10 @@ def swap(objs,how):
             if to: old.append((sl,sl.material)); sl.link='OBJECT'; sl.material=to
     return old
 flat=[o for t_ in ('platform',) for o in THINGS.get(t_,[])]      # lies on the floor, so it goes with the shadows
-jobs=[('room' if SPACE=='none' else 'shade',[],{},[0,1,0,1],None)] if not only or 'shade' in only else []
+BACK=os.environ.get('BACK')      # only the room behind him, with the things of his own area taken out
+jobs=[('room' if SPACE=='none' or BACK else 'shade',[],{},[0,1,0,1],None)] if not only or 'shade' in only else []
 for k,(t_,y,fin) in KIT.items():
-    if not only or k.split('-')[0] in only:
+    if (not only or k.split('-')[0] in only) and not BACK:
         for f_,how in fin.items(): jobs.append((k+f_,mine[k],how,frame_of(mine[k]),()))
 had=f'{DIR}/{style}.json'; had=json.load(open(had))['box'] if only and os.path.exists(had) else {}      # with ONLY, the ones drawn before stay
 json.dump({'size':RES,'y':{k+f_:v[1] for k,v in KIT.items() for f_ in v[2]},'box':{**had,**{j[0]:j[3] for j in jobs}}},open(f'{DIR}/{style}.json','w'))

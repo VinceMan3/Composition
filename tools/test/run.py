@@ -1047,7 +1047,7 @@ with sync_playwright() as p:
 
     # ---------- the cover screen while it gets ready ----------
     ctx = browser.new_context(service_workers='block', viewport={'width': 390, 'height': 844}); page = ctx.new_page(); errors = []; wire(page, errors)
-    page.route('**/garage-up.webp', lambda r: (time.sleep(.8), r.continue_()))
+    page.route('**/room-rack-planks-up.webp', lambda r: (time.sleep(.8), r.continue_()))
     page.goto(BASE, wait_until='commit', opened=False); page.wait_for_function("document.querySelector('.opening-note')?.textContent", timeout=15000)
     first = page.evaluate("[document.querySelector('.opening-note').textContent, document.elementFromPoint(195, 800).closest('.opening') !== null]")
     check('opening: a screen says it is getting ready, and covers everything', first == ['Getting the garage ready', True], str(first))
@@ -1057,7 +1057,7 @@ with sync_playwright() as p:
     page.wait_for_function("!document.querySelector('#opening')"); check('opening: and then it is gone', True)
     if '_local' not in BASE:   # every picture on the opening screen's list is really in, from the right folder
         got = page.evaluate("performance.getEntriesByType('resource').map(e => e.name).filter(n => n.includes('/art/'))")
-        want_ = ['garage-up', 'garage-up-soft', 'him-up', 'poses-blue', 'page-lay', 'pad-front', 'pad-under', 'pad-strip', 'pad-mark', 'pad-name', 'pad-rings', 'pad-rings2', 'paper-grain', 'ink-stamp']
+        want_ = ['room-rack-planks-up', 'room-rack-planks-up-soft', 'him-up', 'poses-blue', 'page-lay', 'pad-front', 'pad-under', 'pad-strip', 'pad-mark', 'pad-name', 'pad-rings', 'pad-rings2', 'paper-grain', 'ink-stamp']
         lost = [n for n in want_ if not any(g.endswith(f'/Composition/art/{n}.webp') for g in got)]
         check('opening: every picture it waits for comes from the right folder', not lost, str(lost))
     check('opening: no errors', not errors, '; '.join(errors[:4])); ctx.close()
@@ -1552,8 +1552,8 @@ with sync_playwright() as p:
     up = page.evaluate(room)
     page.evaluate("document.documentElement.dataset.look = 'garage'")
     down = page.evaluate(room)
-    check('the room: lights up for the paper look, lights down for the dim garage', 'garage-up' in up and 'garage-down' in down, up + ' / ' + down)
-    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [next(x for x in u.split('"') if '/garage-' in x) for u in (up, down)])
+    check('the room: lights up for the paper look, lights down for the dim garage', 'room-rack-planks-up' in up and 'room-rack-planks-down' in down, up + ' / ' + down)
+    sizes = page.evaluate("""async pics => Promise.all(pics.map(async p => { const i = new Image(); i.src = p; await i.decode(); return i.naturalWidth; }))""", [next(x for x in u.split('"') if '/room-' in x) for u in (up, down)])
     check('the room: both pictures load, sharp enough for a phone', min(sizes) >= 1000, str(sizes))
     check('the room: no errors', errors == [], str(errors))
     ctx.close()
@@ -1697,7 +1697,12 @@ with sync_playwright() as p:
         page.click(f'.map-moves [data-spot={_spot}]'); page.wait_for_function(f"document.getElementById('garage').dataset.spot === '{_spot}'", timeout=8000); page.wait_for_timeout(600)
         check(f'move: {_spot} has its own walls and its own things', page.evaluate("document.getElementById('garage').dataset.wall") == _wall and page.locator(f'.room-thing[data-thing={_has}]').count() == 1 and page.evaluate(loaded) == [], str(page.evaluate(loaded)))
         check(f'move: the lights are up again in {_spot}', page.evaluate("+getComputedStyle(document.getElementById('room-dip')).opacity") == 0)
+        check(f'move: {_spot} has the picture of its own area, and its dot lights on the floor plan', f'room-{_spot}-{_wall}-' in page.evaluate("getComputedStyle(document.getElementById('room-wall')).backgroundImage") and page.evaluate("document.querySelector('.map-plan .is-here')?.dataset.area") == _spot)
+        check(f'move: the walk ends with everything back in place in {_spot}', page.evaluate("[...document.querySelectorAll('#room-wall,#room-floor,#room-things')].every(e => !e.getAnimations().length && (getComputedStyle(e).translate === 'none' || getComputedStyle(e).translate === '0px'))"), page.evaluate("[...document.querySelectorAll('#room-wall,#room-floor,#room-things')].map(e => getComputedStyle(e).translate)"))
         page.screenshot(path=f'{OUT}/garage-{_spot}.png')
+    page.click('.map-plan [data-area=platform] .plan-hit'); page.wait_for_function("document.getElementById('garage').dataset.spot === 'platform'", timeout=8000); page.wait_for_timeout(700)
+    check('move: a tap on the floor plan walks him to that area', page.evaluate("document.querySelector('.map-plan .is-here')?.dataset.area") == 'platform' and saved(page)['gym']['spot'] == 'platform')
+    page.click('.map-moves [data-spot=rack]'); page.wait_for_function("document.getElementById('garage').dataset.spot === 'rack'", timeout=8000); page.wait_for_timeout(700)
     page.click('.map-moves [data-wall=brick]'); page.wait_for_function("document.getElementById('garage').dataset.wall === 'brick'", timeout=8000)
     check('move: any wall goes with any place, and it is kept', saved(page)['gym']['walls'] == {'rack': 'brick'} and 'brick' in page.evaluate("getComputedStyle(document.getElementById('room-wall')).backgroundImage")[-200:] if '_local' not in BASE else True)
     page.click('.map-move-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
