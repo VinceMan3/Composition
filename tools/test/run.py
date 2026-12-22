@@ -88,6 +88,19 @@ for _f in sorted(f for f in os.listdir(os.path.join(REPO, 'art')) if f.startswit
     check(f'{_f} is under 250 KB', os.path.getsize(os.path.join(REPO, 'art', _f)) < 250e3)
 _missing = [f'room-{a}-{w}-{l}{e}.webp' for a in ('rack', 'platform', 'cables', 'iron', 'legs') for w in ('planks', 'brick', 'hall', 'concrete', 'tin') for l in ('up', 'down') for e in ('', '-wide', '-soft', '-wide-soft') if not os.path.exists(os.path.join(REPO, 'art', f'room-{a}-{w}-{l}{e}.webp'))]
 check('the connected gym: every area has its room in every wall, both lights, both sizes', not _missing, str(_missing[:4]))
+# The gym in real 3D (model/gym, made by tools/art/clay/export.py, glb.py and gymship.py).
+_gym = os.path.join(REPO, 'model/gym')
+_pieces = json.load(open(os.path.join(_gym, 'pieces.json')))
+_files = sorted({v['file'] for v in _pieces['pieces'].values()})
+_need = [f'gym-{f}.glb' for f in _files] + [f'{l}-{f}.webp' for f in _files for l in ('day', 'dim')]
+check('3D gym: every piece of it, and its light in both looks, is there', all(os.path.exists(os.path.join(_gym, f)) for f in _need), str([f for f in _need if not os.path.exists(os.path.join(_gym, f))]))
+_gz = [f for f in _need if f.endswith('.glb') and open(os.path.join(_gym, f), 'rb').read(2) != b'\x1f\x8b']
+check('3D gym: its shapes are squeezed small for the phone', not _gz, str(_gz))
+_mb = sum(os.path.getsize(os.path.join(_gym, f)) for f in _need if f.startswith(('gym-main', 'day-main', 'gym-planks', 'day-planks'))) / 1e6
+check('3D gym: the first look (the gym and one wall) is under 12 MB to fetch', _mb < 12, f'{_mb:.1f} MB')
+_lifts = open(os.path.join(REPO, 'app/figure/lifts.js'), encoding='utf-8').read()
+_named = set(re.findall(r"bar: '([^']+)'", _lifts)) | {n for g in re.findall(r"(?:hide|show): \[([^\]]*)\]", _lifts) for n in re.findall(r"'([^']+)'", g)}
+check('3D gym: every bar and bench the lifts use is a piece of the gym', _named <= set(_pieces['pieces']), str(sorted(_named - set(_pieces['pieces']))))
 
 with sync_playwright() as p:
     # No 3D here, so these checks cover the flat drawing (what phones without
@@ -1823,7 +1836,7 @@ with sync_playwright() as p:
         page.click('.tc-close'); page.wait_for_timeout(700)
         check('3D: with the card put away, the notebook peeks again', page.evaluate("document.querySelector('.tabs').getBoundingClientRect().top - document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad').getBoundingClientRect().top") > 25)
         page.click('.map-pose-btn'); page.wait_for_timeout(500)
-        rows = page.locator('.map-pose').all_inner_texts()
+        rows = page.locator('.map-pose:not(.map-lift)').all_inner_texts()
         check('3D: the pose list has Stand relaxed and all 15 poses', len(rows) == 16 and rows[0] == 'Stand relaxed' and 'Kneeling classic' in rows, str(rows))
         page.click('.map-pose:has-text("Back double biceps")'); page.wait_for_timeout(1600)
         check('3D: picking a pose turns the figure to the judges, and the strip stays for the next one', page.locator('.map-poses').count() == 1 and page.text_content('.map-heading') == 'Back', page.text_content('.map-heading'))
@@ -1832,7 +1845,7 @@ with sync_playwright() as p:
         if '_local' not in page.url:   # the preview is one packed file, so the figure can't be asked where he is there
             him = page.evaluate("(async () => { const m = await import('./app/figure/map3d.js'); const rs = [...(await m.seen()).values()], s = document.querySelector('.map-stage').getBoundingClientRect(); return [Math.min(...rs.map(r => r.left)) + s.left, Math.max(...rs.map(r => r.right)) + s.left]; })()")
             check('3D: he stands beside the pictures of the poses, not behind them', him[0] >= box('.map-stage')['x'] and him[1] <= box('.map-poses')['x'] + 2, str([him, box('.map-poses')]))
-        check('3D: every picture of a pose is big enough to tap, and off the sheet', page.locator('.map-pose').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)") and page.evaluate("fetch('art/poses.webp').then(r => r.ok)"))
+        check('3D: every picture of a pose is big enough to tap, and off the sheet', page.locator('.map-pose:not(.map-lift)').evaluate_all("els => els.every(e => e.offsetWidth >= 44 && e.offsetHeight >= 44)") and page.evaluate("fetch('art/poses.webp').then(r => r.ok)"))
         page.click('.map-pose-btn'); page.wait_for_function("!document.querySelector('.map-poses')", timeout=5000)
         check('3D: the strip puts away', page.get_attribute('.map-pose-btn', 'aria-expanded') == 'false')
         check('3D: there is no Turn button, a finger turns him', not page.locator('.map-turn').is_visible())
@@ -1868,6 +1881,36 @@ with sync_playwright() as p:
         check('3D: the name, the group, the number and "tap to flip" show however the card leans', hides == [], str(hides[:4]))
         page.click('.tc-close'); tab(page, 'today'); tab(page, 'map'); page.wait_for_timeout(500)
         check('3D: coming back finds it at once, without loading the model again', page.locator('.map-stage.is-3d').count() == 1 and len([u for u in loads if u.endswith(('.bin', 'figure-0.txt'))]) == 1, str(loads))
+        # the gym in real 3D (app/figure/gym3d.js) and the lifts done in it (app/figure/lifts.js)
+        if '_local' in page.url:      # the one-file preview has no room for the gym: the pictures stay
+            page.wait_for_timeout(1500)
+            check('3D gym: the preview keeps the room pictures', page.locator('#garage.is-3d').count() == 0)
+        else:
+            try: page.wait_for_selector('#garage.is-3d', state='attached', timeout=60000); gym_in = True
+            except Exception: gym_in = False
+            check('3D gym: the real gym loads behind him', gym_in)
+            if gym_in:
+                check('3D gym: its pictures step aside, so the room shows once', page.evaluate("getComputedStyle(document.getElementById('room-wall')).visibility") == 'hidden')
+                page.click('.map-pose-btn'); page.wait_for_timeout(400)
+                names = [t.strip() for t in page.locator('.map-lift').all_inner_texts()]
+                check('3D gym: the Pose strip has the three lifts', [n.lower() for n in names] == ['squat', 'bench press', 'deadlift'], str(names))
+                for i, lift in enumerate(['squat', 'bench', 'deadlift']):
+                    page.locator('.map-lift').nth(i).scroll_into_view_if_needed(); page.locator('.map-lift').nth(i).click()
+                    worst = 0
+                    for _ in range(6):      # through the lift: feet on their spots, hands on the bar
+                        page.wait_for_timeout(700)
+                        miss = page.evaluate("(async () => (await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure()).lifter.miss())()")
+                        worst = max([worst] + (miss or [9]))
+                    check(f'3D gym: {lift}: feet stay planted and hands stay on the bar (within 2 cm)', worst < 0.02, f'{worst:.3f} m')
+                    check(f'3D gym: {lift}: its button shows it is on', page.locator('.map-lift[aria-pressed="true"]').count() == 1)
+                    if i == 0:      # and its words can be read on it (the light words on the deep color)
+                        ratio = page.evaluate("""() => { const b = document.querySelector('.map-lift[aria-pressed="true"]'), cs = getComputedStyle(b);
+                            const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+                            const a = lum(cs.color), c = lum(cs.backgroundColor); return (Math.max(a, c) + .05) / (Math.min(a, c) + .05); }""")
+                        check('3D gym: the lift he is doing reads clearly on its button', ratio >= 4.5, f'{ratio:.1f} to 1')
+                page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(400)
+                check('3D gym: a pose ends the lift', page.evaluate("(async () => (await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure()).lifter.playing())()") is None)
+                page.click('.map-pose-btn'); page.wait_for_timeout(300)
     check('3D: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
     ctx, page, errors = open_app(gl, reduced_motion='reduce')

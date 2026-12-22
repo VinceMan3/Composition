@@ -30,7 +30,7 @@ iron_=mat('iron',(.022,.021,.022),.42,.75,bump=.35,scale=150,var=.45); raised=ma
 chrome=mat('chrome',(.62,.61,.60),.2,1,bump=.03,scale=90); silver=mat('silver',(.50,.50,.50),.33,1,bump=.10,scale=160,var=.22); cord=mat('cord',(.012,.011,.011),.5); brass=mat('brass',(.35,.20,.07),.35,1); nail=mat('nail',(.09,.08,.075),.5,.9)
 WY=3.16                       # the face of the back wall
 # the walls and floor of the Map's gym: ROOM=planks (Papa's garage), brick, hall, concrete or tin. SPACE says which things stand in it
-LAYERS=os.environ.get('LAYERS'); ROOM=os.environ.get('ROOM','planks'); SPACE=os.environ.get('SPACE','rack'); plain_=mat_ if style=='day' else mat; dk=.42 if style!='day' else 1      # the dark look has the same walls, only deeper
+LAYERS=os.environ.get('LAYERS'); EXPORT=os.environ.get('EXPORT'); ROOM=os.environ.get('ROOM','planks'); SPACE=os.environ.get('SPACE','rack'); plain_=mat_ if style=='day' else mat; dk=.42 if style!='day' else 1      # the dark look has the same walls, only deeper
 if ROOM!='planks':
     fl=dict(brick=(.045,.047,.05),hall=(.42,.24,.11),concrete=(.035,.037,.04),tin=(.21,.205,.195))[ROOM]; floor=plain_('floor2',[c*dk for c in fl],.55 if ROOM!='hall' else .3,bump=.5 if ROOM!='hall' else .1,scale=160 if ROOM!='tin' else 14,var=.3)
 _preshell=set(bpy.data.objects.keys())
@@ -337,7 +337,7 @@ def rack_things(earn=True):      # Papa's corner: everything in it, and with ear
         im=bpy.data.images.load(os.path.abspath(f'pic-{k}.png')); pic(k,x,z,w,w*im.size[1]/im.size[0])
     flag('flag',2.28,1.93,.56,.36); clock(1.24,2.06,.09); shelf(3.05 if GYM else -2.35,1.62,.56); thing('wall'); rope(-.583,1.25,1.55-.036); thing('rope')      # on the left post of the rack, as the gloves are on the right one
     # what can be earned (app/gym.js): the places that wait for it, and the things. They are only seen in their own pictures (LAYERS)
-    if LAYERS and earn:
+    if (LAYERS or EXPORT) and earn:
         gx,gz=.583,.745; gy=1.55-.036      # a peg on the front of the right rack post, below his hand
         cyl((gx,gy,gz),(gx,gy-.05,gz+.006),.006,chrome,16); cyl((gx,gy-.05,gz+.006),(gx,gy-.054,gz+.0065),.011,chrome,20); thing('peg')
         px,pz,pw=-.40,.80,.155; ph=pw*1.35
@@ -369,6 +369,7 @@ if MAP and SPACE!='rack': thing(None); exec(open('machines.py').read()); spaces(
 elif MAP:
     rack_things()
 if GYM: exec(open('gym.py').read())
+if EXPORT: exec(open('export.py').read()); sys.exit()      # the whole gym as real 3D, for the app and for videos (export.py)
 if os.environ.get('CHECK'):
     from mathutils.bvhtree import BVHTree
     bpy.context.view_layer.update(); dg=bpy.context.evaluated_depsgraph_get(); box((0,0,.9),(.62,.40,1.8),red); thing('him')

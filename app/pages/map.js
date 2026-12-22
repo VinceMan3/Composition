@@ -519,8 +519,14 @@ export function render(el, ctx) {
         mark(id);
       },
     }, h('span', { class: 'map-pose-pic', style: `--col: ${i % 4}; --row: ${Math.floor(i / 4)}`, 'aria-hidden': 'true' }), h('span', { class: 'sr-only' }, name));
+    // the lifts, once the real gym is in: he goes to the rack, the bench or the platform and does it
+    const lift = id => h('button', { class: 'map-pose map-lift', type: 'button', 'data-pose': `lift:${id}`, 'aria-pressed': 'false', 'data-sound': 'none', onClick() {
+      sound.play('flick');
+      if (f3.lift(id)) mark(`lift:${id}`);
+    } }, w.lifts[id]);
     strip = h('div', { class: 'map-poses', role: 'group', 'aria-label': w.poseTitle },
-      picture('', w.relax, 0), three.POSES.map((p, i) => picture(p.id, w.poses[p.id] || p.name, i + 1)));
+      picture('', w.relax, 0), three.POSES.map((p, i) => picture(p.id, w.poses[p.id] || p.name, i + 1)),
+      f3.canLift() ? [h('p', { class: 'map-move-head map-lift-head' }, w.liftsTitle), ...['squat', 'bench', 'deadlift'].map(lift)] : []);
     strip.style.top = `${space.top()}px`;
     stage.append(strip, poseName);
     stage.classList.add('is-posing');
@@ -608,6 +614,7 @@ export function render(el, ctx) {
       spun(side) { if (side !== state.view) { state.view = side; drawHeader(); save(); } },
       turned(side) { state.view = side; drawHeader(); save(); if (card) pan(); },
       zoomed(on) { zoomOut.hidden = !on; },
+      lifted() { showWeek(state.week); },     // a lift lit its own muscles: put the shading back
     });
     if (gone) return;
     if (!c) { ctx.toPaper(); return; }

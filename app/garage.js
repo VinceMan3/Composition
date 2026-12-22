@@ -5,7 +5,7 @@
 // so he can stand on it. Until the live 3D figure is ready (app/figure/) a
 // still picture of him stands on the very same spot.
 
-import { GYM, lookOf, spotOf, wallOf, sideOf } from './gym.js';
+import { GYM, SPOTS, lookOf, spotOf, wallOf, sideOf } from './gym.js';
 import { PLACES } from './gymplaces.js';
 
 const $ = s => document.querySelector(s);
@@ -131,6 +131,7 @@ function standingIn(data, spot) {
 }
 // Puts it all out. Done again when the Map opens.
 export function fillRoom() {
+  refresh3d();
   const data = notebook(), spot = spotOf(data), out = standingIn(data, spot), el = $('#garage');
   el.dataset.spot = spot.id; el.dataset.wall = wallOf(data, spot);      // which room and shadows: styles/rooms.css
   for (const [id, { el }] of pieces) if (!out.has(id)) { el.remove(); pieces.delete(id); }
@@ -151,6 +152,7 @@ export function fillRoom() {
 // A thing shown as it would look once earned, for a moment: the same spot, the other picture.
 // fillRoom puts it back the way it really is.
 export function tryOn(id, look) {
+  if (gym3d) { const data = notebook(); gym3d.setThings(gym3d.piecesFor(GYM.map(t => [t.id, t.id === id ? look : lookOf(data, t)]))); }
   const had = pieces.get(id);
   if (!had || !PLACES[look]) return false;
   had.el.dataset.gym = look; had.el.src = file(look); had.el.classList.add('is-preview'); had.place = PLACES[look];
@@ -163,6 +165,16 @@ export function tryOn(id, look) {
 // before anything moves, so nothing fills in while you watch.
 let walking = 0;
 export async function changeRoom(change) {
+  if (gym3d) {      // the real gym: he walks there through it
+    const from = spotOf(notebook()).id;
+    change();
+    const data = notebook(), spot = spotOf(data);
+    fillRoom();
+    $('#garage').dataset.spot = spot.id; $('#garage').dataset.wall = wallOf(data, spot);
+    await gym3d.setWalls(wallsOf(data));
+    gym3d.setArea(spot.id, { walk: from !== spot.id && !matchMedia('(prefers-reduced-motion: reduce)').matches });
+    return;
+  }
   const turn = ++walking, dip = $('#room-dip'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const from = spotOf(notebook()).id;
   change();
@@ -184,6 +196,33 @@ export async function changeRoom(change) {
   if (turn !== walking) return;
   await (way ? Promise.all([go(back, '0 0', 320, 'cubic-bezier(.15,.5,.35,1)'), fade(0, 320, 'ease-out')]) : fade(0, 320));
 }
+// ---------- the gym in real 3D (app/figure/gym3d.js), once the live figure is here
+// Until it is in, and wherever it can't be drawn, the pictures above stand in for it.
+let gym3d = null;
+const wallsOf = data => Object.fromEntries(SPOTS.map(s => [s.id, wallOf(data, s)]));
+const lightsOf = () => (dark() ? 'dim' : 'day');
+export async function gymIn3D(fig) {
+  // the one-file preview (tools/build-preview.py) has no room for the gym's files: it keeps the pictures
+  if (gym3d || window.COMPOSITION_MODEL || new URLSearchParams(location.search).has('flat')) return;
+  try {
+    const mod = await import('./figure/gym3d.js'), data = notebook();
+    const g = await mod.addGym(fig, { look: lightsOf(), area: spotOf(data).id, walls: wallsOf(data), things: mod.piecesFor(GYM.map(t => [t.id, lookOf(data, t)])) });
+    g.piecesFor = mod.piecesFor;
+    gym3d = g;
+    $('#garage').classList.add('is-3d');
+    refresh3d();
+  } catch (e) { console.warn('the 3D gym could not load; the pictures stay', e); }
+}
+function refresh3d() {
+  if (!gym3d) return;
+  const data = notebook();
+  gym3d.setThings(gym3d.piecesFor(GYM.map(t => [t.id, lookOf(data, t)])));
+  gym3d.setWalls(wallsOf(data));
+  gym3d.setLook(lightsOf());
+}
+export const gymIsLive = () => !!gym3d;
+export const gymNow = () => gym3d;
+
 // Which thing is at this spot of the screen: the smallest one there. { id, box }
 export function thingAt(x, y) {
   let best = null;
@@ -202,5 +241,5 @@ export function startGarage({ withHim, data }) {
   fillRoom();
   addEventListener('resize', () => { stand(); fillRoom(); });
   // the lights go up or down: the same things, drawn in the other light
-  new MutationObserver(() => { for (const img of document.querySelectorAll('img[data-gym]')) img.src = file(img.dataset.gym); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
+  new MutationObserver(() => { for (const img of document.querySelectorAll('img[data-gym]')) img.src = file(img.dataset.gym); gym3d?.setLook(lightsOf()); }).observe(document.documentElement, { attributes: true, attributeFilter: ['data-look'] });
 }

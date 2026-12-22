@@ -29,8 +29,12 @@ About 40 more pictures per look (things times spots times metals), roughly 3 MB 
 and an extra hour of rendering. The art pipeline already draws each thing alone, so this
 is adding spots to `spaces()` and a loop to `gym.sh`.
 
-## Questions for Vince
+## Vince's answers (Dec 22)
 
-1. Which things should move? My pick: kettlebells, dumbbells, chalk, plate tree, spare bench.
-2. Two or three spots per area?
-3. Should moving be in the Move strip (with the walls and areas) or on the thing's own tag?
+1. Which things move: kettlebells, dumbbells, chalk, plate tree, spare bench (agreed).
+2. Three spots per area.
+3. Moving lives in the Move strip. If that gets to be too much for the strip, give the gym
+   design its own tab in the notebook.
+
+Note: once the gym is fully 3D (see `notes/3d-gym-brief.md`), the "new pictures per spot"
+cost above goes away: a thing is moved in the 3D scene and the light and shadow follow it.
