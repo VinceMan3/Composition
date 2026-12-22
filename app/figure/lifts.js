@@ -93,8 +93,8 @@ export const LIFTS = {
       [0.0, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
       [0.7, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
       [1.45, { bar: 0.50, lean: 46, ahead: 0.03, out: 0.01, head: -16 }],
-      [2.25, { bar: 0.80, lean: -2, ahead: -0.03, out: 0.025, head: 0 }],
-      [2.85, { bar: 0.80, lean: -2, ahead: -0.03, out: 0.025, head: 0 }],
+      [2.25, { bar: 0.80, lean: -5, ahead: -0.10, out: 0.03, head: 0 }],
+      [2.85, { bar: 0.80, lean: -5, ahead: -0.10, out: 0.03, head: 0 }],
       [3.55, { bar: 0.50, lean: 46, ahead: 0.03, out: 0.01, head: -16 }],
       [4.3, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
       [4.9, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
@@ -154,9 +154,11 @@ export function at(keys, t) {
 
 // How far the front of his thigh and shin is from the bone, from hip to knee and from knee
 // to ankle, every tenth of the way (measured on the model, Dec 22): what the deadlift bar must clear.
+// (The shin's numbers are 5 mm under the widest skin, so at the start the bar meets the shins; the
+// checks measure the real skin and fail if the bar goes more than 5 mm into it.)
 const FRONT = {
   thigh: [0.065, 0.073, 0.087, 0.099, 0.103, 0.103, 0.098, 0.095, 0.095, 0.080, 0.053],
-  shin: [0.054, 0.046, 0.041, 0.044, 0.044, 0.041, 0.035, 0.027, 0.022, 0.030],
+  shin: [0.049, 0.041, 0.036, 0.039, 0.039, 0.036, 0.030, 0.022, 0.017, 0.025],
 };
 
 // Turn the rest direction `d0` (with the way the joint bends, p0) onto d1 (bending toward p1).
@@ -235,8 +237,8 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     return worst;
   }
 
-  // One moment of a lift: returns where the middle of the bar is, in his directions.
-  function pose(L, p) {
+  // His body and legs at one moment, without the arms: where the bar is, and each foot's spot.
+  function place(L, p) {
     const lying = !!L.lying, floor = L.floor || 0;
     const spec = {
       body: lying ? { spine: { bend: -p.arch }, head: { bend: 8 } } : { pelvis: { bend: p.lean * 0.85 }, spine: { bend: p.lean * 0.15 }, head: { bend: p.head || 0 } },
@@ -273,7 +275,7 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     }
     world();
 
-    const F = L.feet, want = [];
+    const F = L.feet;
     const spots = legs.map(g => {
       if (lying) {
         const side = g.m;      // his left is away from the camera now
@@ -285,20 +287,31 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     const sink = () => {
       if (lying) return;
       const short = Math.max(...legs.map((g, i) => {
-        const hip = rig.posHead[g.thigh], to = spots[i].ankle, up = hip.y - to.y, flat = Math.hypot(hip.x - to.x, hip.z - to.z), most = (g.l1 + g.l2) * 0.998;
+        const hip = rig.posHead[g.thigh], to = spots[i].ankle, up = hip.y - to.y, flat = Math.hypot(hip.x - to.x, hip.z - to.z), most = (g.l1 + g.l2) * 0.9995;
         return flat < most ? up - Math.sqrt(most * most - flat * flat) : 0;
       }));
       if (short > 0) { rig.root.y -= short; rig.update({ ground: false }); world(); }
     };
     sink();
     legsTo(spots);
-    // the deadlift: where his shins or thighs would be in the bar's way, he sits back from it
-    // until they only touch (the bar stays over the middle of his feet)
-    if (L === LIFTS.deadlift) for (let k = 0; k < 10; k++) {
-      const into = intoLegs(barAt);
-      if (into <= 0.0005) break;
-      rig.root.z -= into; rig.update({ ground: false }); world();
-      sink(); legsTo(spots);
+    return { barAt, spots };
+  }
+
+  // One moment of a lift: returns where the middle of the bar is, in his directions.
+  function pose(L, p) {
+    const lying = !!L.lying, want = [];
+    let { barAt, spots } = place(L, p);
+    // the deadlift: where his shins or thighs would be in the bar's way, his hips go up and back
+    // (he leans over more, his shoulders still over the bar) until they only touch it
+    if (L === LIFTS.deadlift) {
+      const tryLean = lean => { ({ barAt, spots } = place(L, { ...p, lean })); return intoLegs(barAt) <= 0.0005; };
+      let bad = p.lean, good = p.lean;
+      for (let k = 0; k < 16 && intoLegs(barAt) > 0.0005; k++) { bad = good; good += Math.max(0.5, intoLegs(barAt) * 200); tryLean(good); }
+      // then narrow it down, so he leans only as far as he must
+      if (good !== bad) {
+        for (let k = 0; k < 5; k++) { const mid = (bad + good) / 2; if (tryLean(mid)) good = mid; else bad = mid; }
+        tryLean(good);
+      }
     }
     for (const [i, g] of legs.entries()) want.push([g.foot, spots[i].ankle]);
 
