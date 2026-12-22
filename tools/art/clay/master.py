@@ -127,7 +127,7 @@ try:
     cy.device = 'GPU'
 except Exception as e: print('no graphics card for Cycles:', e)
 cy.samples = int(os.environ.get('SAMPLES', 24 if QUICK else 64)); cy.use_denoising = True
-sc.render.resolution_x, sc.render.resolution_y = (360, 640) if QUICK else (1080, 1920); sc.render.resolution_percentage = 100
+sc.render.resolution_x, sc.render.resolution_y = (360, 640) if QUICK else (1080, 1920) if os.environ.get('FULL') else (720, 1280); sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = 'AgX'; sc.view_settings.look = 'AgX - Medium High Contrast'
 bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(OUT, f'master-{LIFT}.blend')))
 ims = sc.render.image_settings
