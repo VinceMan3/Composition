@@ -12,6 +12,18 @@ written definition of the exercise and of the body doing it.
 **The order:** squat, bench press and deadlift built and fully checked first; then curl,
 overhead press, row, pull-up and lunge. Accuracy before looks.
 
+**Approved by Vince, Dec 22.** His answers to the questions:
+1. OpenCap: use Pose2Sim on the laptop.
+2. The default body: the current figure (1.73 m).
+3. Bodies: the 5th to 95th percentile of adult men (ANSUR II); women's proportions later.
+4. Squat depth: hip crease 3 cm below the top of the knee, a 0.3 to 0.6 s pause.
+5. Voice: male, American, upbeat.
+6. Captions: a line at a time.
+7. Scripts: Claude drafts, Vince approves before rendering.
+8. Where: YouTube Shorts, TikTok and Reels (so every safe area must hold for all three);
+   probably not in the app.
+9. Downloads: OK to install OpenSim, Pose2Sim, Kokoro and espeak-ng.
+
 ---
 
 ## 1. The three bugs, and why they happen
