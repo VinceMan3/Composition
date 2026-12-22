@@ -1,8 +1,20 @@
-# Composition: where things stand (Dec 21, 2026)
+# Composition: where things stand (Dec 22, 2026)
 
 Read this first in any new session about Composition, whether in Claude Code on Vince's computer or in a claude.ai chat. `CLAUDE.md` holds the working rules; `README.md` and `tools/README.md` explain how the code fits together; this doc is the status. The other notes live next to it: `notes/roadmap.md` (the plan to finish the app), `notes/muscle-map-plan.md`, `notes/feel-plan.md`, `notes/programs-plan.md` (dropped for now).
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
+
+## Start here (night of Dec 22)
+**The gym is real 3D now, and he lifts in it.** This is the plan in `notes/3d-gym-brief.md`, built overnight. **Next:** Vince's verdict on the stills and on his phone; then the master scene's videos at full quality, moving things (`notes/moving-things.md`), and the anatomy layers.
+
+- **The gym in the app** is the whole of `gym.py` as real shapes, drawn live with him by `app/figure/gym3d.js` (three.js, one file, no build). The light of the bulbs is baked into pictures, so the phone does no lighting; both looks have their own (`model/gym/day-*.webp`, `dim-*.webp`). Each wall kind is its own piece, so the wall picked for each area shows. Earned metals, put away things and the try-on previews work as before (`refresh3d` and `tryOn` in `app/garage.js`). The old room pictures stay for phones that can't draw 3D, while it loads, and in the one-file preview.
+- **Spinning him leaves the room still on screen,** as the pictures did; during a lift the camera goes round him instead.
+- **The lifts:** Pose has a Lifts row (Squat, Bench press, Deadlift). He walks to the rack or the platform and does it on a loop, the main muscles red and the helpers orange, until you pick a pose. The moves are worked out in `app/figure/lifts.js` from the key positions in `notes/lifts.md`: feet are held flat on their spots and hands round the bar by two-bone reaching, both checked to within 2 cm (they land within 1 mm). The flat bench comes out only for the bench press; the incline bench and the towel step aside.
+- **Making it:** `tools/art/clay/README.md`, "The gym in real 3D": `export.py` (about 20 minutes a look), then `glb.py` and `gymship.py`. Raise `CACHE` in `sw.js` with every new export (`composition-v23` now).
+- **The master scene for videos:** `tools/art/clay/liftrec.py` records each lift from the app, frame by frame; `master.py` opens the exported gym, rebuilds him in Blender from `model/figure.*` (same skin, bones and weights), keys the lift onto his bones, moves the bar with him and renders a phone-shaped video with Cycles.
+- **Weak spots:** the photographs on the walls bake to dark smudges (each gets too few pixels); the bench press camera looks down steeply so the near plate stays out of the way; the bottom of the deadlift sits a little low in the hips; plates do not slide on sleeves and machines do not move yet; the gym is about 6 MB to fetch the first time (then kept); and not timed on a real iPhone yet, only the iPhone check.
+
+**Choices made for him:** high-bar squat, conventional deadlift, a medium bench grip; the lift loops with no sound; the camera angles; the room staying still when he spins outside a lift; the garage door half up in both looks (one shape serves both); the flat bench's size and place under the rack.
 
 ## Start here (evening of Dec 21)
 **Three of Vince's four pieces are merged:** the neck and chin (PR 55), the previews (PR 56) and one connected gym (PR 57). Moving things is planned, not built: `notes/moving-things.md` has the plan and three questions for him. **Next:** his verdict on the connected gym and the previews, his answers on moving things, then phase 5 of `notes/roadmap.md`.

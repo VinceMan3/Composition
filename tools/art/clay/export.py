@@ -14,7 +14,7 @@
 # Baking: Cycles works out the light falling on every surface once, bulbs and bounces and shadows,
 # and keeps it in a picture. The app then only has to look the colour up: it looks like the
 # renders and costs a phone almost nothing.
-import bmesh, json, numpy as np
+import bmesh, json, re, numpy as np
 OUT = os.path.abspath(EXPORT); os.makedirs(OUT, exist_ok=True)
 SIZE = int(os.environ.get('SIZE', 4096)); WSIZE = int(os.environ.get('WSIZE', 2048)); SAMPLES = int(os.environ.get('SAMPLES', 256))
 STAGE = os.environ.get('STAGE', 'all')
@@ -78,16 +78,34 @@ def shown(g, kind=None):      # while baking: the walls of one kind, or each are
     w = g.split('/')
     if w[0] not in ('wall', 'mat'): return True
     return w[2] == (kind or default[w[1]])
+# SHAPES=out/day/gym.blend: take the shapes (and their layout in the pictures) of a look already made,
+# so both looks' pictures fit the very same shapes. Left to itself, each look comes out a little
+# different here and there (a kettlebell turned another way), and its light would not line up.
+SHAPES = os.environ.get('SHAPES')
+if SHAPES:
+    names = [g for g in pieces]
+    with bpy.data.libraries.load(os.path.abspath(SHAPES)) as (src, dst): dst.meshes = [n for n in names if n in src.meshes]
+    took = [n for n in names if n in src.meshes]
+    for g, me in zip(took, dst.meshes):
+        for i, m in enumerate(me.materials):      # their paint, our light: each material by its name in this look
+            base = re.sub(r'\.\d{3}$', '', m.name) if m else None
+            if base and base in bpy.data.materials and bpy.data.materials[base] is not m: me.materials[i] = bpy.data.materials[base]
+        old = pieces[g].data; pieces[g].data = me; bpy.data.meshes.remove(old); me.name = g
+    say('shapes from', SHAPES, len(took), 'of', len(names))
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'gym.blend'))
 say('saved gym.blend')
 if STAGE == 'count': sys.exit()
 
 # ---------- 2. one flat map of every surface per picture, laid out so nothing overlaps
 ATLASES = sorted({atlas(g) for g in pieces})
-for p in pieces.values():
-    me = p.data
-    while me.uv_layers: me.uv_layers.remove(me.uv_layers[0])
-    me.uv_layers.new(name='light')
+for p in ([] if SHAPES else pieces.values()):
+    me = p.data      # a new layout for the light, next to its own ('UVMap': the photos read their pictures through it)
+    if 'light' in me.uv_layers: me.uv_layers.remove(me.uv_layers['light'])
+    for u in [u for u in me.uv_layers if u.name != 'UVMap']: me.uv_layers.remove(u)
+    lt = me.uv_layers.new(name='light'); me.uv_layers.active = lt; lt.active_render = True      # both on the light one, or the bake crashes
+for m in {m for p in pieces.values() for m in p.data.materials if m and m.node_tree}:      # so every picture says which layout it reads
+    for nd in [n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.name != 'bake' and not n.inputs['Vector'].is_linked]:
+        uv = m.node_tree.nodes.new('ShaderNodeUVMap'); uv.uv_map = 'UVMap'; m.node_tree.links.new(uv.outputs['UV'], nd.inputs['Vector'])
 def unwrap(objs, margin):
     for o in bpy.context.view_layer.objects: o.select_set(False)
     for o in objs: o.select_set(True)
@@ -106,7 +124,7 @@ def unwrap(objs, margin):
     if lo.min() < 0 or lo.min() + s > 1:
         for o, u in zip(objs, uvs): o.data.uv_layers['light'].data.foreach_set('uv', ((u - lo) / s * (1 - 2 * margin) + margin).ravel())
         say('squeezed', round(float(s), 3))
-for a in ATLASES:
+for a in ([] if SHAPES else ATLASES):
     size = SIZE if a == 'light-main' else WSIZE
     unwrap([pieces[g] for g in pieces if atlas(g) == a], 2 / size)
     say('laid out', a)
@@ -118,7 +136,7 @@ sc.cycles.samples = SAMPLES; sc.cycles.use_denoising = False
 bk = sc.render.bake; bk.use_clear = True; bk.margin = 6; bk.margin_type = 'EXTEND'; bk.target = 'IMAGE_TEXTURES'
 mats = {m for p in pieces.values() for m in p.data.materials if m}
 for m in mats:
-    nd = m.node_tree.nodes.new('ShaderNodeTexImage'); nd.name = 'bake'; nd.interpolation = 'Linear'
+    nd = m.node_tree.nodes.get('bake') or m.node_tree.nodes.new('ShaderNodeTexImage'); nd.name = 'bake'; nd.interpolation = 'Linear'
     nd.select = True; m.node_tree.nodes.active = nd
 for a in ATLASES:
     kind = a.split('-', 1)[1]; kind = None if kind == 'main' else kind; size = SIZE if a == 'light-main' else WSIZE

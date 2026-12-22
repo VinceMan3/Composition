@@ -63,6 +63,7 @@ no build step. Put the folder on any web host and it runs.
   out in pounds.
 - `app/store.js` saves to the device and makes backups.
 - `app/figure/`: the live 3D figure on the Map tab (`map3d.js` runs it; `poses.js` holds the 15 poses and the Flex it moves as joint angles; three.js is kept here too). He is made of clay. He loads once the app is open and nobody has touched it for a moment; until then a still picture (`art/him-*.webp`) stands on the same spot. The model is `model/figure.bin` (3 MB) and `model/figure.json`, made by `tools/art/clay/`. Phones without WebGL2 get the flat drawing on paper instead. The offline copy keeps the model once saved (see `KEEP` in `sw.js`); a new model needs a new `CACHE` name.
+- `app/figure/gym3d.js` draws the gym as real 3D around him (`model/gym/`, made by `tools/art/clay/export.py`; the light is baked into its pictures), and `app/figure/lifts.js` has him do the squat, bench press and deadlift in it, from the Pose strip. Until the gym is in, and in the one-file preview, the room pictures stand in for it.
 - `app/feel.js` and `styles/feel.css`: how things move under the thumb (springs, sliding switch highlights, the tab highlighter, buttons that fill and check, find boxes that open). The spring is `--spring` in `styles/motion.css`; `--spring-time` makes everything softer or snappier.
 - `app/sound.js` builds every sound from scratch; there are no sound files.
 - `app/ui.js` has small helpers the pages share.

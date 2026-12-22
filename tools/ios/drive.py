@@ -108,6 +108,18 @@ for spot in ('platform', 'cables', 'legs', 'iron'):
     expect(f'he stands in {spot}, lights up, every picture there', js("return document.getElementById('garage').dataset.spot === arguments[0] && +getComputedStyle(document.getElementById('room-dip')).opacity === 0 && [...document.querySelectorAll('.room-thing')].every(i => i.naturalWidth)", spot)); steady(spot); shot(f'5-{spot}')
 tap('.map-moves [data-wall="brick"]'); time.sleep(3); expect('the walls change', js("return document.getElementById('garage').dataset.wall") == 'brick'); shot('6-brick')
 tap('.map-move-btn'); time.sleep(1); expect('and the strip puts away', js("return !document.querySelector('.map-moves')"))
+# the gym in real 3D, and a lift done in it
+for _ in range(60):
+    if js("return document.getElementById('garage').classList.contains('is-3d')"): break
+    time.sleep(1)
+expect('the real 3D gym loads', js("return document.getElementById('garage').classList.contains('is-3d')")); shot('7-gym3d')
+with Film('lift'):
+    tap('.map-pose-btn'); time.sleep(1)
+    js("document.querySelectorAll('.map-lift')[0].scrollIntoView({block: 'nearest'})"); time.sleep(.5)
+    js(LOG); tap('.map-lift'); time.sleep(3); steady('squat')
+    expect('Squat: he squats, hands on the bar, feet down', js("return import(new URL('app/figure/map3d.js', document.baseURI).href).then(m => m.figure()).then(f => f.lifter.playing() === 'squat' && Math.max(...f.lifter.miss()) < 0.02)"))
+    shot('8-squat')
+    tap('.map-pose-btn'); time.sleep(1)
 print('page errors', js('return errs')); shot('4-end')
 d.quit()
 print('\n'.join(['', f'{len(bad)} went wrong'] + bad))

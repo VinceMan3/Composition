@@ -43,7 +43,7 @@ export const LIFTS = {
   },
   bench: {
     station: { x: 0, y: 0.35, h: 0 }, bar: 'rack/bar', hide: ['rack/towel', 'rack/bench'], show: ['lift/flat bench'], lying: true,
-    feet: { reach: 0.40, half: 0.36, toe: 18 }, grip: 0.40, pron: 85,
+    feet: { reach: 0.42, half: 0.27, toe: 15 }, grip: 0.40, pron: 85,
     elbows: m => [0.35, -1, -m * 0.9],
     muscles: { primary: ['chest', 'front-delts', 'triceps'], helps: ['lats', 'upper-back', 'side-delts', 'forearms'] },
     // drop: how far the bar is down from arms straight (0) to on the chest (1); toward: the bar toward his feet
@@ -247,6 +247,12 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     LIFTS,
     playing: () => lift,
     miss: () => miss && [...miss],      // feet, then hands, in meters
+    // One moment of a lift, for the videos made in Blender (tools/art/clay/liftrec.py): each bone's
+    // turn from standing, where his feet are, where the bar is, and which muscles are lit.
+    sample(id, t) {
+      const L = LIFTS[id], b = pose(L, at(L.keys, t));
+      return { root: rig.root.toArray(), q: rig.q.map(q => q.toArray()), bar: b.toArray(), station: L.station, barPiece: L.bar, hide: L.hide || [], show: L.show || [], lying: !!L.lying, heat: Object.fromEntries(heatOf(L)), long: L.keys[L.keys.length - 1][0] };
+    },
     start(id) {
       const L = LIFTS[id];
       if (!L || !gym) return false;
