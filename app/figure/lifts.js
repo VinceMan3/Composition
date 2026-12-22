@@ -382,6 +382,16 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     held: () => held && held.map(h => [...h]),      // each hand: index, middle, ring, pinky, thumb reached the bar
     // Measured on the skin, for the checks: how close the skin of each hand's palm comes to the
     // bar (0 is touching, less is into it), and how much of him is pushed into the bar.
+    // How deep the squat is, on his skin, as a judge sees it from the side: the top of his thigh
+    // over the hip joint, and the top of his knee (meters up from the floor).
+    depth() {
+      skin ||= makeSkin(fig);
+      const hip = rig.posHead[I('thigh.l')], knee = rig.posHead[I('shin.l')];
+      return {
+        thigh: skin.top(['thigh.l'], p => Math.abs(p[0] - hip.x) < 0.04 && Math.abs(p[2] - hip.z) < 0.015),
+        knee: skin.top(['thigh.l', 'shin.l'], p => Math.hypot(p[0] - knee.x, p[1] - knee.y, p[2] - knee.z) < 0.055),
+      };
+    },
     touch(bones) {
       if (!line) return null;
       skin ||= makeSkin(fig);

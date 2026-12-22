@@ -1,0 +1,26 @@
+# The figure in the app, measured from model/figure.json (Dec 22). Lengths in meters, joint to joint;
+# the share of his height is in the note. His mobility is what the lifts need of him today.
+
+name = "The figure"
+height = 1.73
+sex = "male"
+
+[segments]
+thigh = 0.410          # 0.237 of height
+shin = 0.367           # 0.212, knee to ankle
+upper_arm = 0.293      # 0.169
+forearm = 0.248        # 0.143
+hand = 0.178           # 0.103, wrist to the tip of the middle finger
+trunk = 0.610          # 0.352, hip joints to the base of the neck
+shoulders = 0.354      # 0.205, between the shoulder joints
+hips = 0.177           # 0.102, between the hip joints
+
+[thickness]            # how far the skin is from the bone, where the bar can touch (measured on the model)
+palm = 0.016           # in front of the hand bone
+fingers = 0.010        # each finger, about
+thigh_front = 0.103    # at its widest, mid thigh
+shin_front = 0.054     # just under the knee
+
+[mobility]             # what the lifts ask of him (degrees)
+knee_bend = 120        # at the bottom of the squat
+hip_bend = 125         # thigh against trunk at the bottom of the squat

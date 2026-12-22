@@ -1,0 +1,35 @@
+# Bench press, medium grip, touch and go with a short touch on the chest.
+# Distances in meters, angles in degrees, times in seconds.
+
+name = "Bench press"
+equipment = "barbell, 20 kg, 29 mm shaft; a flat bench"        # ipf_rules
+
+[body]
+on_the_bench = "head, upper back and hips on the pad; feet flat on the floor"   # ipf_rules
+arch = 9                             # choice: a small arch of the upper back
+
+[grip]
+width = 0.80                         # from the middle of one hand to the other; the rules allow up to 81 cm between the forefingers: ipf_rules
+hold = "full grip, thumbs round"
+bar_in_hand = 0.85                   # choice: across the top of the palm. Coaches put it lower, on the heel of the hand; on this figure the thumb muscle is too firm for that without the bar going into it
+wrist_back = 25                      # choice: bent back so the bar is over the forearm
+
+[bar]
+path = "down to the lower chest, a little toward the feet, then back up over the shoulders (a J)"   # duffey_challis2007
+toward_feet = 0.07                   # choice: how far toward his feet it touches
+squash = 0.005                       # choice: how far it may press into his chest at the touch
+
+[phases]
+set   = { time = 0.6, hold = true }
+down  = { time = 2.0 }               # choice
+touch = { time = 0.2, hold = true }
+up    = { time = 1.3 }               # choice
+top   = { time = 0.7, hold = true }
+
+[limits]
+contact = "head, upper back and hips stay on the bench, feet on the floor"
+stops = "only in the holds"
+
+[muscles]
+primary = ["chest", "triceps"]       # stastny2017: the chest and triceps work about as hard as each other, both harder than the front delts
+helps = ["front delts", "lats", "upper back", "side delts", "forearms"]

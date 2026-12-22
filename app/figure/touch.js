@@ -61,6 +61,12 @@ export function makeSkin(fig) {
       }
       return { gap, inside };
     },
+    // the highest point of the skin of these bones that `keep` lets through (keep gets [x, y, z])
+    top(bones, keep) {
+      let best = -Infinity;
+      for (const b of bones) for (const i of byBone.get(rig.index(b)) || []) { const p = posed(i); if (p[1] > best && keep(p)) best = p[1]; }
+      return best;
+    },
     // the same, bone by bone: each bone's nearest gap (for finding what is in the way)
     each(bar, bones) {
       const out = {};

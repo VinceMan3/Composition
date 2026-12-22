@@ -24,8 +24,11 @@ NEAR = 1.75      # anything all of whose parts are more than this in front of hi
 def T(area):      # an area's own frame, in the plan
     (x, y), h, _ = AREAS[area]; return Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(h), 4, 'Z')
 TOA = T(SPACE).inverted()      # the plan, as seen from where he stands now
-def made(fn):
-    before = set(bpy.data.objects.keys()); fn(); return [o for o in bpy.data.objects if o.name not in before]
+_made = [0]
+def made(fn):      # what fn makes: everything there before is marked first (on the object, not by name, see thing())
+    _made[0] += 1; n = _made[0]
+    for o in bpy.data.objects: o['_before'] = n
+    fn(); return [o for o in bpy.data.objects if o.get('_before') != n]
 def hold(objs, M):      # things made in some other frame, put where they belong in this one
     e = bpy.data.objects.new('frame', None); bpy.context.collection.objects.link(e); e.matrix_world = M
     for o in objs:

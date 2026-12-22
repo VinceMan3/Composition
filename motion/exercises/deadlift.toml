@@ -1,0 +1,46 @@
+# Conventional deadlift, from the floor to standing and back down.
+# Distances in meters, angles in degrees, times in seconds.
+
+name = "Conventional deadlift"
+equipment = "barbell, 20 kg, 29 mm shaft; plates 45 cm across, so the bar starts 22.5 cm up"   # ipf_rules
+
+[bar]
+over = "mid foot"                    # choice (the usual coaching rule): the bar starts over the middle of the foot and goes up near straight
+drift = 0.04                         # choice: how far it may wander forward
+shins = "touching at the start, never crossing"     # choice, checked on the skin
+squash = 0.005                       # choice: how far it may press into his shins or thighs
+
+[grip]
+width = 0.51                         # choice: just outside the legs
+hold = "double overhand, thumbs round"
+bar_in_hand = 0.92                   # choice: in the hook of the fingers
+wrist_back = 0                       # the wrist straight, the arms hanging
+
+[feet]
+heels_apart = 0.26                   # choice: about hip width
+toes_out = 10                        # choice
+flat = true
+
+[start]
+shoulders = "a little ahead of the bar"    # choice (the usual coaching rule)
+hips = "as high as they must be for the shins to clear the bar"   # worked out on his body, every frame
+order = "the knees straighten first, then the hips"   # hales2009 (the squat does both together; the deadlift in sequence). Not checked yet: milestone 4
+
+[lockout]
+stand = "tall: knees and hips straight, shoulders behind the bar, the bar against the thighs"   # ipf_rules
+
+[phases]
+set     = { time = 0.7, hold = true }
+up      = { time = 1.55 }            # choice
+lockout = { time = 0.6, hold = true }
+down    = { time = 1.45 }            # choice
+floor   = { time = 0.6, hold = true }
+
+[limits]
+back = "flat: the lower back does not round"
+balance = "him and the bar over the middle of his feet"
+stops = "only in the holds"
+
+[muscles]
+primary = ["lower back", "quads", "glutes"]   # martin_fuentes2020: the lower back and quads work harder than the glutes and hamstrings
+helps = ["hamstrings", "adductors", "traps", "upper back", "lats", "forearms"]

@@ -14,7 +14,7 @@
   Boxing, running and other cardio live in content/cardio.js.
 */
 export const LIFTS = [
-  { id: 'bench-press', name: 'Bench Press', group: 'Chest', gear: 'Barbell', works: 'chest', helps: 'front delts, triceps' },
+  { id: 'bench-press', name: 'Bench Press', group: 'Chest', gear: 'Barbell', works: 'chest, triceps', helps: 'front delts' },
   { id: 'incline-bench-press', name: 'Incline Bench Press', group: 'Chest', gear: 'Barbell', works: 'upper chest', helps: 'front delts, triceps' },
   { id: 'decline-bench-press', name: 'Decline Bench Press', group: 'Chest', gear: 'Barbell', works: 'chest', helps: 'triceps, front delts' },
   { id: 'db-bench-press', name: 'Dumbbell Bench Press', group: 'Chest', gear: 'Dumbbell', works: 'chest', helps: 'front delts, triceps' },
@@ -28,7 +28,7 @@ export const LIFTS = [
   { id: 'push-up', name: 'Push-Up', group: 'Chest', gear: 'Bodyweight', works: 'chest', helps: 'triceps, front delts, abs', kind: 'bodyweight' },
   { id: 'chest-dip', name: 'Dip', group: 'Chest', gear: 'Bodyweight', works: 'chest, triceps', helps: 'front delts', kind: 'bodyweight' },
   { id: 'db-pullover', name: 'Dumbbell Pullover', group: 'Chest', gear: 'Dumbbell', works: 'chest, lats', helps: 'serratus, triceps' },
-  { id: 'deadlift', name: 'Deadlift', group: 'Back', gear: 'Barbell', works: 'lower back, glutes, hamstrings', helps: 'traps, lats, quads, forearms' },
+  { id: 'deadlift', name: 'Deadlift', group: 'Back', gear: 'Barbell', works: 'lower back, quads, glutes', helps: 'hamstrings, traps, lats, forearms' },
   { id: 'rack-pull', name: 'Rack Pull', group: 'Back', gear: 'Barbell', works: 'lower back, traps', helps: 'glutes, hamstrings, forearms' },
   { id: 'barbell-row', name: 'Barbell Row', group: 'Back', gear: 'Barbell', works: 'lats, rhomboids', helps: 'rear delts, biceps, lower back' },
   { id: 't-bar-row', name: 'T-Bar Row', group: 'Back', gear: 'Barbell', works: 'lats, rhomboids', helps: 'rear delts, biceps, traps' },

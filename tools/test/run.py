@@ -101,6 +101,27 @@ check('3D gym: the first look (the gym and one wall) is under 12 MB to fetch', _
 _lifts = open(os.path.join(REPO, 'app/figure/lifts.js'), encoding='utf-8').read()
 _named = set(re.findall(r"bar: '([^']+)'", _lifts)) | {n for g in re.findall(r"(?:hide|show): \[([^\]]*)\]", _lifts) for n in re.findall(r"'([^']+)'", g)}
 check('3D gym: every bar and bench the lifts use is a piece of the gym', _named <= set(_pieces['pieces']), str(sorted(_named - set(_pieces['pieces']))))
+# Every plate of a bar the lifts carry is part of that bar, so it lifts with it. Anything the export could
+# not file under a piece goes to the building (`shell`), so none of the building may sit inside a bar's
+# space (Dec 22: two plates of the deadlift bar were filed with the building and stayed on the floor).
+def _glb_points(name):
+    import gzip, struct
+    b = open(os.path.join(_gym, name), 'rb').read()
+    b = gzip.decompress(b) if b[:2] == b'\x1f\x8b' else b
+    n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); data = b[20 + n + 8:]
+    out = {}
+    for nd in j['nodes']:
+        if 'mesh' not in nd: continue
+        a = j['accessors'][j['meshes'][nd['mesh']]['primitives'][0]['attributes']['POSITION']]; v = j['bufferViews'][a['bufferView']]
+        raw = data[v.get('byteOffset', 0) + a.get('byteOffset', 0):]; stride = v.get('byteStride', 6)
+        t, sc = nd.get('translation', [0, 0, 0]), nd.get('scale', [1, 1, 1])
+        out[nd['name']] = [tuple(t[k] + sc[k] * struct.unpack_from('<HHH', raw, i * stride)[k] for k in range(3)) for i in range(a['count'])]
+    return out
+_pts = _glb_points('gym-main.glb')
+for _bar in sorted(n for n in _named if 'bar' in n):
+    (_x0, _y0, _z0), (_x1, _y1, _z1) = _pieces['pieces'][_bar]['box']
+    _in = sum(1 for (x, y, z) in _pts['shell'] if _x0 + .01 < x < _x1 - .01 and _y0 + .01 < y < _y1 - .01 and _z0 + .01 < z < _z1 - .01)
+    check(f'3D gym: {_bar}: every plate is part of the bar, so all of them lift with it', _in == 0, f'{_in} points of the building inside it')
 
 with sync_playwright() as p:
     # No 3D here, so these checks cover the flat drawing (what phones without
@@ -1217,7 +1238,8 @@ with sync_playwright() as p:
         check('muscle content: every muscle name in the lift list counts toward the map', not mc['unknown'], str(mc['unknown']))
         check('muscle content: every muscle you can pick for your own lift counts too', not mc['pickUnknown'], str(mc['pickUnknown']))
         check('muscle content: every part is trained by some lift in the library', not mc['untrained'], str(mc['untrained']))
-        check('folding: bench works all of the chest, helped by front delts and triceps', sorted(mc['bench']['works']) == ['chest-lower', 'chest-middle', 'chest-upper'] and sorted(mc['bench']['helps']) == ['front-delts', 'triceps-lateral', 'triceps-long', 'triceps-medial'], str(mc['bench']))
+        # Stastny et al. 2017 (motion/evidence/sources.toml): chest and triceps alike, front delts less
+        check('folding: bench works all of the chest and the triceps, helped by the front delts', sorted(mc['bench']['works']) == ['chest-lower', 'chest-middle', 'chest-upper', 'triceps-lateral', 'triceps-long', 'triceps-medial'] and sorted(mc['bench']['helps']) == ['front-delts'], str(mc['bench']))
         check('folding: incline bench works the upper chest only', mc['incline']['works'] == ['chest-upper'], str(mc['incline']))
         check('folding: "biceps" is the two heads, brachialis on its own', mc['curl'] == {'works': ['biceps-long', 'biceps-short'], 'helps': ['brachialis', 'brachioradialis', 'wrist-flexors', 'wrist-extensors']}, str(mc['curl']))
         check('folding: "quads" is the big three, not the hip flexors', set(mc['squat']['works']) == {'rectus-femoris', 'vastus-lateralis', 'vastus-medialis', 'glute-max', 'glute-med'}, str(mc['squat']))
@@ -1894,6 +1916,18 @@ with sync_playwright() as p:
                 page.click('.map-pose-btn'); page.wait_for_timeout(400)
                 names = [t.strip() for t in page.locator('.map-lift').all_inner_texts()]
                 check('3D gym: the Pose strip has the three lifts', [n.lower() for n in names] == ['squat', 'bench press', 'deadlift'], str(names))
+                # He stops only where a lift says to hold (Dec 22: the squat stopped halfway down and halfway
+                # up): in every move, something is still moving except in its first and last eighth (this catches
+                # both of the old stops)
+                stops = page.evaluate("""async () => { const { LIFTS, phases, at } = await import(new URL('app/figure/lifts.js', document.baseURI)); const out = {};
+                    for (const [id, L] of Object.entries(LIFTS)) { const bad = [];
+                      for (const ph of phases(L.keys)) { if (ph.hold) continue;
+                        const span = {}; for (const n of Object.keys(ph.keys[0][1])) { const v = L.keys.map(k => k[1][n]); span[n] = Math.max(...v) - Math.min(...v) || 1; }
+                        const edge = (ph.t1 - ph.t0) * 0.12; for (let t = ph.t0 + edge; t <= ph.t1 - edge; t += 0.005) { const a = at(L.keys, t), b = at(L.keys, t + 0.005);
+                          const v = Math.max(...Object.keys(a).map(n => Math.abs(b[n] - a[n]) / 0.005 / span[n])); if (v < 0.05) bad.push(+t.toFixed(2)); } }
+                      out[id] = bad; } return out; }""")
+                for lift, bad in stops.items():
+                    check(f'3D gym: {lift}: he only stops where the lift holds, never partway through a move', not bad, str(bad[:5]))
                 for i, lift in enumerate(['squat', 'bench', 'deadlift']):
                     page.locator('.map-lift').nth(i).scroll_into_view_if_needed(); page.locator('.map-lift').nth(i).click()
                     worst = 0
@@ -1903,6 +1937,24 @@ with sync_playwright() as p:
                         worst = max([worst] + (miss or [9]))
                     check(f'3D gym: {lift}: feet stay planted and hands stay on the bar (within 2 cm)', worst < 0.02, f'{worst:.3f} m')
                     check(f'3D gym: {lift}: its button shows it is on', page.locator('.map-lift[aria-pressed="true"]').count() == 1)
+                    # through the whole lift, a tenth of a second at a time, measured on his skin (app/figure/touch.js)
+                    a = page.evaluate("""async id => { const { lifter: L } = await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure();
+                        const long = L.LIFTS[id].keys.at(-1)[0], w = { miss: 0, palm: [1, -1], fingers: 0, held: true, body: 1, legs: 1, start: 1 };
+                        for (let t = 0; t < long; t += 0.1) { L.sample(id, t); const c = L.touch(); w.miss = Math.max(w.miss, ...L.miss());
+                          w.palm = [Math.min(w.palm[0], ...c.palms), Math.max(w.palm[1], ...c.palms)]; w.fingers = Math.min(w.fingers, ...c.fingers.map(f => f.gap));
+                          w.held = w.held && L.held().every(h => h.every(Boolean)); w.body = Math.min(w.body, c.body.gap); w.legs = Math.min(w.legs, c.legs.gap); }
+                        L.sample(id, 0.3); w.start = L.touch().legs.gap;
+                        if (id === 'squat') { L.sample(id, 2.6); w.depth = L.depth(); }
+                        return w; }""", lift)
+                    mm = lambda x: f'{x * 1000:.1f} mm'
+                    check(f'3D gym: {lift}: the bar sits in his palms, the skin touching it all the way through', -0.005 <= a['palm'][0] and a['palm'][1] <= 0.003, f"{mm(a['palm'][0])} to {mm(a['palm'][1])}")
+                    check(f'3D gym: {lift}: every finger and thumb closes round the bar, none pushed into it', a['held'] and a['fingers'] >= -0.004, f"held {a['held']}, deepest {mm(a['fingers'])}")
+                    check(f'3D gym: {lift}: the bar never goes into him (5 mm of squash at most)', a['body'] >= -0.005, mm(a['body']))
+                    if lift == 'deadlift':
+                        check('3D gym: deadlift: the bar touches his shins at the start and never crosses his legs', a['legs'] >= -0.005 and a['start'] <= 0.005, f"start {mm(a['start'])}, deepest {mm(a['legs'])}")
+                    if lift == 'squat':
+                        d = a['depth']
+                        check('3D gym: squat: at the bottom the top of his thigh at the hip is 2.5 to 4.5 cm below the top of his knee', 0.025 <= d['knee'] - d['thigh'] <= 0.045, f"{(d['knee'] - d['thigh']) * 100:.1f} cm")
                     if i == 0:      # and its words can be read on it (the light words on the deep color)
                         ratio = page.evaluate("""() => { const b = document.querySelector('.map-lift[aria-pressed="true"]'), cs = getComputedStyle(b);
                             const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
