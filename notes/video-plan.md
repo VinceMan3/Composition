@@ -26,11 +26,13 @@ overhead press, row, pull-up and lunge. Accuracy before looks.
 
 **Changed by Vince later on Dec 22,** after trying the lifts:
 1. **No recording session for now.** He would rather use good online videos of the lifts, from
-   several angles. What they may be used for is in section 3; filming (section 9) is the fallback.
+   several angles (confirmed). What they may be used for is in section 3; filming (section 9) is
+   the fallback.
 2. **Metal:** matte, old-school cast iron, worn steel and dull black paint, for the plates, bars
    and racks. Chrome and gold stay as rewards but much less reflective.
 3. **Walls:** no shiny patches on single tiles; the dim look's walls light enough to see.
 4. **Trunks:** they must move with him like tight clothing, and always cover him.
+5. **Squat muscles:** the adductors are helpers (orange), not main (red).
 
 ### Milestone 1: where it stands (Dec 22, evening): reopened
 **Still to fix before milestone 2** (found in a review of the merged version, PR 60):
@@ -48,6 +50,9 @@ overhead press, row, pull-up and lunge. Accuracy before looks.
   frozen on the plates and probably on the wall tiles too. Leave glossy light out of the bake; a
   soft highlight is drawn live.
 - **Dim walls too dark:** half of each dim wall picture is darker than about 10 to 14 out of 255.
+- **Squat adductors to helpers** (Vince): move them from main to helping in `app/figure/lifts.js`
+  (`primary` to `helps`) and `motion/exercises/squat.toml`, and make sure the squat in
+  `content/lifts.js` agrees, so the lift, the definition and This week all say the same.
 - **New checks:** kneecaps and shins face the way the toes do, in every lift at every moment; no
   skin through the trunks and no holes, in every lift and pose.
 
@@ -424,7 +429,7 @@ repeated by others, who paid for it.
 - **Squat** stays close: quads and glutes main; the glutes' share grows with depth (Caterisano et
   al. 2002); a review of 18 studies found stance width and front against back squat change
   muscle activity little (Clark et al. 2012). The adductors are less well measured, so they are
-  secondary. **Not done yet:** `squat.toml` and `app/figure/lifts.js` still have them as main.
+  secondary (Vince agreed, Dec 22). **Not done yet:** it is on the milestone 1 list at the top.
 
 ---
 
