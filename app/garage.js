@@ -148,6 +148,15 @@ export function fillRoom() {
   $('#room-things').replaceChildren(...[...pieces.values()].sort((a, b) => b.place[4] - a.place[4]).map(p => p.el));
   last = ''; if (seenFrom) placeRoom(seenFrom);
 }
+// A thing shown as it would look once earned, for a moment: the same spot, the other picture.
+// fillRoom puts it back the way it really is.
+export function tryOn(id, look) {
+  const had = pieces.get(id);
+  if (!had || !PLACES[look]) return false;
+  had.el.dataset.gym = look; had.el.src = file(look); had.el.classList.add('is-preview'); had.place = PLACES[look];
+  last = ''; if (seenFrom) placeRoom(seenFrom);
+  return true;
+}
 // He walks to another area, or the walls change. It is one gym, so going to another area is turning and
 // walking inside it: the room goes past the way the plan says (sideOf in app/gym.js), dims for a moment,
 // and the new area comes in from the other side. New walls only dim and come up. The pictures are ready

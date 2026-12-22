@@ -5,7 +5,7 @@
 import { h } from '../ui.js';
 import { niceDate } from '../log.js';
 import { GYM, STEPS, SPOTS, spotOf, standing, lookOf } from '../gym.js';
-import { gymPicture, changeRoom } from '../garage.js';
+import { gymPicture, changeRoom, tryOn, fillRoom } from '../garage.js';
 import { unitOf, show } from '../units.js';
 
 export function gymPage(ctx) {
@@ -13,6 +13,18 @@ export function gymPage(ctx) {
   const count = (thing, n) => (thing.weight ? show(n, unit) : (Math.floor(n * 10) / 10).toLocaleString('en-US'));
   const earned = () => Object.keys(store.get().gym?.earned || {}).filter(look => GYM.some(t => t.steps.some(s => s.look === look))).length;
 
+  // See it before it is earned: the card's picture, and the one in the garage, for a few seconds
+  let showing = null;
+  function seeIt(card, thing, look, draw) {
+    clearTimeout(showing?.timer); showing?.done();
+    const view = card.querySelector('.gym-view');
+    view.replaceChildren(gymPicture(look), h('span', { class: 'gym-tag' }, w.previewTag));
+    card.classList.add('is-preview');
+    for (const b of card.querySelectorAll('.gym-see')) b.setAttribute('aria-pressed', String(b.dataset.look === look));
+    tryOn(thing.id, look);
+    showing = { done() { showing = null; card.classList.remove('is-preview'); draw(); fillRoom(); } };
+    showing.timer = setTimeout(() => showing?.done(), 4000);
+  }
   function cardFor(thing) {
     const own = w.things[thing.id], what = thing.weight ? unit : own.what;
     const card = h('div', { class: 'gym-card', 'data-thing': thing.id });
@@ -28,6 +40,8 @@ export function gymPage(ctx) {
           h('div', { class: 'gym-steps' }, thing.steps.map(s => h('span', { class: `gym-step is-${s.look.split('-')[1]}${data.gym?.earned?.[s.look] ? ' is-on' : ''}` }, count(thing, s.need)))),
           h('div', { class: 'gym-bar', role: 'img', 'aria-label': `${count(thing, have)} ${w.of} ${count(thing, top.need)}` }, h('i', { style: `width:${Math.min(100, 100 * have / top.need).toFixed(1)}%` })),
           h('p', { class: 'gym-far' }, next ? `${count(thing, have)} ${w.of} ${count(thing, next.need)} ${what}` : w.top),
+          thing.steps.some(s => !data.gym?.earned?.[s.look]) && h('div', { class: 'gym-sees' }, thing.steps.filter(s => !data.gym?.earned?.[s.look]).map(s =>
+            h('button', { class: 'gym-see', type: 'button', 'data-look': s.look, 'aria-pressed': 'false', onClick() { seeIt(card, thing, s.look, draw); } }, w.seeIn[s.look.split('-')[1]]))),
           on && h('div', { class: 'gym-foot' },
             h('span', { class: 'hand' }, `${w.earned} ${niceDate(day).split(' · ')[1]}`),
             h('button', { class: 'btn btn-line btn-small', type: 'button', onClick() {

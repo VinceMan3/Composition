@@ -388,6 +388,17 @@ with sync_playwright() as p:
     check('the gym page lists 23 things in five places, none earned yet', page.locator('.gym-card').count() == 23 and page.locator('.gym-place').count() == 5 and page.locator('.gym-card.is-plain').count() == 23 and '0 of 44' in page.inner_text('.page'), page.inner_text('.page')[:80])
     check('each says what it takes', all(t in page.inner_text('.gym-card[data-thing=bar]') for t in ('1000', '1250', '1500', '0 of 1000 lb')), page.inner_text('.gym-card[data-thing=bar]'))
     check('nothing to put away yet', page.locator('.gym-card .btn').count() == 0)
+    # seeing a thing in chrome or gold before it is earned
+    check('preview: every card offers each metal it can turn, by name', page.locator('.gym-card[data-thing=bench] .gym-see').all_inner_texts() == ['See it in chrome', 'See it in gold'] and page.locator('.gym-card[data-thing=bar] .gym-see').count() == 3 and page.locator('.gym-see').count() == 44, str(page.locator('.gym-card[data-thing=bench] .gym-see').all_inner_texts()))
+    check('preview: the buttons are big enough to tap', page.locator('.gym-see').evaluate_all("els => els.every(e => e.offsetHeight >= 36)"))
+    page.click('.gym-card[data-thing=bench] .gym-see[data-look=bench-gold]'); page.wait_for_timeout(250)
+    card_ = "[document.querySelector('.gym-card[data-thing=bench] .gym-view img').dataset.gym, document.querySelector('.gym-card[data-thing=bench] .gym-tag')?.textContent, document.querySelector('.room-thing[data-thing=bench]')?.dataset.gym, document.querySelector('.room-thing[data-thing=bench]')?.classList.contains('is-preview')]"
+    check('preview: the card and the garage show it in gold, marked as a preview', page.evaluate(card_) == ['bench-gold', 'Preview', 'bench-gold', True], str(page.evaluate(card_)))
+    check('preview: nothing is earned by looking', not (saved(page).get('gym') or {}).get('earned'), str(saved(page).get('gym')))
+    page.wait_for_timeout(4200)
+    check('preview: after a few seconds both go back to plain', page.evaluate(card_) == ['bench', None, 'bench', False], str(page.evaluate(card_)))
+    page.click('.gym-card[data-thing=rack] .gym-see[data-look=rack-chrome]'); page.wait_for_timeout(150); page.click('.gym-card[data-thing=bench] .gym-see[data-look=bench-chrome]'); page.wait_for_timeout(150)
+    check('preview: one at a time; a second one puts the first back', page.evaluate("[...document.querySelectorAll('.gym-tag')].length") == 1 and page.evaluate("document.querySelector('.gym-card[data-thing=rack] .gym-view img').dataset.gym") == 'rack' and page.evaluate("document.querySelector('.room-thing[data-thing=rack]')?.dataset.gym") == 'rack')
     check('gym page: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()
 

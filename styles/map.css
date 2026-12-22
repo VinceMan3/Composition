@@ -739,6 +739,9 @@
 .room-dip { position: absolute; inset: 0; background: var(--desk); opacity: 0; }   /* the lights, while he walks to another place */
 .room-probe { position: absolute; width: 0; height: 0; background-image: var(--room), var(--room-soft), var(--shade); }
 .map-room-floor::before { background-position-y: 100%; }
+.room-thing.is-preview { animation: trying 1.2s ease-in-out infinite alternate; }   /* only a preview: it breathes */
+@keyframes trying { to { opacity: .72; } }
+@media (prefers-reduced-motion: reduce) { .room-thing.is-preview { animation: none; opacity: .8; } }
 .room-thing { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform; max-width: none; }   /* every thing in the gym, standing by itself */
 .room-tag {      /* a little brass tag, like the ones on old gym equipment */
   position: fixed;
