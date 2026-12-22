@@ -1903,6 +1903,11 @@ with sync_playwright() as p:
                         worst = max([worst] + (miss or [9]))
                     check(f'3D gym: {lift}: feet stay planted and hands stay on the bar (within 2 cm)', worst < 0.02, f'{worst:.3f} m')
                     check(f'3D gym: {lift}: its button shows it is on', page.locator('.map-lift[aria-pressed="true"]').count() == 1)
+                    if i == 0:      # and its words can be read on it (the light words on the deep color)
+                        ratio = page.evaluate("""() => { const b = document.querySelector('.map-lift[aria-pressed="true"]'), cs = getComputedStyle(b);
+                            const lum = c => { const v = c.match(/[\\d.]+/g).slice(0, 3).map(x => { x /= 255; return x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4; }); return .2126 * v[0] + .7152 * v[1] + .0722 * v[2]; };
+                            const a = lum(cs.color), c = lum(cs.backgroundColor); return (Math.max(a, c) + .05) / (Math.min(a, c) + .05); }""")
+                        check('3D gym: the lift he is doing reads clearly on its button', ratio >= 4.5, f'{ratio:.1f} to 1')
                 page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(400)
                 check('3D gym: a pose ends the lift', page.evaluate("(async () => (await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure()).lifter.playing())()") is None)
                 page.click('.map-pose-btn'); page.wait_for_timeout(300)

@@ -847,3 +847,4 @@
 .map-poses { grid-auto-rows: minmax(40px, auto); }
 .map-lift-head { grid-column: 1 / -1; margin: 6px 0 0; }
 .map-lift { grid-column: 1 / -1; color: var(--ink); font-size: var(--t-small); font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
+.map-lift[aria-pressed="true"] { background: var(--maroon); color: var(--on-color); box-shadow: 0 0 0 1.5px var(--maroon), var(--lift); }   /* the lift he is doing: light words on the deep color, as the mode buttons */
