@@ -65,14 +65,12 @@ gv=sm1(np.exp(-(dist/.0034)**2)*dep,2); pil=sm1((1-np.exp(-(dist/.015)**2))*(la>
 P=P+N*(.0024*pil-.0031*gv)[:,None].astype(np.float32)
 V1,F1,g1_=P.astype(np.float32),T.astype(np.uint32),gv; N1=vn(V1,F1); hi1=hi; say('cuts')
 P,T=fs.simplify(V1,F1,target_count=NT,agg=3); say('thinned',len(P),len(T))
-tv,tf=t['V'].astype(np.float32),t['F'].astype(np.uint32); 
-tf=tf if (vn(tv,tf)*(tv-tv.mean(0))).sum(1).mean()>0 else tf[:,::-1].copy(); Nt=vn(tv,tf)
-At0=graph(tf,len(tv)); D,k=cKDTree(V1).query(tv,k=8,workers=-1); hgt=np.max(((tv[:,None]-V1[k])*N1[k]).sum(2)*0+((tv[:,None]-V1[k])*N1[k]).sum(2),1); need=np.clip(.0052-hgt,0,.03); up=need.copy()
-for _ in range(60): up=np.maximum(need*.9,.5*up+.5*(At0@up))
-tv=(tv+Nt*up[:,None]).astype(np.float32); Nt=vn(tv,tf); print('cloth lifted',up.max())
-tp,tt=fs.simplify(tv,tf,target_count=26000,agg=3)
-# the skin under the trunks is never seen: drop what lies well inside their edge
-D,k=cKDTree(tv).query(P,workers=-1); gone=(D<.012)&(t['cut'][k]>.010); T=T[~gone[T].all(1)]; u,inv=np.unique(T,return_inverse=True); P=P[u]; T=inv.reshape(-1,3)
+# ---- the trunks (trunks.py): which skin they cover. It all stays until the bones are settled, then goes
+import trunks as tk; tcut=t['cut']
+tp,tt=t['V'].astype(np.float32),t['F'].astype(np.uint32); at_hips=lambda p:(p-t['tp'])@t['Rp']; Nt=vn(tp,tt);
+from scipy.ndimage import map_coordinates
+deep=map_coordinates(t['fill'],((P-t['org'])/t['vx']).T,order=1,mode='constant',cval=-1.)      # how far inside the filled pelvis: the hollow in the first model
+cov=tk.inside(at_hips(P))
 _,h1=cKDTree(V1).query(P,workers=-1); N=N1[h1]; groove=gv[h1]; hi=hi1[h1]; hair=f['hair'][hi]; cav=f['cav'][hi]; ao=f['ao'][hi]; lab=f['lab'][hi]; fib=f['fib'][hi]; fpart=f['part'][hi]
 onhead=fpart==255; ns=len(P)
 JQ=json.load(open('poses.json'))['out']['rest']; qh,dh=np.array(JQ['mats']).reshape(-1,2,4)[JQ['names'].index('head')]; Rh=lambda v:v+2*np.cross(qh[:3],np.cross(qh[:3],v)+qh[3]*v); trh=2*(qh[3]*dh[:3]-dh[3]*qh[:3]+np.cross(qh[:3],dh[:3])); Rm=np.stack([Rh(e_) for e_ in np.eye(3)],1)
@@ -81,8 +79,6 @@ browy=np.interp(x_,[.010,.030,.050],[.0200,.0248,.0172]); brow=np.exp(-((y_-brow
 xe_=x_-.0305; ye_=y_-.0050-.08*xe_; w_=np.clip(1-(xe_/.0150)**2,0,1); ball_=np.sqrt(xe_**2+(y_-.0055)**2+(z_-.0625)**2)
 eye_=np.exp(-((ye_-.0042*w_)/.0011)**2)*(w_>0); iris=np.clip(1.5-np.hypot(xe_+.0005,y_-.0060)/.0036,0,1)*(ball_<.0138)
 lip=np.exp(-((y_+.0597+.0010*(x_/.0275))/.0011)**2)*np.clip((.026-x_)/.004,0,1); inkf=np.where(fr,np.maximum.reduce([brow*.42,eye_*.85,iris*.80,lip*.45]),0)
-_,hi=cKDTree(tv).query(tp,workers=-1); Nt=Nt[hi]; tp=tp+Nt*(.0022*np.clip(t['cut'][hi]/.004,.45,1))[:,None].astype(np.float32)
-D,k=cKDTree(tv).query(P,workers=-1); P=P-N*(np.clip((.016-D)/.006,0,1)*(.35+.65*np.clip((t['cut'][k]-.001)/.004,0,1))*.0050)[:,None]      # tucked in under the cloth
 A=graph(T,ns)
 def smooth(v,it,k=.6,A=A):
     v=np.asarray(v,np.float32)
@@ -158,14 +154,24 @@ def sky(P,N,occP,occN,seed=1):
 allP=np.vstack([P,tp]); allN=np.vstack([N,Nt]); al=sky(allP,allN,V1,N1); ao=smooth(al[:ns],2); aot=al[ns:]
 say('sky',ao.min(),np.percentile(ao,[5,50,95]))
 groove=np.maximum(groove*.85,np.clip(-cav*0,0,1))
-# ---- the trunks follow the skin beneath them
-_,kt=cKDTree(P).query(tp,k=6,workers=-1); avg=lambda a:a[kt].mean(1)
-# skin under them was cut away, so ask the first model too
-qt,Wt=near(tp,Nt); Wbt=np.zeros((len(tp),NB),np.float32); j=jn0[qt]; ww=(w0[qt]*Wt[...,None]).reshape(len(tp),-1); np.add.at(Wbt,(np.repeat(np.arange(len(tp)),ww.shape[1]),j.reshape(len(tp),-1).ravel()),ww.ravel())
+# ---- the trunks move with the skin beneath them: its bones, its squeeze, its muscle. Well inside the
+# edge they are evened out a little; at the edge they are the skin's own, so the two can never part
+# First, the waist: it holds on to his hips, whatever his thighs do (they pulled the skin at the back down with them in a deep squat)
+names_=[b_['name'] for b_ in B]; rs=at_hips(P); grip=np.clip(1-(tk.waist(rs)-rs[:,1])/.075,0,1); grip=.92*grip*grip*(3-2*grip)
+for s_ in 'lr': b_=names_.index('thigh.'+s_); Wb[:,names_.index('pelvis')]+=Wb[:,b_]*grip; Wb[:,b_]*=1-grip
+okp=np.where(deep<.004)[0]; Dk,k3=cKDTree(P[okp]).query(tp-Nt*.0025,k=4,workers=-1); k3=okp[k3]; wk=1/(Dk+.0008); wk/=wk.sum(1,keepdims=True); of=lambda a:(a[k3]*(wk[...,None] if a.ndim>1 else wk)).sum(1); k1=k3[:,0]
+qt,Wt=near(tp,Nt)
 # these hip muscles show through the cloth when they are picked, or nobody could see them
 UNDER=('glute-max','glute-med','tfl','hip-flexors'); a_,b_=np.array([.108,.945]),np.array([.052,.862]); xy=np.c_[np.abs(tp[:,0]),tp[:,1]]; t_=np.clip(((xy-a_)@(b_-a_))/((b_-a_)@(b_-a_)),0,1); psoas=(np.linalg.norm(xy-a_-t_[:,None]*(b_-a_),axis=1)<.023)&(tp[:,2]>.02)
-At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); pt_[psoas]=PN.index('hip-flexors')+1; o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in UNDER])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in UNDER])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in UNDER])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); Wbt=smooth(Wbt,30,A=At); fxt=smooth(np.stack([(fx0[qt][...,c]*Wt).sum(1) for c in range(3)],1),24,A=At)*calt[:,None]*.45; vat=smooth(np.stack([(va0[qt][...,c]*Wt).sum(1) for c in range(3)],1),12,A=At)
-rimD,_=cKDTree(tp).query(P[:1]) ; cutt=t['cut'][hi]; band=t['band'][hi]
+At=graph(tt,len(tp)); pt_=part0[qt[:,0]].astype(int); pt_[psoas]=PN.index('hip-flexors')+1; o_=np.zeros((len(tp),47),np.float32); o_[np.arange(len(tp)),pt_]=1; o_=smooth(o_,14,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in UNDER])]=0; o_=smooth(o_,16,A=At); pt_=o_.argmax(1); pt_[~np.isin(pt_,[PN.index(x)+1 for x in UNDER])]=0; os_=np.sort(o_,1); tside=np.argsort(o_,1)[:,-2]; tside[~np.isin(tside,[PN.index(x)+1 for x in UNDER])]=0; tsure=(os_[:,-1]-os_[:,-2])/(os_[:,-1]+os_[:,-2]+1e-9); calt=smooth(np.clip((o_.max(1)-.5)*2.3,0,1),4,A=At); inner=np.clip((t['cut']-.004)/.02,0,1)[:,None]; mixin=lambda a,it:(lambda b:b*(1-inner)+smooth(b,it,A=At)*inner)(smooth(a,20,A=At))
+top_=np.arange(len(tp))
+Wbt=mixin(of(Wb),14); fxt=mixin(of(flex),8); vat=mixin(of(vac),8); tat=mixin(of(taut)[:,None],8)[:,0]
+# the skin beside the edge goes exactly as the cloth does, less and less so over the next two centimeters
+Ds,ks=cKDTree(tp[top_]).query(P,k=3,distance_upper_bound=.05,workers=-1); hit=np.isfinite(Ds).all(1)&(deep<.004); ks=top_[ks[hit]]; ws=1/(Ds[hit]+.0008); ws/=ws.sum(1,keepdims=True); nearby=np.clip((cov[hit]+.022)/.018,0,1); nearby=nearby*nearby*(3-2*nearby)
+def follow(a,b): a=a.astype(np.float32).copy(); f=nearby if a.ndim==1 else nearby[:,None]; a[hit]=a[hit]*(1-f)+(b[ks]*(ws if a.ndim==1 else ws[...,None])).sum(1)*f; return a
+Wb,flex,vac,taut=follow(Wb,Wbt),follow(flex,fxt),follow(vac,vat),follow(taut,tat)
+cov=np.where(Wb[:,[i for i,x in enumerate(names_) if x.startswith(('hand','forearm','upperarm'))]].sum(1)>.05,-1,cov)      # (a hand hanging at his hip is no part of this)
+own=part[k1]; tmat=np.where(pt_>0,200,201); tside=np.where(pt_>0,tside,0); tsure=np.where(pt_>0,tsure,1); pt_=np.where(pt_>0,pt_,own)     # 201: moves with its muscle, but keeps the cloth's color
 # ---- veins: drawn as lines round each bone (how far along, and degrees round it: 0 front, 90 outside, -90 inside)
 from scipy.interpolate import PchipInterpolator as Pc
 tree=cKDTree(P); vd=np.full(ns,1.); vm=np.zeros(ns)
@@ -190,14 +196,17 @@ for s_ in 'lr':
         q=np.linspace(0,1,len(rows)); t=np.linspace(0,1,70); X=np.c_[Pc(q,[r[0]*m_ for r in rows])(t),Pc(q,[r[1] for r in rows])(t)]; k_=np.where(fz)[0]; D,j=cKDTree(P[k_][:,:2]).query(X); Q=P[k_][j].copy(); Q[:,:2]=X; vein(Q,big)
 say('veins',int((vm>.1).sum())); VD=np.r_[np.clip(vd/.008,-1,1),np.zeros(len(tp))]; VM=np.r_[vm,np.zeros(len(tp))]
 # ---- put it together
-T2=np.vstack([T,tt+ns]).astype(np.uint32); n=ns+len(tp)
+P=P-N*(.0026*np.clip((cov-.004)/.010,0,1))[:,None]      # and a hair lower under the cloth, so it never comes through
+gone=(deep>.007)&(cov>.028)      # the hollow inside him; the skin itself stays, as it slides out from under the cloth when he bends
+T=T[~gone[T].any(1)]; T2=np.vstack([T,tt+ns]).astype(np.uint32); n=ns+len(tp)
 Wa=np.vstack([Wb,Wbt]); top=np.argsort(-Wa,1)[:,:4]; tw=np.take_along_axis(Wa,top,1); tw/=tw.sum(1,keepdims=True); wq=np.round(tw*255).astype(int); wq[:,0]+=255-wq.sum(1)
-mat=np.r_[np.round(100*smooth(hair,3)),np.full(len(tp),200)]      # 0 skin, 1 hair, 2 trunks
-P2=np.vstack([P,tp]); TA=np.r_[taut,np.zeros(len(tp))]; P2,ri=unpose(top,wq/255,np.clip(np.round(TA),0,127)/127,P2); P2=P2.astype(np.float32); PNN=np.vstack([N,Nt])
-FX=np.vstack([np.c_[flex,taut],np.c_[fxt,np.zeros(len(tp))]]); VA=np.vstack([vac,vat]); PT=np.r_[part,pt_]
+mat=np.r_[np.where(cov>-.0118,101,np.round(100*smooth(hair,3))),tmat]      # 0 skin, 100 hair, 101 skin by the trunks' edge or under them, 200 trunks (201: no muscle shows through)
+P2=np.vstack([P,tp]); TA=np.r_[taut,tat]; P2,ri=unpose(top,wq/255,np.clip(np.round(TA),0,127)/127,P2); P2=P2.astype(np.float32); PNN=np.vstack([N,Nt])
+FX=np.vstack([np.c_[flex,taut],np.c_[fxt,tat]]); VA=np.vstack([vac,vat]); PT=np.r_[part,pt_]
 fl=P2+FX[:,:3]*I['flexScale']; Nf=vn(fl,T2); Nr=vn(P2,T2); NN=turn(ri,PNN); NF=NN+(Nf-Nr); NF/=np.linalg.norm(NF,axis=1,keepdims=True)+1e-9; NF=np.where(np.isfinite(NF),NF,NN)
 NN=np.nan_to_num(NN); 
-GV=np.r_[np.maximum(np.where(onhead,0,groove),inkf),np.clip((.0075-cutt)/.002,0,1)*.0]; AO=np.r_[ao,aot]; FB=turn(ri,np.vstack([fib,np.zeros((len(tp),3))]))
+byhem=cov>-.0118; GV=np.r_[np.where(byhem,(cov+.012)/.063,np.maximum(np.where(onhead,0,groove),inkf)*np.clip((-.012-cov)/.02,0,1)),(tcut+.012)/.063]; GV=np.round(np.clip(GV,0,1)*np.where(np.r_[byhem,np.ones(len(tp),bool)],252,63))*np.where(np.r_[byhem,np.ones(len(tp),bool)],1,4)      # by the trunks and on them: how far inside the edge, a quarter of a millimeter a step
+AO=np.r_[ao,aot]; FB=turn(ri,np.vstack([fib,np.zeros((len(tp),3))]))
 # order the points the way the triangles use them, which packs far smaller
 order=np.unique(T2.ravel(),return_index=True); seq=order[0][np.argsort(order[1])]; inv=np.empty(n,int); inv[seq]=np.arange(len(seq))
 np.savez(out+'/live.npz',P=P2[seq],T=inv[T2],N=NN[seq],NF=NF[seq],fib=FB[seq],part=PT[seq],mat=mat[seq],ao=AO[seq],groove=GV[seq],jn=top[seq],w=wq[seq],flex=FX[seq],vac=VA[seq],side=np.r_[side,tside][seq],sure=np.r_[sure,tsure][seq],vein=VD[seq],veinm=VM[seq]); say('saved',len(seq),len(T2))

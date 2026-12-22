@@ -1977,6 +1977,18 @@ with sync_playwright() as p:
                         check('3D gym: the lift he is doing reads clearly on its button', ratio >= 4.5, f'{ratio:.1f} to 1')
                 page.click('.map-pose:has-text("Side chest")'); page.wait_for_timeout(400)
                 check('3D gym: a pose ends the lift', page.evaluate("(async () => (await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure()).lifter.playing())()") is None)
+                # his trunks (Dec 22: they used to open up at the hips, 345 to 3138 square millimeters of holes, worst at the bottom of the lifts)
+                fit = page.evaluate("""async () => { const { fig, lifter: L, poser } = await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure();
+                    const { POSES, FLEX_MOVES } = await import(new URL('app/figure/poses.js', document.baseURI));
+                    const sides = [[0, 0], [45, 0], [90, 0], [135, 0], [180, 0], [270, 0], [0, -60], [180, -60], [90, -30], [0, 45], [180, 45]], out = [];
+                    const look = name => { let holes = 0, cloth = 0; for (const [y, p] of sides) { const f = fig.fit(y, p); holes = Math.max(holes, f.holes); cloth = Math.max(cloth, f.cloth); } out.push([name, Math.round(holes), Math.round(cloth)]); };
+                    for (const [id, l] of Object.entries(L.LIFTS)) for (let t = 0.3; t < l.keys.at(-1)[0]; t += 0.6) { L.sample(id, t); look(id + ' at ' + t.toFixed(1) + ' s'); }
+                    for (const p of POSES) { poser.snap(p); look(p.id); }
+                    for (const [id, m] of Object.entries(FLEX_MOVES)) { poser.snap({ ...m, flex: { [id]: 1 } }); look('squeezing ' + id); }
+                    poser.snap(POSES.find(p => p.id === 'side-chest')); return out; }""")
+                worst = max(fit, key=lambda f: f[1])
+                check('3D gym: his trunks have no holes, in any lift, pose or squeeze, from any side', len(fit) > 30 and worst[1] <= 400, f'{len(fit)} looks, worst {worst[0]}: {worst[1]} square mm')
+                check('3D gym: his trunks are on him in every one of them', min(f[2] for f in fit) > 8000, str(min(fit, key=lambda f: f[2])))
                 page.click('.map-pose-btn'); page.wait_for_timeout(300)
     check('3D: no console errors', not errors, '; '.join(errors[:4]))
     ctx.close()

@@ -10,10 +10,11 @@ Needs: Python with `numpy scipy pillow numba fast-simplification playwright`.
 1. The starting point is the first 3D model of him, made from Z-Anatomy
    (CC BY-SA 4.0). It is in git: `git show bef60b7:model/figure.bin` and the
    same for `figure.json`. Put both in a folder and set `SRC=that/folder/`.
-2. `python pose.py poses.json`, then `python clay.py rest rest.npz .0025`:
-   he stands with arms and legs a little apart, and turns into a lump of clay.
+2. `python clay.py rest rest.npz .0025`, with the `poses.json` that is here (`pose.py` makes a
+   new one, but it reads the first model's `figure.json`, so only run it on that one): he stands with arms and legs a little apart, and turns into a lump of clay.
 3. `bash build.sh sculpt` (2 minutes): `sculpt.py` shapes every muscle (arms in
-   `arms.py`, trunk, legs and neck in `body.py`, head in `face.py`; he is bald,
+   `arms.py`, trunk, legs and neck in `body.py`, head in `face.py`, posing trunks in
+   `trunks.py`; he is bald,
    so hair can be a choice one day), then `live.py` thins him to
    about 150,000 points, labels the muscles, draws the cuts, works out the
    squeeze and stands him up, and `pack.py` zips him into `m/figure.bin`.

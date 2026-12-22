@@ -181,30 +181,21 @@ np.savez(pose+'.fig.npz',V=V2,F=F,cav=cav/vx,ao=ao,part=part,piece=piece,hair=is
 SH=pose.startswith('boxer'); q,d=np.array(P['mats']).reshape(-1,2,4)[P['names'].index('pelvis')]; Rm=lambda v:v+2*np.cross(q[:3],np.cross(q[:3],v)+q[3]*v)
 tp=2*(q[3]*d[:3]-d[3]*q[:3]+np.cross(q[:3],d[:3])); Rp=np.stack([Rm(e_) for e_ in np.eye(3)],1); cen=Rp@np.array([0,.82 if SH else .90,0])+tp
 sl,g=sub(cen,.36 if SH else .26); z0=np.array([s_.start for s_ in sl]); h=(g-tp)@Rp; body=sd[sl]
-if not SH:
-    soft=ni.gaussian_filter(np.maximum(ni.gaussian_filter(body,13)+.0060,ni.gaussian_filter(body,6)+.0052),2.5)   # cloth pulled smooth over the muscle
-    # a natural, modest front
-    k=(np.abs(h[...,0])<.004)&(np.abs(h[...,1]-.865)<.004)&(soft>0); zf=h[...,2][k].max(); soft=-U(-soft,eg(h[...,0],h[...,1]-.866,h[...,2]-(zf-.005),.032,.050,.029),.040); soft=ni.gaussian_filter(soft,3)
-    # posing trunks: cut high on the hip, a dip at the front, and folds that fan out from where the cloth is pulled
-    ax_=np.abs(h[...,0]); fr_=(lambda t:t*t*(3-2*t))(np.clip((h[...,2]+.06)/.12,0,1))
-    for cy,k_,fq,am in ((.822,fr_,17,.0017),(.812,1-fr_,13,.0015)):
-        th=np.arctan2(h[...,1]-cy,ax_+.004); r_=np.hypot(h[...,1]-cy,ax_); soft=soft+k_*am*np.sin(th*fq+2.2*np.sin(r_*38)+1.3*np.sign(h[...,0])*np.sin(r_*21))*np.exp(-((r_-.085)/.050)**2)*np.clip((soft+.02)/.01,0,1)
-    soft=soft+.0009*np.sin((h[...,1]-.012*np.cos(h[...,0]*30))*520+4*np.sin(h[...,0]*26))*np.exp(-((ax_-.135)/.030)**2)      # and gathered where it is narrow, at the hip
-    low=lambda r:(lambda ax,fr:fr*(.794+.147*np.clip(ax/.150,0,1.25)**1.05)+(1-fr)*(.797+.143*np.clip(ax/.150,0,1.25)**1.35))(np.sqrt(r[...,0]**2+.012**2),(lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)))
-    top=lambda r:(lambda fr,ax:fr*(.944+.030*np.clip(ax/.15,0,1.2)**1.3)+(1-fr)*(.962+.012*np.clip(ax/.15,0,1.2)))((lambda t:t*t*(3-2*t))(np.clip((r[...,2]+.06)/.12,0,1)),np.abs(r[...,0])); cutf=lambda r,p:np.minimum(r[...,1]-low(r),top(r)-r[...,1])
-else:
-    top=lambda r:1.030-.012*np.clip((r[...,2]+.02)/.1,0,1); legs=[(bone('thigh.'+k),bone('shin.'+k)[0]) for k in 'lr']
-    drop=np.clip((top(h)-h[...,1])/.12,0,1); soft=ni.gaussian_filter(body,5)+.005+.010*drop
-    def along(p):
-        T=[]
-        for (a,_),b_ in legs: d_=b_-a; t=((p-a)@d_)/(d_@d_); T.append((t,np.linalg.norm(p-a-t[...,None]*d_,axis=-1),p-a-t[...,None]*d_))
-        return T
-    for (t,rr,v),sg in zip(along(g),(1,-1)):
-        tt=np.clip(t,0,.8); a_=np.arctan2(v[...,2],v[...,0]); fold=np.clip(t/.55,0,1)**1.3*(.0055*np.sin(6*a_+2.1*sg+3*tt)+.0035*np.sin(11*a_+sg))
-        soft=-U(-soft,np.maximum(rr-(.090+.040*tt+fold),np.maximum(-t-.02,t-.80)*.4),.022)
-    soft=ni.gaussian_filter(soft,1.2)
-    def cutf(r,p):
-        T=along(p); n_=T[0][1]<T[1][1]; t=np.where(n_,T[0][0],T[1][0]); return np.minimum((.60-t)*.41,top(r)-r[...,1])
+if not SH:      # the posing trunks have a file of their own
+    import trunks
+    trunks.sew(dict(body=body,z0=z0,lo=lo,vx=vx,tp=tp,Rp=Rp),pose+'.trunks.npz'); say('done'); sys.exit()
+top=lambda r:1.030-.012*np.clip((r[...,2]+.02)/.1,0,1); legs=[(bone('thigh.'+k),bone('shin.'+k)[0]) for k in 'lr']
+drop=np.clip((top(h)-h[...,1])/.12,0,1); soft=ni.gaussian_filter(body,5)+.005+.010*drop
+def along(p):
+    T=[]
+    for (a,_),b_ in legs: d_=b_-a; t=((p-a)@d_)/(d_@d_); T.append((t,np.linalg.norm(p-a-t[...,None]*d_,axis=-1),p-a-t[...,None]*d_))
+    return T
+for (t,rr,v),sg in zip(along(g),(1,-1)):
+    tt=np.clip(t,0,.8); a_=np.arctan2(v[...,2],v[...,0]); fold=np.clip(t/.55,0,1)**1.3*(.0055*np.sin(6*a_+2.1*sg+3*tt)+.0035*np.sin(11*a_+sg))
+    soft=-U(-soft,np.maximum(rr-(.090+.040*tt+fold),np.maximum(-t-.02,t-.80)*.4),.022)
+soft=ni.gaussian_filter(soft,1.2)
+def cutf(r,p):
+    T=along(p); n_=T[0][1]<T[1][1]; t=np.where(n_,T[0][0],T[1][0]); return np.minimum((.60-t)*.41,top(r)-r[...,1])
 V3,F3,_,_=measure.marching_cubes(soft,0); G3=np.stack([ni.map_coordinates(a,V3.T,order=1) for a in np.gradient(soft)],1); N3=-G3/(np.linalg.norm(G3,axis=1,keepdims=True)+1e-9); P3=(V3+z0)*vx+lo
 c3=cutf((P3-tp)@Rp,P3)
 # slide the points just outside the line onto it, so the edge is as clean as the line
