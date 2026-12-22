@@ -24,6 +24,44 @@ overhead press, row, pull-up and lunge. Accuracy before looks.
    probably not in the app.
 9. Downloads: OK to install OpenSim, Pose2Sim, Kokoro and espeak-ng.
 
+### Milestone 1: where it stands (Dec 22, evening)
+Done, on branch `lifts-fix`:
+- **Bench grip:** the bar in the palm, every finger and the thumb closed round it
+  (`app/figure/grip.js`). Measured on the skin every tenth of a second: the palm touches the bar
+  (about 1 mm of squash), no finger more than 3 mm into it. One honest limit: the bar sits across
+  the top of the palm, not on the heel of the hand where coaches put it for the bench; on this
+  figure the heel puts the bar 1 cm into the thumb muscle. A softer hand model in milestone 3
+  could fix that.
+- **Squat:** one smooth move down and one up (minimum jerk timing; it stops only in the holds),
+  to the depth you set (top of the thigh 3.1 cm below the top of the knee, measured on the skin),
+  a 0.4 s pause. The bar rests on the traps, 2.6 mm into the skin at most.
+- **Deadlift:** the bar over the middle of the foot; his hips rise until the shins just touch it
+  (1.7 mm at the start, never crossing); a real lockout (standing tall, shoulders behind the bar).
+- **Plates:** the build scripts now mark each object itself instead of trusting its name; the gym
+  is exported again. A check makes sure no unfiled geometry sits inside a bar.
+- **Muscles:** bench, chest and triceps main, front delts helping (Stastny 2017); deadlift,
+  lower back, quads and glutes main, hamstrings helping (Martín-Fuentes 2020). Also in the
+  lift list (`content/lifts.js`), so the This week shading agrees.
+- **Definitions:** `motion/exercises/*.toml`, `motion/bodies/`, `motion/evidence/sources.toml`.
+- **Checks** (all in `tools/test/run.py`): palm on the bar, fingers round it, nothing through
+  him, shins touched not crossed, squat depth, no stops except holds (it catches both of the old
+  squat stops), every plate on its bar (it catches today's two lost plates).
+- **Installed:** OpenSim 4.6 (newer than the 4.5 planned) and Pose2Sim 0.10, in their own conda
+  environment `opensim` (`%USERPROFILE%\anaconda3\envs\opensim`).
+
+License findings while installing:
+- Pose2Sim's code is BSD 3-Clause. Its two OpenSim models carry no license of their own: one is
+  "adapted from Rajagopal et al." (SimTK, MIT use agreement), the other from Beaucage-Gauvreau et
+  al.'s lifting model with a detailed lower back (terms on its SimTK page to read before
+  monetizing).
+- The pose weights Pose2Sim downloads on first use (RTMPose, from OpenMMLab) were trained on
+  research datasets, several of them for non-commercial use only. We never publish the weights or
+  the detections, only joint angles we check against the papers, but **before monetizing, confirm
+  this or switch to a pose model with clean data terms**. Nothing has been downloaded yet.
+
+Still to do in milestone 1: you record (section 9), and you check the stills and the lifts on your
+phone.
+
 ---
 
 ## 1. The three bugs, and why they happen
