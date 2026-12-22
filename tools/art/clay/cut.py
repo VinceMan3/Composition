@@ -21,6 +21,7 @@ fit = lambda a, h, w: np.pad(a[:2 * h, :2 * w], ((0, max(0, 2 * h - a.shape[0]))
 lum = lambda c: c @ [.2126, .7152, .0722]
 places = {}; KINDS = ('planks', 'brick', 'hall', 'concrete', 'tin'); SPACES = [d for d in ('rack', 'platform', 'cables', 'legs', 'iron') if os.path.isdir(f'{src}/spaces/{d}')]
 COMES = dict(rack='planks', platform='hall', cables='brick', legs='tin', iron='concrete')      # the walls each place comes with, as in app/gym.js
+SWATCH = dict(planks=('platform', -1.7), brick=('iron', -.8), hall=('iron', -.8), concrete=('platform', -1.7), tin=('platform', -1.7))      # a bare stretch of each kind of wall, for its small picture
 for look in only:
     day = look == 'day'; tail = '' if day else '-down'; nm = 'up' if day else 'down'; have = lambda d: os.path.exists(f'{src}/{d}/{look}.done')
     W, H = json.load(open(f'{src}/rooms/rack/planks/{look}.json'))['size']; k = 2 * W / 2160
@@ -49,7 +50,7 @@ for look in only:
                 if not day: pool = ni.gaussian_filter(lum(room ** 2.2), W * .07); pool /= np.percentile(pool, 99.5); gains[sp] = .20 + .30 * np.clip(pool, 0, 1) ** .6
             im = save(dim(room, gains.get(sp, gain), True))
             if wall == COMES[sp]: dimmed[sp] = im
-            if sp == 'rack': small(im, f'wall-{wall}', (-1.0, 1.05, 1.0, 1.24), (150, 186))
+            if SWATCH[wall][0] == sp: small(im, f'wall-{wall}', (SWATCH[wall][1], 1.05, 1.0, 1.24), (150, 186))
             for end, pic in (('', im.crop(mid)), ('-wide', im)):
                 if end: pic = pic.resize((2800, round(2800 * H / W)), Image.LANCZOS)
                 f_ = f'{out}/room-{sp}-{wall}-{nm}{end}.webp'; pic.save(f_, quality=72 if not end else 50, method=6); total += os.path.getsize(f_); pic.resize((pic.width // 4, pic.height // 4), Image.LANCZOS).filter(ImageFilter.GaussianBlur(3.8)).save(f'{out}/room-{sp}-{wall}-{nm}{end}-soft.webp', quality=70, method=6)

@@ -89,6 +89,9 @@ away, and stand up straight when the camera tips.
 3. `python cut.py some-folder path/to/art` cuts them out, dims the dark ones, makes the small
    pictures for the Move strip, and prints `PLACES` for `app/gymplaces.js`. It also saves
    `day-rack.png` and so on, each place put back together, to look at.
+4. Copy the pictures into `art/`, put `PLACES` into `app/gymplaces.js`, run
+   `bash tools/art/clay/putin.sh` from the top folder to list every picture in `sw.js`, and raise
+   `CACHE` there.
 
 The machines are modeled in `machines.py`, part by part and in real sizes; `spaces()` at the
 end says what stands where. For a quick look at one place:

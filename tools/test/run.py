@@ -84,8 +84,10 @@ for _f in ['styles/base.css', 'styles/pages.css', 'styles/tabs.css', 'styles/fee
 # The 3D figure has to load quickly on a phone.
 _size = os.path.getsize(os.path.join(REPO, 'model/figure.bin'))
 check('the 3D model is under 6 MB', _size < 6e6, str(_size))
-for _f in sorted(f for f in os.listdir(os.path.join(REPO, 'art')) if f.startswith('garage-')):
+for _f in sorted(f for f in os.listdir(os.path.join(REPO, 'art')) if f.startswith(('room-', 'shade-'))):
     check(f'{_f} is under 250 KB', os.path.getsize(os.path.join(REPO, 'art', _f)) < 250e3)
+_missing = [f'room-{a}-{w}-{l}{e}.webp' for a in ('rack', 'platform', 'cables', 'iron', 'legs') for w in ('planks', 'brick', 'hall', 'concrete', 'tin') for l in ('up', 'down') for e in ('', '-wide', '-soft', '-wide-soft') if not os.path.exists(os.path.join(REPO, 'art', f'room-{a}-{w}-{l}{e}.webp'))]
+check('the connected gym: every area has its room in every wall, both lights, both sizes', not _missing, str(_missing[:4]))
 
 with sync_playwright() as p:
     # No 3D here, so these checks cover the flat drawing (what phones without
@@ -1742,7 +1744,7 @@ with sync_playwright() as p:
         covers = "(() => { const r = document.getElementById('room').getBoundingClientRect(); return [-r.left, -r.top, r.right - innerWidth, r.bottom - innerHeight].map(Math.round); })()"
         check('3D: the garage fills the screen behind him', page.locator('.garage-view .map-3d').count() + page.locator('.garage-view canvas').count() > 0 and min(page.evaluate(covers)) >= 0, str(page.evaluate(covers)))
         check('3D: the still picture of him has stepped out, so there is one of him', page.evaluate("document.getElementById('him').hidden"))
-        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34)).find(x => x.includes('/garage-')); const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
+        pic = page.evaluate("async () => { const u = getComputedStyle(document.getElementById('room-wall')).backgroundImage.split(String.fromCharCode(34)).find(x => x.includes('/room-')); const i = new Image(); i.src = u; await i.decode(); return [i.naturalWidth, u]; }")
         check('3D: the garage picture loads, sharp enough for a phone', pic[0] >= 1400, str(pic)[:80])
         if '_local' not in page.url:
             show = page.evaluate("async () => (await import(new URL('app/figure/map3d.js', document.baseURI))).reach()")
