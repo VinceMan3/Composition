@@ -1,7 +1,7 @@
-# Exercise shorts: the plan (Dec 22, 2026)
+# Exercise shorts: the plan (Dec 22, 2026; revised that evening)
 
-A plan only, for Vince to approve. Nothing here is built yet. Read `notes/handoff.md` and
-`notes/3d-gym-brief.md` first; this picks up from the master scene described there.
+Approved by Vince on Dec 22. Milestone 1 is built but reopened: see "Milestone 1" below. Read
+`notes/handoff.md` and `notes/3d-gym-brief.md` first; this picks up from the master scene described there.
 
 **The goal, in Vince's words:** "I give a prompt (and sometimes a study), and you generate an
 accurate 30 to 60 second vertical short: validated exercise motion, correct anatomy, a
@@ -24,8 +24,36 @@ overhead press, row, pull-up and lunge. Accuracy before looks.
    probably not in the app.
 9. Downloads: OK to install OpenSim, Pose2Sim, Kokoro and espeak-ng.
 
-### Milestone 1: where it stands (Dec 22, evening)
-Done, on branch `lifts-fix`:
+**Changed by Vince later on Dec 22,** after trying the lifts:
+1. **No recording session for now.** He would rather use good online videos of the lifts, from
+   several angles. What they may be used for is in section 3; filming (section 9) is the fallback.
+2. **Metal:** matte, old-school cast iron, worn steel and dull black paint, for the plates, bars
+   and racks. Chrome and gold stay as rewards but much less reflective.
+3. **Walls:** no shiny patches on single tiles; the dim look's walls light enough to see.
+4. **Trunks:** they must move with him like tight clothing, and always cover him.
+
+### Milestone 1: where it stands (Dec 22, evening): reopened
+**Still to fix before milestone 2** (found in a review of the merged version, PR 60):
+- **Squat legs roll over (bug).** From about 2.0 to 3.1 s both legs turn 180 degrees: calves in
+  front, hamstrings on top. `legsTo()` in `app/figure/lifts.js` takes the way the toes point as the
+  front of the thigh, which fails once he passes parallel. Use the direction square to the thigh,
+  in the plane the knee bends in. Tried in a scratch copy: it works.
+- **Squat depth is not met.** The 3.1 cm below was measured on the rolled leg. With the legs
+  right he is about 0.6 cm above parallel, so the hips must go lower, then bar and balance again.
+- **Trunks crop through (bug)** in every lift; on the bench press they leave the pelvis uncovered.
+  They are a separate shell with its own smoothed bone weights (`tools/art/clay/live.py`), so skin
+  and cloth move apart. Likely fix, not tried yet: make them from the skin's own surface, with the
+  same weights and squeeze. The small gaps in the skin at the hips close at the same time.
+- **Shiny metal and tiles.** The export bakes reflections into the gym's pictures, so they stay
+  frozen on the plates and probably on the wall tiles too. Leave glossy light out of the bake; a
+  soft highlight is drawn live.
+- **Dim walls too dark:** half of each dim wall picture is darker than about 10 to 14 out of 255.
+- **New checks:** kneecaps and shins face the way the toes do, in every lift at every moment; no
+  skin through the trunks and no holes, in every lift and pose.
+
+The two bugs come first. The look goes to Vince as stills, then one export of the gym.
+
+Done and merged (PR 60):
 - **Bench grip:** the bar in the palm, every finger and the thumb closed round it
   (`app/figure/grip.js`). Measured on the skin every tenth of a second: the palm touches the bar
   (about 1 mm of squash), no finger more than 3 mm into it. One honest limit: the bar sits across
@@ -33,8 +61,8 @@ Done, on branch `lifts-fix`:
   figure the heel puts the bar 1 cm into the thumb muscle. A softer hand model in milestone 3
   could fix that.
 - **Squat:** one smooth move down and one up (minimum jerk timing; it stops only in the holds),
-  to the depth you set (top of the thigh 3.1 cm below the top of the knee, measured on the skin),
-  a 0.4 s pause. The bar rests on the traps, 2.6 mm into the skin at most.
+  a 0.4 s pause. (Its depth and its legs at the bottom are wrong: see above.)
+  The bar rests on the traps, 2.6 mm into the skin at most.
 - **Deadlift:** the bar over the middle of the foot; his hips rise until the shins just touch it
   (1.7 mm at the start, never crossing); a real lockout (standing tall, shoulders behind the bar).
 - **Plates:** the build scripts now mark each object itself instead of trusting its name; the gym
@@ -59,8 +87,8 @@ License findings while installing:
   the detections, only joint angles we check against the papers, but **before monetizing, confirm
   this or switch to a pose model with clean data terms**. Nothing has been downloaded yet.
 
-Still to do in milestone 1: you record (section 9), and you check the stills and the lifts on your
-phone.
+Still to do in milestone 1: the fixes above, then you check the lifts on your phone and read the
+three definitions.
 
 ---
 
@@ -70,6 +98,11 @@ I ran the app in a browser and read `app/figure/lifts.js` to find the cause of e
 are fixed in milestone 1. They also show that **the checks we have measured the wrong things**:
 the hand check measures the wrist bone against where the wrist was told to go, so it passes
 while the bar goes through the hand.
+
+**It happened again (evening of Dec 22):** the new depth check passed on a leg that was turned
+backward. So every check that measures a spot on him must also know it is the right spot, and
+nobody calls a lift done from numbers alone: stills from the front, side, back and three quarters,
+at the hardest moment, are looked at too.
 
 | Bug | Cause | Fix |
 |---|---|---|
@@ -184,9 +217,9 @@ OpenSim `.mot` so OpenSim can open it again. Cameras, colors, words: none of tha
 
 | Job | Choice | License | Notes |
 |---|---|---|---|
-| Biomechanics, source of truth | **OpenSim 4.5** (Python, through the Anaconda already on the laptop) | Apache 2.0 | Scaling, inverse kinematics, joint limits, and Moco for motions that obey physics. Windows builds exist for Python 3.11. |
+| Biomechanics, source of truth | **OpenSim 4.6** (installed; Python, through the Anaconda already on the laptop) | Apache 2.0 | Scaling, inverse kinematics, joint limits, and Moco for motions that obey physics. Windows builds exist for Python 3.11. |
 | Musculoskeletal model | **Pose2Sim's lifting model** (flexible spine, made for lifting) or **LaiUhlrich2022** (OpenCap's, built for deep knee and hip bending) | Pose2Sim BSD; the model files' own terms to be read in milestone 1 | Rajagopal 2016 (the parent of both) is under SimTK's "MIT Use Agreement". The deep-flexion paper's page shows no license, so I read the file headers before using it. |
-| Turning your videos into motion | **Pose2Sim**, run on the laptop | BSD 3-Clause | Any two or more phones; checkerboard calibration; scaling and IK in OpenSim built in. Use its body-only pose model: its whole-body model is marked non-commercial. |
+| Turning videos into motion (only our own, or ones we have the rights to) | **Pose2Sim**, installed on the laptop | BSD 3-Clause | On hold unless we film or license footage. Any two or more phones; checkerboard calibration; scaling and IK in OpenSim built in. Use its body-only pose model: its whole-body model is marked non-commercial. |
 | Pose detection inside Pose2Sim | RTMPose through rtmlib | Code Apache 2.0; **weights depend on their training data** | To check in milestone 1 which weights are free for commercial use. |
 | Rig, render, video assembly | **Blender (bpy 5.0.1, already installed)** | GPL (the outputs are ours) | Eevee for drafts, Cycles for finals, its video editor for captions and cards, its own ffmpeg for the file. Nothing else to install. |
 | Collision checks on the real skin | Blender's BVH tree (in bpy) | GPL | Bar against skin, body against bench, finger against bar, per frame. |
@@ -224,6 +257,26 @@ bar, if the bar from the wrists is not exact enough.
 **OpenSim** itself is the judge: the motion is only accepted once it is a real skeleton,
 within joint limits, in balance, touching what it should.
 
+### Online videos of the lifts (Vince's choice, Dec 22)
+**The motion comes from the written definition and OpenSim, so no video is needed to make it.**
+Videos are there to judge it against.
+
+- **To look at:** any public video, watched on its own site. Pick two or three good ones per lift
+  (front, side, three quarters or behind), from federations or known coaches, and write down the
+  link, the angle and what it shows in `motion/evidence/videos.toml`. We compare by eye, and note
+  timing and positions in our own words. They need not be the same lifter or the same rep.
+- **Not without permission:** downloading a clip, tracing motion from it, or showing it in a short.
+  That needs the owner's written permission or a license that allows commercial use.
+- **To measure from several angles at once,** the cameras must film the same rep, in step, and be
+  calibrated. Ordinary online videos are not, so they cannot replace a recording in Pose2Sim.
+- **Looked for on Dec 22:** no free set was found that has all three lifts from several angles and
+  allows commercial use. The closest is **Fit3D** (four cameras plus motion capture, with a barbell
+  group; bench press not confirmed). It is for non-commercial use only; a commercial license has to
+  be asked for (licenses@imar.ro). Do not download it for this unless they agree.
+
+If the papers and the eye are not enough for a lift, the choices are: ask Fit3D, license footage,
+or film it (section 9).
+
 ### Coaching sites (terms read Dec 22)
 - **MuscleWiki** (terms read on its site): all content is "the sole property of MuscleWiki"; no
   copying "without prior written permission". Some videos and text "may be shared with
@@ -238,12 +291,13 @@ within joint limits, in balance, touching what it should.
 
 So the reference numbers come from **peer-reviewed papers** (we restate their numbers and cite
 them; we never copy their figures unless the paper's license allows it, as PLoS One's CC BY
-does, with credit) and from **your own recordings**. The coaching sites are, at most, something
-to look at to see whether our animation reads the way a coach expects. A demo is never taken
+does, with credit), and from our own recordings if we ever make them.
+The coaching sites are, at most, something to look at to see whether our animation reads the way a coach expects. A demo is never taken
 as correct: every key number is checked against the papers.
 
 **Anything here that would block monetizing later:** OpenCap's service; MuscleWiki, PN and
-ACE content; Pose2Sim's whole-body model and possibly some RTMPose weights; Z-Anatomy (allowed
+ACE content; Fit3D without a commercial license; other people's videos, downloaded or traced;
+Pose2Sim's whole-body model and possibly some RTMPose weights; Z-Anatomy (allowed
 with credit, but share-alike, already planned). Everything else in the table is fine.
 
 ---
@@ -268,7 +322,11 @@ with credit, but share-alike, already planned). Everything else in the table is 
    then copied; the figure's toes bend only if the definition says so.
 5. **The bar** is part of the solve (a body in OpenSim welded to the hands, or resting on the
    traps for the squat), so it always moves with him, and every plate is a child of it.
-6. The same motion file drives the app (three.js) and Blender, through the one `retarget.py`
+6. **The trunks** are part of him: the same bone weights and the same squeeze as the skin they
+   cover, so they stretch with the hips on every body, and nothing can come through them.
+7. **Which way a limb faces** is stored with the calibration (kneecaps, shins, elbows), never
+   guessed from the feet or the camera, so no limb can roll over when a joint bends far.
+8. The same motion file drives the app (three.js) and Blender, through the one `retarget.py`
    output, so they can never disagree.
 
 ---
@@ -279,6 +337,10 @@ with credit, but share-alike, already planned). Everything else in the table is 
 - **Joint positions and range of motion:** each joint's angle at each phase inside the range
   the definition gives (for example squat knee bend at the bottom); joints never past their
   limits for that body.
+- **Facing:** kneecaps and shins point the way the toes do, within the definition's range, and
+  no limb rolls suddenly between frames. This runs first: if it fails, the depth and contact numbers
+  mean nothing.
+- **Clothing:** no skin through the trunks and no holes in him, from any side, on every body.
 - **Contact:** palm on the bar (bar's center within a bar radius plus 3 mm of the palm skin);
   fingers wrapped (each finger touching, thumb opposite); feet flat (heel and toe within 3 mm
   of the floor, not sliding more than 5 mm); on the bench, head, upper back and hips on the
@@ -362,7 +424,7 @@ repeated by others, who paid for it.
 - **Squat** stays close: quads and glutes main; the glutes' share grows with depth (Caterisano et
   al. 2002); a review of 18 studies found stance width and front against back squat change
   muscle activity little (Clark et al. 2012). The adductors are less well measured, so they are
-  secondary.
+  secondary. **Not done yet:** `squat.toml` and `app/figure/lifts.js` still have them as main.
 
 ---
 
@@ -372,7 +434,9 @@ Each one ends with stills or a video for you, a pull request, and the handoff up
 Milestone 1 goes first because it fixes what you see today and sets the definitions that
 everything after depends on.
 
-### Milestone 1: reference collection, and the three bugs fixed
+### Milestone 1: the lifts right, and how they look
+**Open:** the list at the top of this plan (legs, depth, trunks, metal, walls). The rest of this
+list is done.
 - Fix the three bugs in the app's current lifts (section 1), with new checks that would have
   caught them: palm contact measured on the skin, no stop except at holds, bar never inside
   the shins, every plate on its bar. Export the gym again for the plates.
@@ -381,23 +445,27 @@ everything after depends on.
   sourced, plus the body list.
 - Install OpenSim and Pose2Sim on the laptop (with your OK on each download); read the model
   files' license terms and the pose weights' terms.
-- Record you (or a friend): exact instructions in section 9.
 
 **What you check:** on your phone, the bench bar in his palm with fingers round it; the squat
-one smooth motion, deeper, a short pause at the bottom; the deadlift bar touching but never
+one smooth motion, below parallel, kneecaps forward the whole way, a short pause at the bottom; the
+trunks covering him in all three lifts; old-school metal and walls you can see in both looks; the deadlift bar touching but never
 crossing the shins, every plate lifting. Read the three definitions: does each sound like how
 you lift and coach it?
 
-### Milestone 2: motion extraction
-- Your recordings through Pose2Sim: calibration, 3D points, OpenSim scaling to your body, joint
-  angles. The bar from the hands (and from the shoulders in the squat).
-- Compare your numbers with the papers' bands; where they differ, decide together which the
-  definition keeps.
-- `solve.py`: definition + body into OpenSim, out comes the motion, shaped by the normal curves
-  from your recordings (made to fit any body, not played back).
+### Milestone 2: the motion solved from the definition
+- `solve.py`: definition + body into OpenSim, out comes the motion: smooth, in balance, within
+  joint limits, touching what it should. Squat first, then bench, then deadlift.
+- Compare its joint angles, bar path and timing with the papers' numbers (section 5). Where they
+  differ, decide together which the definition keeps.
+- Collect the reference videos (section 3) and compare each lift with them by eye, from the same
+  angles.
+- **Only if we film or license footage:** run it through Pose2Sim and compare its joint angles too.
 
-**What you check:** a side-by-side video of your recording and the solved skeleton from the
-same angle; a table of your joint angles against the papers'.
+**What you check:** the solved skeleton from the front, side and three quarters, next to links to
+the reference videos for the same angles; a table of its joint angles against the papers'.
+
+**What this gives up:** without a recording there are no measurements of a real lifter of our own,
+so the shorts say the motion is "built from published research", never "motion captured".
 
 ### Milestone 3: rigging
 - Calibrate OpenSim to the figure; `retarget.py`; the grip solver; body variants by scaling the
@@ -417,6 +485,8 @@ straight forward, or a wide stance on a long-femur body) and see the checks catc
 ### Milestone 5: rendering and the first short
 - Cameras as data (side, three quarters, close-ups); Eevee drafts in minutes; Cycles finals.
 - Kokoro voice, captions, citation and faults cards, assembled in Blender's video editor.
+- Render the squat, bench and deadlift videos in `videos/` again: the ones there were made before
+  the fixes.
 - One short end to end from a prompt: Claude drafts the script, you approve it, the pipeline
   makes the video.
 
@@ -440,7 +510,9 @@ pipeline and checks.
 
 ---
 
-## 9. How to record (for milestone 1, when it's time)
+## 9. How to record (the fallback, not planned now)
+
+Only if the papers and the online videos are not enough for a lift (section 3).
 
 - **Phones:** two iPhones on tripods (or something steady), landscape, 60 frames a second, 1080p,
   locked focus and exposure (hold on the screen until "AE/AF Lock"). A third phone helps
@@ -467,15 +539,17 @@ pipeline and checks.
 ---
 
 ## 10. Downloads this needs (each one asked for at the time)
-OpenSim 4.5 (conda, opensim-org channel), Pose2Sim and its pose model (pip), Kokoro-82M (pip,
+Installed already: OpenSim 4.6 and Pose2Sim 0.10. Still to come: Kokoro-82M (pip,
 from the official `hexgrad/Kokoro-82M` page only) and espeak-ng (Windows installer),
-faster-whisper (only if needed), the ANSUR II tables (public). About 3 to 5 GB.
+faster-whisper (only if needed), the ANSUR II tables (public). Pose2Sim's pose model only if we film
+or license footage.
 
 ## Sources read for this plan
 - OpenCap terms: https://www.opencap.ai/terms-conditions
 - MuscleWiki terms: https://musclewiki.com/terms
 - Precision Nutrition terms: https://www.precisionnutrition.com/terms-of-use
 - ACE terms: https://www.acefitness.org/legal/terms-of-use/
+- Fit3D: https://fit3d.imar.ro/ ; its license: https://fit3d.imar.ro/legal
 - Pose2Sim: https://github.com/perfanalytics/pose2sim ; OpenSim: https://github.com/opensim-org/opensim-core ;
   opencap-core: https://github.com/opencap-org/opencap-core ; MediaPipe: https://github.com/google-ai-edge/mediapipe ;
   DeepLabCut: https://github.com/DeepLabCut/DeepLabCut ; Anipose: https://github.com/lambdaloop/anipose ;

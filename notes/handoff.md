@@ -12,8 +12,11 @@ deadlift bar over mid foot touching but never crossing the shins and a real lock
 plates back on the deadlift bar (the build scripts mark objects instead of trusting names; the
 gym exported again), and the muscle colors for bench and deadlift following the two reviews
 (also in `content/lifts.js`). The definitions are in `motion/` (read `motion/README.md`).
-**Next:** Vince checks the stills and the lifts on his phone, reads the three definitions, and
-records himself (plan section 9). Then milestone 2 (Pose2Sim on his recordings).
+**Next (changed later that evening):** Vince tried the lifts and milestone 1 is reopened. The list
+is at the top of `notes/video-plan.md`: the squat's legs roll backward past parallel and its depth
+is not met, the trunks crop through, and the metal, tiles and dim walls need a new look (he approved
+matte iron). No recording session: milestone 2 solves the motion from the definitions, and online
+videos are only for looking at (plan section 3).
 
 - **How the lifts work now** (`app/figure/lifts.js`): keys as before, but two keys the same is a
   hold and everything between holds is one minimum jerk move through the keys between
