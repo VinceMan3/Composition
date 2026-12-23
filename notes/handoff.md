@@ -1,6 +1,6 @@
 # Composition: where things stand (Dec 22, 2026)
 
-Read this first in any new session about Composition, whether in Claude Code on Vince's computer or in a claude.ai chat. `CLAUDE.md` holds the working rules; `README.md` and `tools/README.md` explain how the code fits together; this doc is the status. The other notes live next to it: `notes/roadmap.md` (the plan to finish the app), `notes/muscle-map-plan.md`, `notes/feel-plan.md`, `notes/programs-plan.md` (dropped for now).
+Read this first in any new session about Composition, whether in Claude Code on Vince's computer or in a claude.ai chat. `CLAUDE.md` holds the working rules; `README.md` and `tools/README.md` explain how the code fits together; this doc is the status. The other notes live next to it: `notes/roadmap.md` (the plan to finish the app), `notes/muscle-map-plan.md`, `notes/feel-plan.md`, `notes/programs-plan.md` (dropped for now), and `notes/video-style.md` (how the videos should feel: a first draft from Dec 23, waiting for Vince's changes; read it before the next cut of the squat short. The figure can already swell and color a muscle; his face has no moving parts yet).
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
