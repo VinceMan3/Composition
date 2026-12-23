@@ -4,7 +4,54 @@ Read this first in any new session about Composition, whether in Claude Code on 
 
 Since Dec 18 these notes live in the repository, so Claude Code can read them. The claude.ai Project's `claude/handoff.md` only points here. Keep this file current at the end of every round.
 
-## Start here (evening of Dec 22): milestone 1 of the shorts, the three lift bugs fixed
+## Start here (night of Dec 22): the look round, branch `legs-and-trunks`
+Built on Vince's list at the top of `notes/video-plan.md` and his style guide, `notes/visual-style.md`:
+- **Him:** squat legs the right way round to 3 cm below parallel; trunks that stay a slim V, cover the
+  sides of the pouch too and have no holes; a closed hip in the deadlift; a square jaw and stronger face.
+- **Metal:** old nickel 3 and old brass 2, plain things dark cast iron, all with a soft live
+  reflection of the room and smooth edges (`MIRROR` and `rounded()` in `gym3d.js`). Plates say BARBELL, STANDARD,
+  pounds and kilos in black, on both faces, so the writing always looks outward.
+- **Gym:** a two tone tiled wall (color below, cream above), calmer light (Day B, Dim 2), and
+  equipment lit about three times sharper from the same size picture (`pack_rows` in `export.py`).
+- **Lifts:** nothing in the gym stands in front of him, from any side (`CLEAR` in `gym3d.js`).
+- **The bar presses into him:** 12 mm into the upper traps in the squat, which rise on both sides of
+  it like a divot (never up round the bar), and 3 mm into the sternum at the bottom of the bench. The numbers are `press` in `lifts.js`;
+  the dent is `pushed()` in `figure3d.js`, with the same sums in `touch.js` for the checks.
+- **Later (Vince's idea):** a body that gives way to whatever it touches; see "Later" in milestone 5
+  of `notes/video-plan.md`.
+- **The videos** (Vince's OK, Dec 22): `liftrec.py` now records every point of his skin from the app's own
+  drawing, and `master.py` replays it in Blender, so trunks, folds and the dent are always the app's.
+  The skin no longer hangs on Blender bones; the bones are keyed beside it for later. Same metals and
+  calmer light as the app. `NAME`, `SIDE`, `AIM`, `LENS` and `HIDE` make another view.
+- **The plain patch on the side of his hip** is right: the bony point (greater trochanter), where glute
+  turns to tendon. It has no muscle to light. Vince asked; change it only if he wants it lit.
+- **Waiting for Vince:** his answers on what real lifters do differently: deadlift hips higher, bench
+  feet tucked further back, eyes a little higher at the bottom of the squat.
+- **Weak spots:** his forearms are a little lumpy folded behind his head (Vacuum); seen from behind,
+  a small flat patch still shows in the fold of the hip at the start of the deadlift. Zoomed far
+  in, tiny dark specks show along some shadow edges, and the bar has flat sides. On the bench, one upper
+  arm shows a few tiny marks up close (folded sliver triangles; `tidy()` in `master.py` cures them in the videos).
+
+**Dec 23, after Vince saw the squat videos:**
+- His upper arms spun half a turn on the way down and up ("the biceps pop out at the top"). The biceps now
+  always faces the forearm, and in the squat the arms are locked to his back. A check measures both; the old
+  code fails it by 180 degrees.
+- He likes the warm skin best: his skin keeps its color in the lifts. Only the Map's This week view goes to bare clay.
+- A quick way to a video: `python tools/art/clay/apprec.py squat out` films the lift in the app's own 3D gym,
+  about 5 minutes against 25 or more for the traced light. He found the traced one "only slightly better for
+  the time it took".
+- Small things (a kettlebell, a dumbbell) that would block him now go whole; before, the view sliced them.
+- His knees ease in and out of the squat and the deadlift (`EASE` in `lifts.js`); before, they snapped loose and
+  snapped straight. How far he leans to clear the bar in the deadlift is now one smooth line of numbers (`clear`),
+  not a search at every moment, which made his hips wobble. `leastLean` works the numbers out again.
+- The helper muscles are a deeper orange, to stand out on the warm skin.
+- The flat gym pictures are all redrawn with the new metal, plates and tiles.
+- **Asked, waiting for his answer:** deadlift hips higher, bench feet tucked back, eyes a little higher in the
+  squat; and making one squat short first, before milestones 2 to 4 of the video plan (Claude's suggestion).
+- **Weak:** the floor in front of the rack is too bright with a hard edge, and things that are put away
+  leave their shadow on it. Both are baked into the gym's light.
+
+## Before that (evening of Dec 22): milestone 1 of the shorts, the three lift bugs fixed
 **Vince approved the plan** (`notes/video-plan.md`, his nine answers at the top) and milestone 1
 is built: the bench bar in the palm with every finger and thumb closed round it
 (`app/figure/grip.js`), the squat one smooth move each way to his depth with a short pause, the

@@ -1,7 +1,8 @@
 // Where his skin is, worked out here instead of on the graphics card, so a check can
 // measure it: is the bar in his palm, does it pass through his shins, do his fingers
 // touch it. The same sums as the drawing (dual quaternion skinning in figure3d.js),
-// without the squeeze, which moves the skin a few millimeters at most.
+// without the squeeze, which moves the skin a few millimeters at most. Where a bar presses
+// into him the skin gives way as it does in the drawing (pushed() there).
 //
 //   const skin = makeSkin(fig)
 //   skin.near(bar, bones)   for the bones named, how close the skin comes to the bar
@@ -45,6 +46,19 @@ export function makeSkin(fig) {
     return out;
   }
   // how far a posed point is from the bar's middle line, or Infinity past its ends
+  const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  function press(p, bar) {
+    const { into: n, a, c, r: R, soft, swell } = bar, x = p[0] - c.x, y = p[1] - c.y, z = p[2] - c.z;
+    const along = Math.abs(x * a.x + y * a.y + z * a.z), h = -(x * n.x + y * n.y + z * n.z);
+    const u = Math.abs(x * (a.y * n.z - a.z * n.y) + y * (a.z * n.x - a.x * n.z) + z * (a.x * n.y - a.y * n.x));
+    const here = (1 - step(soft - 0.05, soft, along)) * step(-0.065, -0.040, h) * (1 - step(0.06, 0.09, u));
+    if (here <= 0) return;
+    const near = step(-R - 0.028, -R + 0.002, h), rim = (u - 2.4 * R) / (1.2 * R), wide = u / 0.040;
+    const now = h + swell * near * (Math.exp(-rim * rim) + 0.8 * Math.exp(-wide * wide));
+    const under = (u < 0.6 * R ? -Math.sqrt(R * R - u * u) : -0.8 * R + 0.75 * (u - 0.6 * R)) - 0.0004, k = Math.max(0, Math.min(1, 0.5 + 0.5 * (under - now) / 0.007));
+    const d = (under + (now - under) * k - 0.007 * k * (1 - k) - h) * here;
+    p[0] -= n.x * d; p[1] -= n.y * d; p[2] -= n.z * d;
+  }
   function off(p, bar) {
     const x = p[0] - bar.c.x, y = p[1] - bar.c.y, z = p[2] - bar.c.z;
     const t = x * bar.a.x + y * bar.a.y + z * bar.a.z;
@@ -53,11 +67,12 @@ export function makeSkin(fig) {
   }
   return {
     // the skin of these bones nearest the bar: its gap to the bar's surface (less than 0 is
-    // inside the bar), and how many points are more than `deep` inside
-    near(bar, bones, deep = 0.003) {
+    // inside the bar), and how many points are more than `deep` inside. firm: as if he were not soft
+    near(bar, bones, deep = 0.003, firm = false) {
       let gap = Infinity, inside = 0;
       for (const b of bones) for (const i of byBone.get(rig.index(b)) || []) {
-        const d = off(posed(i), bar) - bar.r;
+        const p = posed(i); if (bar.into && !firm) press(p, bar);
+        const d = off(p, bar) - bar.r;
         if (d < gap) gap = d;
         if (d < -deep) inside++;
       }

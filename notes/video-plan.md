@@ -502,6 +502,19 @@ under 60 seconds. Then the final.
 short at 30 frames a second is 1,350 frames: about 9 hours. Eevee should be 1 to 3 s a frame,
 under an hour. My suggestion: Eevee for every short, Cycles only for a special one.
 
+### Later: a body that gives way (Vince, Dec 22)
+
+His idea: in the videos the body should react to what it touches, "squishy" like a real person. The
+first piece exists: the bar presses into the traps in the squat and lightly into the sternum on the
+bench (`press` in `app/figure/lifts.js`). The next ones, in the order they would show most:
+
+1. The back, glutes and thighs flattening a little on a bench or pad.
+2. Skin meeting skin: calf against thigh at the bottom of a squat, arm against the side.
+3. Muscle that shakes slightly when a weight lands or changes direction.
+
+The first two can grow out of the same dent (a shape pressed in, the muscle swelling beside it).
+The third wants a real soft body simulation, which belongs in the Blender renders, not the app.
+
 ### Milestone 6: muscle highlights
 - `muscles.toml` with tiers by phase and evidence labels for the three lifts; the figure's parts
   colored by tier, phase by phase; the evidence line on screen; optional OpenSim estimates,

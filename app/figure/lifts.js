@@ -34,13 +34,17 @@ export const BAR = { r: 0.0145, half: 0.655 };
 
 export const LIFTS = {
   squat: {
-    station: { x: 0, y: 0.95, h: 0 }, bar: 'rack/bar', hide: ['rack/towel'],
+    station: { x: 0, y: 0.95, h: 0 }, bar: 'rack/bar', hide: ['rack/towel', 'rack/bench'],
     feet: { half: 0.19, toe: 25, z: -0.06 }, grip: 0.29,
-    // where the bar rests: on the upper traps, above the shoulder blades (a point on the standing figure, carried by his chest)
-    back: [0, 1.44, -0.118],
+    // where the bar rests: on the upper traps, above the shoulder blades (a point on the standing figure, carried by his chest).
+    // They are a cushion: it sinks about 12 mm into them, and they swell up on both sides of it (Vince, Dec 22).
+    back: [0, 1.4328, -0.1111],
+    // into: which way it presses; soft: how far out from his spine he gives way; swell: how much rises beside it (meters)
+    press: { into: [0, -0.72, 0.694], soft: 0.20, swell: 0.0035 },
     // the bar across the top of the palm, the wrist bent back under it
     hold: { at: 0.85, ext: 35, palm: 0.022 },
-    elbows: m => [m * 0.25, -1, -0.55],
+    // (as his chest sees it: his hands and the bar are locked to his back, so his arms go down and up with it and never turn)
+    elbows: m => [m * 0.25, -1, -0.55], withChest: true,
     // the adductors are less well measured in the squat, so they help (Vince, Dec 22)
     muscles: { primary: ['quads', 'glutes'], helps: ['hamstrings', 'lower-back', 'adductors', 'abs', 'calves'] },
     // hip: how high the hip joints are; lean: the trunk forward from upright; head: the chin, down is more
@@ -65,6 +69,8 @@ export const LIFTS = {
     // to sit the bar there without the bar going into it. Noted in notes/video-plan.md.)
     hold: { at: 0.85, ext: 25, palm: 0.022 },
     elbows: m => [0.35, -1, -m * 0.9],
+    // at the bottom it touches down lightly: about 3 mm into the skin over the breastbone and inner chest
+    press: { into: [0, 0, -1], soft: 0.17, swell: 0.001 },
     // Stastny et al. 2017 (a systematic review): the chest and triceps work about as hard as
     // each other, and both harder than the front delts, so the front delts help
     muscles: { primary: ['chest', 'triceps'], helps: ['front-delts', 'lats', 'upper-back', 'side-delts', 'forearms'] },
@@ -85,6 +91,9 @@ export const LIFTS = {
     // the bar in the hook of the fingers, the wrist straight
     hold: { at: 0.92, ext: 0, palm: 0.0135 },
     elbows: m => [m * 0.4, 0, -1],
+    // How many degrees further he leans, so the bar clears his shins and thighs on the way: evenly spaced from
+    // the lowest bar to the highest. Worked out with `leastLean` below and smoothed.
+    clear: { from: 0.225, to: 0.80, lean: [5.7, 7.37, 7.28, 6.78, 6.4, 5.28, 3.77, 3.09, 3, 3.04, 3.52, 5.21, 7] },
     // Martín-Fuentes et al. 2020 (a systematic review): the lower back and the quads work
     // harder in the deadlift than the glutes and hamstrings
     muscles: { primary: ['lower-back', 'quads', 'glutes'], helps: ['hamstrings', 'adductors', 'traps', 'upper-back', 'lats', 'forearms'] },
@@ -162,6 +171,9 @@ const FRONT = {
   shin: [0.049, 0.041, 0.036, 0.039, 0.039, 0.036, 0.030, 0.022, 0.017, 0.025],
 };
 
+// How gently his knees unlock and straighten: more is softer, and stands with the knees a little more bent (meters).
+const EASE = 0.008;
+
 // Turn the rest direction `d0` (with the way the joint bends, p0) onto d1 (bending toward p1).
 function aim(d0, p0, d1, p1) {
   const b = (d, p) => { const x = d.clone().normalize(), z = p.clone().addScaledVector(x, -p.dot(x)).normalize(), y = new THREE.Vector3().crossVectors(z, x); return new THREE.Matrix4().makeBasis(x, y, z); };
@@ -199,7 +211,7 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
   };
   const heatOf = lift => {
     const m = new Map();
-    for (const g of lift.muscles.helps) for (const p of groups[g] || [g]) m.set(p, '#e39a5f');
+    for (const g of lift.muscles.helps) for (const p of groups[g] || [g]) m.set(p, '#e8853a');
     for (const g of lift.muscles.primary) for (const p of groups[g] || [g]) m.set(p, '#d2412a');
     return m;
   };
@@ -254,9 +266,9 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     rig.root.set(0, floor, 0);
     rig.update({ ground: false });
     let barAt;
+    const onBack = () => { world(); return new THREE.Vector3(...L.back).sub(rig.head[spine3]).applyQuaternion(W[spine3]).add(rig.posHead[spine3]); };
     if (L === LIFTS.squat) {
       // the bar rides on the traps: a point behind the neck, carried by the chest, kept over the middle of the feet
-      const onBack = () => { world(); return new THREE.Vector3(...L.back).sub(rig.head[spine3]).applyQuaternion(W[spine3]).add(rig.posHead[spine3]); };
       const P = onBack();
       rig.root.y += p.hip - rig.posHead[I('thigh.l')].y; rig.root.z -= P.z;
       rig.update({ ground: false });
@@ -274,7 +286,7 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
       world();
       const sh = mid(arms[0].up, arms[1].up);
       const chest = new THREE.Vector3(0, 1.255, 0.13).sub(rig.head[spine3]).applyQuaternion(W[spine3]).add(rig.posHead[spine3]);
-      const top = sh.clone().add(new THREE.Vector3(0, ARM(L) - 0.015, 0)), low = new THREE.Vector3(chest.x + p.toward, chest.y + 0.03, 0);
+      const top = sh.clone().add(new THREE.Vector3(0, ARM(L) - 0.015, 0)), low = new THREE.Vector3(chest.x + p.toward, chest.y + 0.0265, 0);
       barAt = top.lerp(low, p.drop); barAt.z = 0;
     }
     world();
@@ -293,42 +305,53 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
       if (lying) return;
       const short = Math.max(...legs.map((g, i) => {
         const hip = rig.posHead[g.thigh], to = spots[i].ankle, up = hip.y - to.y, flat = Math.hypot(hip.x - to.x, hip.z - to.z), most = (g.l1 + g.l2) * 0.9995;
-        return flat < most ? up - Math.sqrt(most * most - flat * flat) : 0;
+        return flat < most ? up - Math.sqrt(most * most - flat * flat) : -1;
       }));
-      if (short > 0) { rig.root.y -= short; rig.update({ ground: false }); world(); }
+      // The last bit goes gently: a nearly straight knee bends a lot for a tiny drop of the hips, so it would
+      // snap loose at the start and snap straight at the top.
+      const down = (short + Math.hypot(short, EASE)) / 2;
+      if (down > 0.00005) { rig.root.y -= down; rig.update({ ground: false }); world(); }
     };
     sink();
+    if (L === LIFTS.squat) barAt = onBack();      // the bar goes down with him: it never leaves his back
     legsTo(spots);
     return { barAt, spots };
+  }
+
+  // The deadlift: how much further he leans, for the bar to pass in front of his shins and thighs (see `clear`).
+  const clearOf = (L, h) => {
+    const { from, to, lean } = L.clear, x = Math.min(1, Math.max(0, (h - from) / (to - from))) * (lean.length - 1), k = Math.min(lean.length - 2, Math.floor(x)), f = x - k;
+    const v = i => lean[Math.min(lean.length - 1, Math.max(0, i))], a = v(k - 1), b = v(k), c = v(k + 1), d = v(k + 2);
+    return b + f * ((c - a) / 2 + f * (a - 2.5 * b + 2 * c - d / 2 + f * (1.5 * (b - c) + (d - a) / 2)));      // a smooth line through them
+  };
+  // For working those numbers out again, after his legs or the keys change: the least lean that clears the bar
+  // at time t. (Asking this at every moment of the lift gave a slightly different answer each time, and his hips wobbled.)
+  function leastLean(id, t) {
+    const L = LIFTS[id], p = at(L.keys, t), into = lean => intoLegs(place(L, { ...p, lean }).barAt);
+    let good = p.lean, bad = good;
+    for (let k = 0; k < 60 && into(good) > 0.0005; k++) { bad = good; good += 0.5; }
+    for (let k = 0; k < 8 && good !== bad; k++) { const m = (good + bad) / 2; if (into(m) <= 0.0005) good = m; else bad = m; }
+    return { bar: p.bar, more: good - p.lean };
   }
 
   // One moment of a lift: returns where the middle of the bar is, in his directions.
   function pose(L, p) {
     const lying = !!L.lying, want = [];
-    let { barAt, spots } = place(L, p);
-    // the deadlift: where his shins or thighs would be in the bar's way, his hips go up and back
-    // (he leans over more, his shoulders still over the bar) until they only touch it
-    if (L === LIFTS.deadlift) {
-      const tryLean = lean => { ({ barAt, spots } = place(L, { ...p, lean })); return intoLegs(barAt) <= 0.0005; };
-      let bad = p.lean, good = p.lean;
-      for (let k = 0; k < 16 && intoLegs(barAt) > 0.0005; k++) { bad = good; good += Math.max(0.5, intoLegs(barAt) * 200); tryLean(good); }
-      // then narrow it down, so he leans only as far as he must
-      if (good !== bad) {
-        for (let k = 0; k < 5; k++) { const mid = (bad + good) / 2; if (tryLean(mid)) good = mid; else bad = mid; }
-        tryLean(good);
-      }
-    }
+    const { barAt, spots } = place(L, L.clear ? { ...p, lean: p.lean + clearOf(L, p.bar) } : p);
     for (const [i, g] of legs.entries()) want.push([g.foot, spots[i].ankle]);
 
     // the arms: each hand round the bar, a grip out from the middle
     const along = lying ? new THREE.Vector3(0, 0, -1) : X;      // the bar runs across him
     line = { c: barAt.clone(), a: along.clone(), r: BAR.r, half: BAR.half };
+    if (L.press) Object.assign(line, { into: new THREE.Vector3(...L.press.into).applyQuaternion(W[spine3]).normalize(), soft: L.press.soft, swell: L.press.swell });
+    fig.press(line);
     const bars = {};
     for (const a of arms) {
       rig.update({ ground: false }); world();
       const sh = rig.posHead[a.up].clone(), b = { c: barAt.clone().addScaledVector(along, a.m * L.grip), a: along.clone().multiplyScalar(-a.m), r: BAR.r };
       bars[a.s] = b;
       const e = L.elbows(a.m), pole = new THREE.Vector3(e[0], e[1], e[2]);
+      if (L.withChest) pole.applyQuaternion(W[spine3]);
       // the wrist goes where the bar sits in the palm, and the palm turns with the forearm,
       // which turns with where the wrist is: a few rounds settle it
       let fore = b.c.clone().sub(sh).normalize(), place = grip.hand(a.s, b, fore, L.hold);
@@ -341,7 +364,10 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
       const wrist = place.wrist;
       const { b: el, c } = reach(sh, wrist, a.l1, a.l2, pole), fa = c.clone().sub(el).normalize();
       const parent = W[a.clav].clone().invert();
-      const R = aim(a.d0, new THREE.Vector3(0, 0, -1), el.clone().sub(sh), pole);
+      // The point of the elbow is always on the outside of the bend, so the biceps faces the forearm. (Going by
+      // the pole alone, the whole arm spun round where the upper arm swung past it: Vince saw it, Dec 23.)
+      const ua = el.clone().sub(sh).normalize(), outside = fa.clone().addScaledVector(ua, -fa.dot(ua)).negate();
+      const R = aim(a.d0, new THREE.Vector3(0, 0, -1), ua, outside.length() > 0.05 ? outside : pole);
       rig.q[a.up].copy(parent.clone().multiply(R));
       rig.q[a.sh].copy(parent.clone().multiply(new THREE.Quaternion().setFromUnitVectors(a.d0, el.clone().sub(sh).normalize())));
       rig.q[a.fore].copy(new THREE.Quaternion().setFromUnitVectors(a.f0, fa.clone().applyQuaternion(R.clone().invert())));
@@ -364,15 +390,20 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     return barAt;
   }
 
+  // how hard each muscle squeezes at this moment
+  function squeeze(L, p, secs) {
+    const end = L.keys[L.keys.length - 1][0], s = secs % end;
+    const effort = L === LIFTS.bench ? p.drop : L === LIFTS.squat ? (0.835 - p.hip) / 0.555 : 1 - (p.bar - 0.225) / 0.575;
+    const f = flexOf(L, 0.55 + 0.45 * Math.max(0, Math.min(1, effort)) * (s > 0.5 ? 1 : 0.6));
+    for (let i = 0; i < 48; i++) fig.flex[i] = f[i];
+  }
+
   function frame(now) {
     if (!lift) return;
     if (still !== null) t0 = now - still * 1000;      // held at one moment (for pictures and checks)
     const L = LIFTS[lift], p = at(L.keys, (now - t0) / 1000);
     const b = pose(L, p);
-    const end = L.keys[L.keys.length - 1][0], s = ((now - t0) / 1000) % end;
-    const effort = L === LIFTS.bench ? p.drop : L === LIFTS.squat ? (0.835 - p.hip) / 0.555 : 1 - (p.bar - 0.225) / 0.575;
-    const f = flexOf(L, 0.55 + 0.45 * Math.max(0, Math.min(1, effort)) * (s > 0.5 ? 1 : 0.6));
-    for (let i = 0; i < 48; i++) fig.flex[i] = f[i];
+    squeeze(L, p, (now - t0) / 1000);
     bar?.place(b, L.lying ? Math.PI / 2 : 0);
     fig.posed({ ground: false, hold: true });
     anim = requestAnimationFrame(frame);
@@ -384,6 +415,16 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
     // Hold the lift still at this many seconds in (null lets it go on again).
     hold(t) { still = t; },
     miss: () => miss && [...miss],      // feet, then hands, in meters
+    leastLean,
+    // For the checks: how many degrees his more bent knee is bent just now.
+    knees: () => Math.max(...legs.map(g => { const [h, k, a] = [g.thigh, g.shin, g.foot].map(i => rig.posHead[i]); return k.clone().sub(h).angleTo(a.clone().sub(k)) / D; })),
+    // For the checks: each arm just now. off: how many degrees its biceps is turned away from the forearm (left
+    // out when the arm is too straight to tell); turn: how the upper arm is turned, as his chest sees it.
+    arms: () => arms.map(a => {
+      const ua = a.d0.clone().applyQuaternion(W[a.up]), fa = rig.posHead[a.hand].clone().sub(rig.posHead[a.fore]).normalize();
+      const bend = fa.addScaledVector(ua, -fa.dot(ua)), front = new THREE.Vector3(0, 0, 1).applyQuaternion(W[a.up]); front.addScaledVector(ua, -front.dot(ua));
+      return { off: bend.length() < 0.2 ? null : bend.angleTo(front) / D, turn: W[spine3].clone().invert().multiply(W[a.up]).toArray() };
+    }),
     held: () => held && held.map(h => [...h]),      // each hand: index, middle, ring, pinky, thumb reached the bar
     // Measured on the skin, for the checks: how close the skin of each hand's palm comes to the
     // bar (0 is touching, less is into it), and how much of him is pushed into the bar.
@@ -426,13 +467,16 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
       const fingers = s => ['index', 'middle', 'ring', 'pinky', 'thumb'].flatMap(f => [1, 2, 3].map(j => `${f}${j}.${s}`));
       const rest = rig.names.filter(b => !/^(hand|index|middle|ring|pinky|thumb)/.test(b));
       const into = (bones, deep) => { const r = skin.near(line, bones, deep); return { gap: r.gap, inside: r.inside }; };
-      return { palms: ['l', 'r'].map(palm), fingers: ['l', 'r'].map(s => into(fingers(s), 0.003)), body: into(rest, 0.005), legs: into(rig.names.filter(b => /^(thigh|shin)/.test(b)), 0.005) };
+      const trunk = ['spine1', 'spine2', 'spine3', 'neck', 'clavicle.l', 'clavicle.r'];
+      return { pressed: -skin.near(line, trunk, 0.003, true).gap, palms: ['l', 'r'].map(palm), fingers: ['l', 'r'].map(s => into(fingers(s), 0.003)), body: into(rest, 0.005), legs: into(rig.names.filter(b => /^(thigh|shin)/.test(b)), 0.005) };
     },
     // One moment of a lift, for the videos made in Blender (tools/art/clay/liftrec.py): each bone's
     // turn from standing, where his feet are, where the bar is, and which muscles are lit.
-    sample(id, t) {
-      const L = LIFTS[id], b = pose(L, at(L.keys, t));
-      return { root: rig.root.toArray(), q: rig.q.map(q => q.toArray()), bar: b.toArray(), station: L.station, barPiece: L.bar, hide: L.hide || [], show: L.show || [], lying: !!L.lying, heat: Object.fromEntries(heatOf(L)), long: L.keys[L.keys.length - 1][0] };
+    // skin: also every point of his skin as the app draws it (skinNow in figure3d.js).
+    sample(id, t, skin) {
+      const L = LIFTS[id], p = at(L.keys, t), b = pose(L, p);
+      if (skin) { squeeze(L, p, t); fig.posed({ ground: false, hold: true }); skin = fig.skinNow(); }
+      return { skin, root: rig.root.toArray(), q: rig.q.map(q => q.toArray()), bar: b.toArray(), station: L.station, barPiece: L.bar, hide: L.hide || [], show: L.show || [], lying: !!L.lying, heat: Object.fromEntries(heatOf(L)), long: L.keys[L.keys.length - 1][0] };
     },
     start(id) {
       const L = LIFTS[id];
@@ -442,7 +486,7 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
       gym.goTo(L.station, { anchor: true });
       bar = gym.carry(L.bar);
       gym.hold([...(L.hide || [])], [...(L.show || [])]);
-      fig.setHeat(heatOf(L));
+      fig.setHeat(heatOf(L), true);
       t0 = performance.now();
       anim = requestAnimationFrame(frame);
       return true;
@@ -453,7 +497,7 @@ export function makeLifter(fig, poser, { groups, parts, gym }) {
       lift = null; still = null; bar?.drop(); bar = null;
       gym.hold([], []);
       if (!quiet) gym.goTo(null, { anchor: false });
-      fig.flex.fill(0); fig.setHeat(null);
+      fig.flex.fill(0); fig.setHeat(null); fig.press(null);
     },
   };
 }

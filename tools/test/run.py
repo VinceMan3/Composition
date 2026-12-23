@@ -5,6 +5,12 @@ KEY = 'composition.app.v1'
 saved = lambda page: json.loads(page.evaluate(f"localStorage.getItem('{KEY}')"))
 toast = lambda page: page.evaluate("document.getElementById('toast').hidden ? '' : document.getElementById('toast').textContent")
 
+def has_turned(page, side):
+    # he has turned round: wait for the heading to say so (up to 5 seconds on a busy computer), then let the turn finish
+    try: page.wait_for_function("side => document.querySelector('.map-heading')?.textContent === side", arg=side, timeout=5000)
+    except Exception: pass      # the check after this one says what is wrong
+    page.wait_for_timeout(500)
+
 def go(page, name):
     page.evaluate("n => { location.hash = n; }", name); settle(page, name)
 
@@ -1087,7 +1093,7 @@ with sync_playwright() as p:
         page.evaluate(ask); page.wait_for_timeout(3000); page.reload(); page.wait_for_selector('.page')
         check('updates: if one file of a new version does not come, none of it goes in', label() == 'today', label())
         newer['broken'] = False
-        page.evaluate(ask); page.evaluate("async () => { for (let i = 0; i < 60; i++) { if ((await (await caches.match(new URL('content/wording.js', location.href).href)).text()).includes('Newday')) return; await new Promise(r => setTimeout(r, 200)); } }")
+        page.evaluate(ask); page.evaluate("async () => { for (let i = 0; i < 200; i++) { if ((await (await caches.match(new URL('content/wording.js', location.href).href)).text()).includes('Newday')) return; await new Promise(r => setTimeout(r, 200)); } }")
         page.reload(); page.wait_for_selector('.page')
         check('updates: once it all comes, the next launch has it', label() == 'newday', label())
         ctx.close()
@@ -1334,11 +1340,11 @@ with sync_playwright() as p:
     page.click('.tc-close'); page.wait_for_timeout(350)
     check('the close button puts the card away and clears the red', page.locator('.map-dock.is-open').count() == 0 and page.evaluate("![...document.querySelectorAll('.map-fig .mm-muscle')].some(e => e.style.getPropertyValue('--mm-fill'))"))
     page.locator('.mm-front .mm-muscle[data-part="lats"]').first.click(); page.wait_for_timeout(400)
-    page.click('.map-turn'); page.wait_for_timeout(500)
+    page.click('.map-turn'); has_turned(page, 'Back')
     check('turn around: the back, and a muscle on both sides keeps its card', page.text_content('.map-heading') == 'Back' and page.locator('.mm-back.is-shown').count() == 1 and page.locator('.tc[data-part="lats"]').count() == 1 and page.evaluate("[...document.querySelectorAll('.mm-back .mm-muscle[data-part=lats]')].every(e => e.style.getPropertyValue('--mm-fill'))"))
     page.click('.tc-close'); page.wait_for_timeout(400)   # its card would be over the glutes on this size of phone
     page.locator('.mm-back .mm-muscle[data-part="glute-max"]').first.click(); page.wait_for_timeout(400)
-    page.click('.map-turn'); page.wait_for_timeout(500)
+    page.click('.map-turn'); has_turned(page, 'Front')
     check('a muscle only on the back is put away when you turn to the front', page.text_content('.map-heading') == 'Front' and page.locator('.map-dock.is-open').count() == 0)
     box = page.locator('.map-stage').bounding_box()
     page.mouse.move(box['x'] + 40, box['y'] + 60); page.mouse.down(); page.mouse.move(box['x'] + 200, box['y'] + 70, steps=6); page.mouse.up(); page.wait_for_timeout(500)
@@ -1950,20 +1956,45 @@ with sync_playwright() as p:
                         miss = page.evaluate("(async () => (await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure()).lifter.miss())()")
                         worst = max([worst] + (miss or [9]))
                     check(f'3D gym: {lift}: feet stay planted and hands stay on the bar (within 2 cm)', worst < 0.02, f'{worst:.3f} m')
+                    # nothing in the gym stands between him and the camera, from any side (Dec 22: from behind, the
+                    # deadlift was all black, the camera being inside the wall, and a post of the rack crossed his squat)
+                    clear = page.evaluate("""async id => { const { fig, lifter: L } = await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure();
+                        const { gymNow } = await import(new URL('app/garage.js', document.baseURI)); const g = gymNow(), was = { ...fig.view }, src = document.querySelector('canvas.map-3d');
+                        const c = document.createElement('canvas'); c.width = 200; c.height = Math.round(200 * src.height / src.width); const x = c.getContext('2d', { willReadFrequently: true });
+                        const shot = () => { fig.render(); x.clearRect(0, 0, c.width, c.height); x.drawImage(src, 0, 0, c.width, c.height); return x.getImageData(0, 0, c.width, c.height).data; };
+                        const l = L.LIFTS[id], end = l.keys.at(-1)[0]; let worst = [1, ''], least = 1e9;
+                        for (const t of [0.3, 0.35 * end]) for (let y = 0; y < 360; y += 45) { L.sample(id, t); fig.setView({ yaw: y * Math.PI / 180, pitch: 0.07 });
+                          const all = shot(), up = g.root.children.map(c => c.visible), bars = g.root.parent.children.filter(c => c.isMesh && c.renderOrder === -2);
+                          g.root.children.forEach(c => { c.visible = c.visible && c.name.startsWith('lift/'); }); const used = shot();      // with only the bar and the bench he uses
+                          g.root.visible = false; bars.forEach(b => { b.visible = false; }); const him = shot();      // and he alone
+                          g.root.visible = true; bars.forEach(b => { b.visible = true; }); g.root.children.forEach((c, i) => { c.visible = up[i]; }); let n = 0, same = 0; const r = c.width * 4, solid = i => him[i + 3] > 250;      // (inside his outline: its edge blends with what is behind him)
+                          for (let i = 0; i < him.length; i += 4) if (solid(i) && solid(i - 4) && solid(i + 4) && solid(i - r) && solid(i + r)) { n++; if (Math.abs(used[i] - all[i]) + Math.abs(used[i + 1] - all[i + 1]) + Math.abs(used[i + 2] - all[i + 2]) < 60) same++; }
+                          least = Math.min(least, n); if (same / n < worst[0]) worst = [same / n, `${t.toFixed(1)} s, turned ${y}`]; }
+                        fig.setView(was); fig.queue(); return { worst, least }; }""", lift)
+                    check(f'3D gym: {lift}: nothing in the gym covers him, from any side', clear['least'] > 500 and clear['worst'][0] > 0.95, str(clear))
                     check(f'3D gym: {lift}: its button shows it is on', page.locator('.map-lift[aria-pressed="true"]').count() == 1)
                     # through the whole lift, a tenth of a second at a time, measured on his skin (app/figure/touch.js)
                     a = page.evaluate("""async id => { const { lifter: L } = await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure();
-                        const long = L.LIFTS[id].keys.at(-1)[0], w = { miss: 0, palm: [1, -1], fingers: 0, held: true, body: 1, legs: 1, start: 1, knee: 0, cap: 0, shin: 0, thigh: true };
+                        let was; const long = L.LIFTS[id].keys.at(-1)[0], w = { miss: 0, off: 0, spin: 0, press: [1, -1], dent: [1, -1], palm: [1, -1], fingers: 0, held: true, body: 1, legs: 1, start: 1, knee: 0, cap: 0, shin: 0, thigh: true };
                         for (let t = 0; t < long; t += 0.1) { L.sample(id, t); const c = L.touch(); w.miss = Math.max(w.miss, ...L.miss());
+                          const arms = L.arms(); for (const [i, a] of arms.entries()) { w.off = Math.max(w.off, a.off || 0); if (was) w.spin = Math.max(w.spin, 2 * Math.acos(Math.min(1, Math.abs(a.turn.reduce((s, x, j) => s + x * was[i].turn[j], 0)))) * 180 / Math.PI); } was = arms;
+                          if (id === 'squat' || (id === 'bench' && t > 2.65 && t < 2.75)) { w.press = [Math.min(w.press[0], c.pressed), Math.max(w.press[1], c.pressed)]; w.dent = [Math.min(w.dent[0], c.body.gap), Math.max(w.dent[1], c.body.gap)]; }
                           w.palm = [Math.min(w.palm[0], ...c.palms), Math.max(w.palm[1], ...c.palms)]; w.fingers = Math.min(w.fingers, ...c.fingers.map(f => f.gap));
                           w.held = w.held && L.held().every(h => h.every(Boolean)); w.body = Math.min(w.body, c.body.gap); w.legs = Math.min(w.legs, c.legs.gap);
                           for (const f of L.facing()) { for (const n of ['knee', 'cap', 'shin']) w[n] = Math.max(w[n], f[n]); w.thigh = w.thigh && f.thigh; } }
                         L.sample(id, 0.3); w.start = L.touch().legs.gap;
                         if (id === 'squat') { L.sample(id, 2.6); w.depth = L.depth(); }
+                        const bend = []; for (let t = 0; t < long; t += 1 / 30) { L.sample(id, t); bend.push(L.knees()); }      // frame by frame, as a video sees it
+                        const go = bend.slice(1).map((x, i) => x - bend[i]); w.snap = Math.max(...go.slice(1).map((x, i) => Math.abs(x - go[i])));
                         return w; }""", lift)
                     mm = lambda x: f'{x * 1000:.1f} mm'
                     check(f'3D gym: {lift}: the bar sits in his palms, the skin touching it all the way through', -0.005 <= a['palm'][0] and a['palm'][1] <= 0.003, f"{mm(a['palm'][0])} to {mm(a['palm'][1])}")
                     check(f'3D gym: {lift}: every finger and thumb closes round the bar, none pushed into it', a['held'] and a['fingers'] >= -0.004, f"held {a['held']}, deepest {mm(a['fingers'])}")
+                    check(f'3D gym: {lift}: his arms never spin: the biceps always faces the forearm', a['off'] < 25 and a['spin'] < (2 if lift == 'squat' else 20), f"biceps off by {a['off']:.0f} degrees at most, upper arm turns {a['spin']:.1f} in a tenth of a second")
+                    check(f'3D gym: {lift}: his knees ease in and out, and never snap', a['snap'] < 4, f"their speed changes by {a['snap']:.1f} degrees a frame at most")
+                    if lift != 'deadlift':      # he is soft: the bar sinks into his traps, and lightly into his chest, and his skin fits round it
+                        lo, hi = (0.008, 0.016) if lift == 'squat' else (0.001, 0.005)
+                        check(f'3D gym: {lift}: the bar presses into him, and his skin gives way to it', lo <= a['press'][0] and a['press'][1] <= hi and a['dent'][0] >= -0.001 and a['dent'][1] <= 0.0015, f"{mm(a['press'][0])} to {mm(a['press'][1])} deep, skin {mm(a['dent'][0])} to {mm(a['dent'][1])} from it")
                     check(f'3D gym: {lift}: the bar never goes into him (5 mm of squash at most)', a['body'] >= -0.005, mm(a['body']))
                     # (Dec 22: past parallel both legs of the squat were on backward, calves in front, and nothing noticed)
                     check(f'3D gym: {lift}: his knees, kneecaps and shins face the way his toes do, all the way through (within 25 degrees)', max(a['knee'], a['cap'], a['shin']) <= 25 and a['thigh'], f"knee {a['knee']:.0f}, kneecap {a['cap']:.0f}, shin {a['shin']:.0f}, thigh the right way round {a['thigh']}")

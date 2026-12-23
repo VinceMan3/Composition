@@ -45,5 +45,18 @@ color, and everything the same from one scene to the next.
   picture freezes whatever it shows, so **no reflection is ever baked**.
 - Shine is drawn live and moves with the viewer (`METAL` in `app/figure/gym3d.js`), a different
   amount for each material.
-- Still to do from this guide: go through each lift's camera so nothing in the gym stands in front of
-  him (from some sides of the deadlift, the plate stack and a post do).
+- **Vince's picks (December 22, 2026):** the calmer light with softer contrast ("Day B"), the middle
+  dim level ("Dim 2": walls read, he stays brightest), old nickel 3 and old brass 2 for the rewards,
+  plain things in dark cast iron with a slight metal sheen. The tiled wall is two tone: color below, soft cream above, smooth
+  tiles with crisp dark joints. Plates say BARBELL, STANDARD, pounds and kilos, always in black.
+- Every surface must face outward, or its light is measured from inside it; and each surface keeps to
+  its own part of the baked picture (no margin in the bake), or single tiles get odd patches.
+- **Nothing stands in front of him in a lift.** Walls between him and the camera go, and posts, plate
+  stacks and trophies fade out where they would cross him; the bar and bench he uses always stay
+  (`CLEAR` in `app/figure/gym3d.js`, and a check looks from eight sides of every lift).
+- **He is soft where something presses on him.** A loaded bar sinks into the upper traps and they rise
+  beside it; on the chest it only just presses in. Nothing heavy should look laid on a statue.
+- **Sharpness comes from the layout, not a bigger picture.** The light on all the equipment once had
+  3% of its picture, which made things patchy. `pack_rows` in `export.py` fills it properly.
+- **Look before you show.** Zoom in on every picture, from several sides, and compare it with this
+  guide and with photos of the real thing.
