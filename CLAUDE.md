@@ -66,6 +66,7 @@ Do these without being asked:
 - Any new file in `art/` must be added to `ART` in `sw.js` (a check enforces it).
 - Design for a 390 px wide phone first.
 - How the gym and he should look (materials, shine, light, color, camera): `notes/visual-style.md`.
+- How the videos should feel (pace, animation, sound, cards): `notes/video-style.md`. Read it before writing or filming a short.
 - Satisfying sound and motion matter: sounds are built in `app/sound.js`,
   inner pages turn fast (180 ms), the cover curls (300 ms). New moves stay
   silent unless he asks.
