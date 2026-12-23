@@ -95,3 +95,11 @@ in = "SIAM Journal on Numerical Analysis, 1980"
 doi = "10.1137/0717021"
 read = "known work, not re-read"
 used_for = "the smooth line through the key positions that never overshoots them"
+
+[kubo2019]
+title = "Effects of squat training with different depths on lower limb muscle volumes"
+by = "Kubo K, Ikebukuro T, Yata H"
+in = "European Journal of Applied Physiology, 2019"
+doi = "10.1007/s00421-019-04181-y"
+read = "abstract"
+used_for = "the first short: over 10 weeks the glutes and adductors grew more with full squats than half squats, the quads about the same (17 men)"

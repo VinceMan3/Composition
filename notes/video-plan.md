@@ -153,7 +153,7 @@ motion/
   retarget.py   motion file -> the figure's bones (app and Blender)
   check.py      every check, over the whole range of bodies and techniques
   report.py     a page of pictures, graphs and pass or fail
-videos/scripts/<name>.toml                           one short: words, study, cameras
+motion/scripts/<name>.toml                           one short: words, study, cameras
 ```
 
 TOML is used for the definitions because it reads like a form, allows notes after a `#`,
