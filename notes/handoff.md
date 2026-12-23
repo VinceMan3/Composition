@@ -25,8 +25,6 @@ Built on Vince's list at the top of `notes/video-plan.md` and his style guide, `
   calmer light as the app. `NAME`, `SIDE`, `AIM`, `LENS` and `HIDE` make another view.
 - **The plain patch on the side of his hip** is right: the bony point (greater trochanter), where glute
   turns to tendon. It has no muscle to light. Vince asked; change it only if he wants it lit.
-- **Waiting for Vince:** his answers on what real lifters do differently: deadlift hips higher, bench
-  feet tucked further back, eyes a little higher at the bottom of the squat.
 - **Weak spots:** his forearms are a little lumpy folded behind his head (Vacuum); seen from behind,
   a small flat patch still shows in the fold of the hip at the start of the deadlift. Zoomed far
   in, tiny dark specks show along some shadow edges, and the bar has flat sides. On the bench, one upper
@@ -46,8 +44,12 @@ Built on Vince's list at the top of `notes/video-plan.md` and his style guide, `
   not a search at every moment, which made his hips wobble. `leastLean` works the numbers out again.
 - The helper muscles are a deeper orange, to stand out on the warm skin.
 - The flat gym pictures are all redrawn with the new metal, plates and tiles.
-- **Asked, waiting for his answer:** deadlift hips higher, bench feet tucked back, eyes a little higher in the
-  squat; and making one squat short first, before milestones 2 to 4 of the video plan (Claude's suggestion).
+- **Form, after real lifters (his yes, Dec 23):** the deadlift starts with the hips clearly above the knees, the
+  bench feet are tucked back and wide, and he looks ahead at the bottom of the squat.
+- **The first short:** a draft script is in `motion/scripts/squat-depth.toml` (Kubo et al. 2019, read as an abstract
+  so far), rewritten to sound like him. Kokoro is installed (his yes, Dec 23) and `tools/video/speak.py` reads a
+  script aloud and times every word. **Waiting for his answer:** the script, a half squat for the video only, and
+  which voice (he has samples of Michael, Fenrir, Puck and Echo). Claude suggested making this one short before milestones 2 to 4 of the video plan.
 - **Weak:** the floor in front of the rack is too bright with a hard edge, and things that are put away
   leave their shadow on it. Both are baked into the gym's light.
 

@@ -30,6 +30,9 @@ why = "deep squats are not more dangerous for the knee or spine with sound techn
 lean_at_bottom = 40                  # how far he is tipped forward; hip to shoulder that is about 35 from upright. hales2009: about 41 at the hardest point (later than the bottom); high bar is more upright than low bar: glassbrook2017
 together = "hips and knees bend and straighten together"   # hales2009
 
+[head]
+eyes = "ahead, not at the floor: the chin stays up at the bottom"   # Vince (Dec 23), after real lifters
+
 [phases]                             # "hold" is the only place he stops; every move follows the minimum jerk curve: flash_hogan1985
 brace   = { time = 0.6, hold = true }
 down    = { time = 1.8 }             # choice: controlled

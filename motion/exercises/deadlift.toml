@@ -23,7 +23,7 @@ flat = true
 
 [start]
 shoulders = "a little ahead of the bar"    # choice (the usual coaching rule)
-hips = "as high as they must be for the shins to clear the bar"   # worked out on his body, every frame
+hips = "clearly above the knees, the shins near upright and touching the bar"   # Vince (Dec 23), after real lifters; on this figure the hip is about 16 cm over the knee
 order = "the knees straighten first, then the hips"   # hales2009 (the squat does both together; the deadlift in sequence). Not checked yet: milestone 4
 
 [lockout]

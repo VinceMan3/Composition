@@ -54,8 +54,8 @@ export const LIFTS = {
       [0.0, { hip: 0.835, lean: 4, head: 0 }],
       [0.6, { hip: 0.835, lean: 4, head: 0 }],
       [1.5, { hip: 0.60, lean: 22, head: -10 }],
-      [2.4, { hip: 0.28, lean: 40, head: -20 }],
-      [2.8, { hip: 0.28, lean: 40, head: -20 }],
+      [2.4, { hip: 0.28, lean: 40, head: -32 }],
+      [2.8, { hip: 0.28, lean: 40, head: -32 }],
       [3.5, { hip: 0.57, lean: 29, head: -15 }],
       [4.2, { hip: 0.835, lean: 4, head: 0 }],
       [4.9, { hip: 0.835, lean: 4, head: 0 }],
@@ -63,7 +63,7 @@ export const LIFTS = {
   },
   bench: {
     station: { x: 0, y: 0.35, h: 0 }, bar: 'rack/bar', hide: ['rack/towel', 'rack/bench'], show: ['lift/flat bench'], lying: true,
-    feet: { reach: 0.42, half: 0.27, toe: 25 }, grip: 0.40,
+    feet: { reach: 0.28, half: 0.32, toe: 30 }, grip: 0.40,
     // the bar across the top of the palm, the wrist bent back so it sits over the forearm.
     // (Coaches put it lower, on the heel of the hand; this figure's thumb muscle is too firm
     // to sit the bar there without the bar going into it. Noted in notes/video-plan.md.)
@@ -93,21 +93,21 @@ export const LIFTS = {
     elbows: m => [m * 0.4, 0, -1],
     // How many degrees further he leans, so the bar clears his shins and thighs on the way: evenly spaced from
     // the lowest bar to the highest. Worked out with `leastLean` below and smoothed.
-    clear: { from: 0.225, to: 0.80, lean: [5.7, 7.37, 7.28, 6.78, 6.4, 5.28, 3.77, 3.09, 3, 3.04, 3.52, 5.21, 7] },
+    clear: { from: 0.225, to: 0.80, lean: [4.73, 5.95, 5.77, 5.36, 5.4, 4.71, 3.56, 3.04, 3, 3.03, 3.46, 5.16, 7] },
     // Martín-Fuentes et al. 2020 (a systematic review): the lower back and the quads work
     // harder in the deadlift than the glutes and hamstrings
     muscles: { primary: ['lower-back', 'quads', 'glutes'], helps: ['hamstrings', 'adductors', 'traps', 'upper-back', 'lats', 'forearms'] },
     // bar: the middle of the bar off the floor; ahead: the shoulders ahead of it; out: the bar forward of the middle of the feet.
     // The bar stays over the middle of the feet; where his legs would be in its way, he is moved back until they are not.
     keys: [
-      [0.0, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
-      [0.7, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
+      [0.0, { bar: 0.225, lean: 65.5, ahead: 0.095, out: 0, head: -22 }],
+      [0.7, { bar: 0.225, lean: 65.5, ahead: 0.095, out: 0, head: -22 }],
       [1.45, { bar: 0.50, lean: 46, ahead: 0.03, out: 0.01, head: -16 }],
       [2.25, { bar: 0.80, lean: -5, ahead: -0.10, out: 0.03, head: 0 }],
       [2.85, { bar: 0.80, lean: -5, ahead: -0.10, out: 0.03, head: 0 }],
       [3.55, { bar: 0.50, lean: 46, ahead: 0.03, out: 0.01, head: -16 }],
-      [4.3, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
-      [4.9, { bar: 0.225, lean: 58, ahead: 0.05, out: 0, head: -18 }],
+      [4.3, { bar: 0.225, lean: 65.5, ahead: 0.095, out: 0, head: -22 }],
+      [4.9, { bar: 0.225, lean: 65.5, ahead: 0.095, out: 0, head: -22 }],
     ],
   },
 };

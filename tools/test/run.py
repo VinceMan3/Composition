@@ -1675,7 +1675,9 @@ with sync_playwright() as p:
     gl = p.chromium.launch(executable_path=CHROME, args=['--no-sandbox', '--ignore-gpu-blocklist'] + GL_ARGS)
     for w, h in [(360, 640), (375, 667), (430, 932), (1280, 800)]:
         ctx, page, errors = open_app(gl, w, h)
-        tab(page, 'map'); page.wait_for_selector('.map-stage.is-3d', timeout=60000); page.wait_for_timeout(700)
+        tab(page, 'map'); page.wait_for_selector('.map-stage.is-3d', timeout=60000)
+        page.wait_for_function("() => { const p = document.querySelector('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad'); return p && p.getBoundingClientRect().top > innerHeight * 0.6; }", timeout=20000)      # the notebook is all the way down, however busy the computer is
+        page.wait_for_timeout(700)
         for look in ['paper', 'garage']:
             page.evaluate("l => { document.documentElement.dataset.look = l; }", look); page.wait_for_timeout(80)
             spot = page.evaluate("""() => { const q = s => document.querySelector(s).getBoundingClientRect(), r = q('#room'), b = ['.map-pose-btn', '.map-list-btn'].map(q), p = q('.ledge:not(.is-behind) .peek, .slot:not(.is-behind) .pad'), m = q('.map-modes');
