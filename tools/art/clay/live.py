@@ -209,4 +209,5 @@ byhem=cov>-.0118; GV=np.r_[np.where(byhem,(cov+.012)/.063,np.maximum(np.where(on
 AO=np.r_[ao,aot]; FB=turn(ri,np.vstack([fib,np.zeros((len(tp),3))]))
 # order the points the way the triangles use them, which packs far smaller
 order=np.unique(T2.ravel(),return_index=True); seq=order[0][np.argsort(order[1])]; inv=np.empty(n,int); inv[seq]=np.arange(len(seq))
-np.savez(out+'/live.npz',P=P2[seq],T=inv[T2],N=NN[seq],NF=NF[seq],fib=FB[seq],part=PT[seq],mat=mat[seq],ao=AO[seq],groove=GV[seq],jn=top[seq],w=wq[seq],flex=FX[seq],vac=VA[seq],side=np.r_[side,tside][seq],sure=np.r_[sure,tsure][seq],vein=VD[seq],veinm=VM[seq]); say('saved',len(seq),len(T2))
+import hips; done=hips.fill(dict(P=P2[seq],T=inv[T2],N=NN[seq],NF=NF[seq],fib=FB[seq],part=PT[seq],mat=mat[seq],ao=AO[seq],groove=GV[seq],jn=top[seq],w=wq[seq],flex=FX[seq],vac=VA[seq],side=np.r_[side,tside][seq],sure=np.r_[sure,tsure][seq],vein=VD[seq],veinm=VM[seq]),B,PN)      # and the muscle over his hip joints, for when he bends
+np.savez(out+'/live.npz',**done); say('saved',len(done['P']),len(done['T']))

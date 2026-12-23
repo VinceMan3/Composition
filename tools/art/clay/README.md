@@ -14,7 +14,7 @@ Needs: Python with `numpy scipy pillow numba fast-simplification playwright`.
    new one, but it reads the first model's `figure.json`, so only run it on that one): he stands with arms and legs a little apart, and turns into a lump of clay.
 3. `bash build.sh sculpt` (2 minutes): `sculpt.py` shapes every muscle (arms in
    `arms.py`, trunk, legs and neck in `body.py`, head in `face.py`, posing trunks in
-   `trunks.py`; he is bald,
+   `trunks.py`, the muscle in the fold of his hips in `hips.py`; he is bald,
    so hair can be a choice one day), then `live.py` thins him to
    about 150,000 points, labels the muscles, draws the cuts, works out the
    squeeze and stands him up, and `pack.py` zips him into `m/figure.bin`.

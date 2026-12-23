@@ -136,7 +136,9 @@ vec3 posedAt(out vec4 turn, out float fl) {
 // model) and its place now, seen from his hips, is still inside the same lines. The lines are the
 // ones in tools/art/clay/trunks.py; change them in both places.
 float over(float x, float a, float b, float p) { return pow(clamp((x - a) / b, 0.0, 1.3), p); }
+float slim;      // set by inTrunks: how far inside the slimmer line of a bent hip (see the end of it)
 float inTrunks(vec3 posed) {
+  slim = 1.0;
   if (a_kind.y < 100.5) return -0.0125;
   float still = a_kind.w * 0.00025 - 0.012;
   vec4 r, d; boneDQ(uHips, r, d);
@@ -145,13 +147,19 @@ float inTrunks(vec3 posed) {
   float ax = sqrt(q.x * q.x + 0.000225) - 0.015, ay = sqrt(q.x * q.x + 0.000036), f = smoothstep(-0.085, 0.065, q.z);
   float waist = mix(0.958 + 0.019 * over(ax, 0.0, 0.15, 1.2), 0.931 + 0.046 * over(ax, 0.0, 0.15, 1.35), f);
   float legs = mix(0.783 + 0.155 * over(ay, 0.044, 0.106, 1.0), 0.781 + 0.160 * over(ay, 0.020, 0.130, 0.94), f);
+  // how far this side's thigh has turned from where it is when he stands
+  vec4 rt, no; boneDQ(position.x > 0.0 ? uThighs.x : uThighs.y, rt, no);
+  float bend = 2.0 * acos(min(1.0, abs(dot(r, rt)))), open = smoothstep(0.35, 1.1, bend);
   // cloth gives a little, so it goes about half way with him; and the piece between his legs never lets go
-  float now = mix(q.y - legs, still, 0.45), strip = mix(0.016, 0.034, f) - ay, k = clamp(0.5 + (now - strip) / 0.05, 0.0, 1.0);
+  float now = mix(q.y - legs, still, 0.45), strip = mix(0.016, 0.034, f) + 0.022 * open - ay, k = clamp(0.5 + (now - strip) / 0.05, 0.0, 1.0);
   now = mix(strip, now, k) + 0.025 * k * (1.0 - k);
   // when a thigh folds up, the leg opening rides up out of the crease at the front of that hip
-  vec4 rt, no; boneDQ(position.x > 0.0 ? uThighs.x : uThighs.y, rt, no);
-  float bend = 2.0 * acos(min(1.0, abs(dot(r, rt))));
   still -= 0.060 * smoothstep(0.7, 1.7, bend) * smoothstep(0.028, 0.072, abs(position.x)) * smoothstep(-0.02, 0.04, position.z);
+  // As his legs bend or open, the trunks stay a slim V: narrow between his legs, just wide enough for
+  // the pouch, opening out only above the crease, and over his glutes behind. The skin that comes free
+  // is drawn on the cloth's own smooth surface, in skin color: the model under there is only hollows.
+  float behind = 1.0 - smoothstep(-0.050, 0.005, q.z), low = max(0.0, q.y - 0.800);
+  slim = mix(0.024 + 0.24 * min(low, 0.050) + 1.15 * max(0.0, q.y - 0.872), 0.024 + 0.95 * low, behind) + 0.15 * (1.0 - open) - ay;
   return min(still, min(now, waist - q.y + 0.004));
 }`;
 // Which points are drawn: the cloth up to its edge, and the skin a little way in under it.
@@ -213,11 +221,11 @@ in vec4 normal; in vec4 a_fiber; in vec4 a_flexn; in vec4 a_side;
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 uniform sampler2D tHeat; uniform float uSel;
 out vec3 vN; out vec3 vP; out vec3 vRest; out vec3 vFib; out vec4 vHeat; out vec4 vTell; out float vNear;
-out float vMat; out vec2 vVein; out float vIn; flat out float vCloth;
+out float vMat; out vec2 vVein; out float vIn; out float vSlim; flat out float vCloth;
 void main() {
   vec4 r; float fl;
   vec3 p = posedAt(r, fl);
-  vIn = inTrunks(p); vCloth = a_kind.y > 150.0 ? 1.0 : 0.0;
+  vIn = inTrunks(p); vSlim = slim; vCloth = a_kind.y > 150.0 ? 1.0 : 0.0;
   vec3 n = normalize(mix(normal.xyz, a_flexn.xyz, clamp(fl, 0.0, 1.0)));
   vN = n + 2.0 * cross(r.xyz, cross(r.xyz, n) + r.w * n);
   vFib = a_fiber.xyz;
@@ -238,7 +246,7 @@ void main() {
 const CLAY_FRAG = /* glsl */`
 precision highp float;
 in vec3 vN; in vec3 vP; in vec3 vRest; in vec3 vFib; in vec4 vHeat; in vec4 vTell; in float vNear;
-in float vMat; in vec2 vVein; in float vIn; flat in float vCloth;
+in float vMat; in vec2 vVein; in float vIn; in float vSlim; flat in float vCloth;
 uniform vec3 uEye; uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uRimDir;
 uniform vec3 uClay; uniform vec3 uDeep; uniform vec3 uHair; uniform vec3 uTrunks; uniform vec3 uRed;
 uniform vec3 uKey; uniform vec3 uFill; uniform vec3 uRim; uniform vec3 uSky; uniform vec3 uGround;
@@ -255,10 +263,12 @@ float n3(vec3 x) {
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d); }
 void main() {
   ${WORN}
-  bool skin = vCloth < 0.5;               // vMat: 0 clay, up to 1 hair, 2 the trunks
+  // how far inside the edge, and which side of it: cloth outside the slim line is skin too
+  float rim = vCloth > 0.5 ? vSlim : min(vIn, vSlim), px = max(fwidth(rim), 1e-5);
+  bool skin = vCloth < 0.5 || vSlim < 0.6 * px;
   // the skin just inside the edge wears the cloth's color too, so the edge is a clean line at any size
-  float px = max(fwidth(vIn), 1e-5), worn = skin ? smoothstep(-0.6, 0.6, vIn / px) : 1.0;
-  float hair = skin ? smoothstep(0.35, 0.65, vMat) : 0.0;
+  float worn = skin ? smoothstep(-0.6, 0.6, rim / px) : 1.0;
+  float hair = vCloth < 0.5 ? smoothstep(0.35, 0.65, vMat) : 0.0;      // vMat: 0 clay, up to 1 hair, 2 the trunks
   float fl = clamp(vTell.w, 0.0, 1.0), cut = vTell.z * uCut, sky = vTell.y;
   vec3 N = normalize(vN), V = normalize(uEye - vP);
   if (dot(N, V) < 0.0) N = normalize(N - V * dot(N, V) * 1.02);
@@ -288,10 +298,10 @@ void main() {
     base *= 1.0 + g * 0.28;
     base *= 1.0 + 0.05 * (n3(vRest * 21.0) - 0.5);                // hand-mixed, never one flat color
   }
-  if (skin) base *= 1.0 - 0.30 * smoothstep(-0.0035, 0.0, vIn);    // the hem's own small shadow on him
+  if (skin) base *= 1.0 - 0.30 * smoothstep(-0.0035, 0.0, rim);    // the hem's own small shadow on him
   else {                                                          // a sewn hem: a fine line a finger's nail in from the edge
-    float near = clamp(1.4 - uPx * 700.0, 0.0, 1.0);
-    base *= 1.0 - near * (0.30 * exp(-pow((vIn - 0.0075) / 0.0007, 2.0)) - 0.10 * smoothstep(0.0072, 0.004, vIn));
+    float near = clamp(1.4 - uPx * 700.0, 0.0, 1.0), hem = min(vIn, vSlim);
+    base *= 1.0 - near * (0.30 * exp(-pow((hem - 0.0075) / 0.0007, 2.0)) - 0.10 * smoothstep(0.0072, 0.004, hem));
   }
   float soft = clamp(fwidth(vTell.x) * 0.9, 0.004, 0.2);
   float picked = smoothstep(0.5 - soft, 0.5 + soft, vTell.x) * (skin ? 1.0 : 0.55);

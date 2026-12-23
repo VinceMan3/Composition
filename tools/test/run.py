@@ -1980,7 +1980,7 @@ with sync_playwright() as p:
                 # his trunks (Dec 22: they used to open up at the hips, 345 to 3138 square millimeters of holes, worst at the bottom of the lifts)
                 fit = page.evaluate("""async () => { const { fig, lifter: L, poser } = await (await import(new URL('app/figure/map3d.js', document.baseURI))).figure();
                     const { POSES, FLEX_MOVES } = await import(new URL('app/figure/poses.js', document.baseURI));
-                    const sides = [[0, 0], [45, 0], [90, 0], [135, 0], [180, 0], [270, 0], [0, -60], [180, -60], [90, -30], [0, 45], [180, 45]], out = [];
+                    const sides = [[0, 0], [45, 0], [90, 0], [135, 0], [180, 0], [270, 0], [0, -60], [180, -60], [270, -60], [90, -30], [0, 45], [180, 45]], out = [];
                     const look = name => { let holes = 0, cloth = 0; for (const [y, p] of sides) { const f = fig.fit(y, p); holes = Math.max(holes, f.holes); cloth = Math.max(cloth, f.cloth); } out.push([name, Math.round(holes), Math.round(cloth)]); };
                     for (const [id, l] of Object.entries(L.LIFTS)) for (let t = 0.3; t < l.keys.at(-1)[0]; t += 0.6) { L.sample(id, t); look(id + ' at ' + t.toFixed(1) + ' s'); }
                     for (const p of POSES) { poser.snap(p); look(p.id); }

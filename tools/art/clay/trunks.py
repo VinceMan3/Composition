@@ -12,7 +12,8 @@ cloth does, so the two never part.
 The cloth goes on a little past its edge on purpose. The app draws the edge itself, point by point
 and freshly in every pose (inTrunks in app/figure/figure3d.js): trunks barely stretch, so when he
 bends they keep their cut and more of him shows. The lines in waist() and legs() are therefore in
-both places: change one, change the other. r is measured on him standing: x to his left, y up,
+both places: change one, change the other. The app also slims the cut to a narrow V when
+his legs bend or open, and draws the skin that comes free on this same surface, in skin color. r is measured on him standing: x to his left, y up,
 z forward, in meters."""
 import numpy as np
 from scipy import ndimage as ni
@@ -50,9 +51,13 @@ def sew(H, out, tris=34000):
     e = ease((c + .004) / .024); gap = .0017 + .0013 * ease(c / .012)
     skin = ni.gaussian_filter(np.clip(real, -.03, .03), 1.0)
     soft = np.maximum(skin + gap, e * tight + (1 - e) * skin + gap)
-    # a natural, modest front
+    # a natural, modest front: a rounded pouch, joined softly to the cloth round it
     x, y, z = h[..., 0], h[..., 1], h[..., 2]
-    soft = soft + .013 * np.exp(-(x / .030) ** 2 - ((y - .853) / .036) ** 2) * ease((z - .015) / .03)
+    mid = (np.abs(x) < .012) & (np.abs(y - .872) < .004) & (soft > 0); zf = z[mid].max()      # how far forward the cloth is there
+    low = ease((.862 - y) / .055)      # it hangs low, and gets slimmer and flatter toward the bottom
+    q = np.sqrt((x / (.036 - .012 * low)) ** 2 + ((y - .843) / .046) ** 2 + ((z - (zf - .013)) / (.028 - .006 * low)) ** 2) + 1e-6
+    pouch = np.maximum((1 - q) * .037, -.03); k = .024
+    m = np.clip(.5 + .5 * (pouch - soft) / k, 0, 1); soft = soft * (1 - m) + pouch * m + k * m * (1 - m)
     # the folds, as detail on the surface: fanning from where the cloth is pulled, and gathered at the hip
     ax = np.abs(x); f = front(h); deep = ease((c - .006) / .012)
     for cy, w, fq, am in ((.815, f, 15, .0011), (.805, 1 - f, 11, .0008)):
