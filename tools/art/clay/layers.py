@@ -7,11 +7,13 @@ import json
 gold=mat_('gold',(.86,.55,.13),.20,1,bump=.05,scale=140) if style=='day' else mat('gold',(.80,.47,.10),.22,1,bump=.05,scale=140)
 goldin=mat_('goldin',(.42,.23,.045),.32,1) if style=='day' else mat('goldin',(.36,.18,.03),.34,1)
 shine=mat_('shine',(.80,.81,.83),.10,1,bump=.02,scale=140) if style=='day' else mat('shine',(.72,.71,.70),.13,1,bump=.02,scale=140)
-CH={'paint':shine,'iron':shine}; GO={'paint':gold,'iron':gold,'raised':goldin,'frame':gold,'silver':gold,'chrome':gold,'mat':gold}
+m_=[m for m in bpy.data.materials if m.node_tree]; calmer(style,m_); aged(m_)
+sc.view_settings.look='AgX - Base Contrast'; sc.view_settings.exposure+=-.1 if style=='day' else .3
+CH={'paint':shine,'iron':shine}; GO={'paint':gold,'iron':gold,'frame':gold,'silver':gold,'chrome':gold,'mat':gold}
 KIT={
  'rack':(['rack'],1.55,{'':{},'-chrome':{'paint':shine},'-gold':{'paint':gold}}),
- 'bar':(['bar','towel'],1.4775,{'':{},'-chrome':{'iron':shine,'raised':iron},'-black':{'raised':gold,'chrome':gold},'-gold':{'iron':gold,'raised':goldin,'chrome':gold}}),
- 'plates':(['wall plate 1','wall plate 2','wall plate 3'],3.02,{'':{},'-chrome':{'iron':shine,'raised':iron},'-gold':{'iron':gold,'raised':goldin}}),
+ 'bar':(['bar','towel'],1.4775,{'':{},'-chrome':{'iron':shine},'-black':{'chrome':gold},'-gold':{'iron':gold,'chrome':gold}}),
+ 'plates':(['wall plate 1','wall plate 2','wall plate 3'],3.02,{'':{},'-chrome':{'iron':shine},'-gold':{'iron':gold}}),
  'bells':(['dumbbell rack'],2.86,{'':{},'-gold':{'silver':gold}}),
  'bench':(['bench'],-.95,{'':{},'-chrome':{'paint':shine},'-gold':{'paint':gold}}),
  'kettle':(['kettlebell'],.12,{'':{},'-chrome':{'iron':shine},'-gold':{'iron':gold}}),
@@ -28,9 +30,9 @@ if SPACE!='rack': KIT={
            'cables-wall':(['wall'],3.14,{'':{}}),'cables-left':(['far left'],1.30,{'':{}}),'cables-right':(['far right'],2.80,{'':{}})},
  'legs':{'legext':(['leg extension'],1.15,ALL),'legcurl':(['leg curl'],1.50,ALL),'sled':(['leg sled'],2.05,ALL),'calves':(['calf raise'],2.44,ALL),
          'legs-wall':(['wall'],3.14,{'':{}}),'legs-left':(['far left'],1.50,{'':{}}),'legs-right':(['far right'],1.00,{'':{}})},
- 'iron':{'pecdec':(['pec dec'],2.35,ALL),'tbar':(['t-bar'],.90,{'':{},'-chrome':{'paint':shine,'iron':shine,'raised':iron},'-gold':{'paint':gold,'iron':gold,'raised':goldin}}),'dips':(['dip bars'],2.60,ALL),
+ 'iron':{'pecdec':(['pec dec'],2.35,ALL),'tbar':(['t-bar'],.90,{'':{},'-chrome':{'paint':shine,'iron':shine},'-gold':{'paint':gold,'iron':gold}}),'dips':(['dip bars'],2.60,ALL),
          'iron-wall':(['wall'],3.14,{'':{}}),'iron-right':(['far right'],.95,{'':{}}),'iron-left':(['far left'],1.40,{'':{}})},
- 'platform':{'floorbar':(['deadlift bar'],1.53,{'':{},'-chrome':{'iron':shine,'raised':iron},'-gold':{'iron':gold,'raised':goldin,'chrome':gold}}),'stands':(['squat stands'],2.78,{'':{},'-chrome':{'paint':shine},'-gold':{'paint':gold,'chrome':gold}}),
+ 'platform':{'floorbar':(['deadlift bar'],1.53,{'':{},'-chrome':{'iron':shine},'-gold':{'iron':gold,'chrome':gold}}),'stands':(['squat stands'],2.78,{'':{},'-chrome':{'paint':shine},'-gold':{'paint':gold,'chrome':gold}}),
              'chalk':(['chalk'],.22,{'':{}}),'tree2':(['tree here'],.70,{'':{}}),'platform-wall':(['wall'],3.14,{'':{}}),'platform-left':(['far left'],1.05,{'':{}}),'platform-right':(['far right'],1.60,{'':{}})}}[SPACE]
 if GYM:
     for k_ in KITDROP.get(SPACE,[]): KIT.pop(k_,None)
@@ -50,7 +52,7 @@ def swap(objs,how):
     old=[]
     for o in objs:
         for i,sl in enumerate(o.material_slots):
-            nm=sl.material.name.split('.')[0]; to=how.get(nm)
+            nm=sl.material.name.split('.')[0]; to=how.get('iron' if nm=='plate' else nm)
             if to: old.append((sl,sl.material)); sl.link='OBJECT'; sl.material=to
     return old
 flat=[o for t_ in ('platform',) for o in THINGS.get(t_,[])]      # lies on the floor, so it goes with the shadows
@@ -65,6 +67,7 @@ sc.cycles.adaptive_threshold=.03; sc.cycles.denoiser='OPTIX'; sc.render.use_pers
 sc.render.use_border=True; sc.render.use_crop_to_border=True
 def shoot(tail,catching):
     for name,objs,how,bx,catch in jobs:
+        for o in THINGS.get('rack',[]) if SPACE=='rack' else []: o.hide_render=name.split('-')[0]=='bar'      # the bar whole, without the black patch where a hook hid it
         if name=='room':
             for o in allo: o.visible_camera=o not in loose; o.is_shadow_catcher=False
             for o in waits: o.hide_render=True

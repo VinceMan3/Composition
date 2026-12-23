@@ -27,8 +27,11 @@ by = [0.025, 0.045]                  # Vince (Dec 22): about 3 cm below; checked
 why = "deep squats are not more dangerous for the knee or spine with sound technique"   # hartmann2013
 
 [trunk]
-lean_at_bottom = 46                  # forward from upright. hales2009: about 41 at the hardest point (later than the bottom); high bar is more upright than low bar: glassbrook2017
+lean_at_bottom = 40                  # how far he is tipped forward; hip to shoulder that is about 35 from upright. hales2009: about 41 at the hardest point (later than the bottom); high bar is more upright than low bar: glassbrook2017
 together = "hips and knees bend and straighten together"   # hales2009
+
+[head]
+eyes = "ahead, not at the floor: the chin stays up at the bottom"   # Vince (Dec 23), after real lifters
 
 [phases]                             # "hold" is the only place he stops; every move follows the minimum jerk curve: flash_hogan1985
 brace   = { time = 0.6, hold = true }
@@ -38,7 +41,7 @@ up      = { time = 1.4 }             # choice
 lockout = { time = 0.7, hold = true }
 
 [limits]                             # what must never happen (each one is a check)
-knees = "out over the toes"
+knees = "out over the toes: kneecaps and shins face the way the toes do"
 back = "flat: the lower back does not round under the bar"
 balance = "him and the bar over the middle of his feet"
 stops = "only in the holds"

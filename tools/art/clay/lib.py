@@ -129,14 +129,118 @@ def arc(o,word,r,size,at,ink,z,flip=False):
         if ch==' ': continue
         cu=bpy.data.curves.new('t','FONT'); cu.font=f; cu.body=ch; cu.size=size; cu.extrude=.0022; cu.align_x='CENTER'; cu.align_y='CENTER'; q=bpy.data.objects.new('t',cu); bpy.context.collection.objects.link(q); q.parent=o
         an=(at-a) if not flip else (at+a); q.location=(r*math.cos(an),r*math.sin(an),z); q.rotation_euler=(0,0,an-math.pi/2 if not flip else an+math.pi/2); cu.materials.append(ink)
-TH={45:.043,35:.036,25:.032}; RAD={45:.225,35:.19,25:.155}
+TH={45:.043,35:.036,25:.032}; RAD={45:.225,35:.19,25:.155}; KG={45:'20.4',35:'15.9',25:'11.3'}
+def _word(o,txt,size,at,turn,z,ink,back):
+    """a raised word or number, flat on the face of o (or on its back, turned to read right there)"""
+    f=bpy.data.fonts.get('Arial Bold') or bpy.data.fonts.load('C:/Windows/Fonts/arialbd.ttf')
+    cu=bpy.data.curves.new('t','FONT'); cu.font=f; cu.body=txt; cu.size=size; cu.extrude=.0026; cu.resolution_u=1; cu.fill_mode='FRONT'; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.materials.append(ink)
+    q=bpy.data.objects.new('t',cu); bpy.context.collection.objects.link(q); q.parent=o; x,y=at
+    q.location=(-x,y,-z) if back else (x,y,z); q.rotation_euler=(0,math.pi,-turn) if back else (0,0,turn); q['face']=-1 if back else 1
+def _ring(o,word,r,size,top,z,ink,back):
+    """a word bent round the plate: over the top, or under the hole and still reading left to right"""
+    W=[size*{'L':.74,'I':.40,'M':.95,'W':1.05}.get(ch,.82) for ch in word]; t=-sum(W)/2
+    for ch,w in zip(word,W):
+        a=(t+w/2)/r; t+=w; an=math.pi/2-a if top else -math.pi/2+a
+        _word(o,ch,size,(r*math.cos(an),r*math.sin(an)),an-math.pi/2 if top else an+math.pi/2,z,ink,back)
 def disc(c,axis,lb,m,ink,spin=0):
-    """a plate with a real hole; c is its middle"""
-    r,th=RAD[lb],TH[lb]; o=plate(c,axis,r,m,th=th); 
-    q=Vector(axis).to_track_quat('Z','Y'); from mathutils import Quaternion
-    o.rotation_euler=(q@Quaternion((0,0,1),spin)).to_euler(); z=th*.2+.001
-    arc(o,"YORK",r*.60,r*.235,math.pi/2,ink,z); arc(o,f"{lb} LBS",r*.60,r*.19,-math.pi/2,ink,z,True)
-    return o
+    """an old cast iron plate, c its middle: a thick rim, a deep dish, a raised hub with a real hole, four
+    ribs across the dish, and raised letters on both faces: BARBELL, STANDARD, and the pounds and kilos"""
+    from mathutils import Quaternion
+    r,th=RAD[lb],TH[lb]; d=.20      # d: how high the dish lies, as a part of the thickness
+    m=bpy.data.materials.get('plate') or mat('plate',(.036,.036,.039),.55,.2,bump=.35,scale=260,var=.12)      # cast iron, a little cleaner than the rest
+    me=_plate(r,th,m)
+    o=bpy.data.objects.new('plate',me); bpy.context.collection.objects.link(o); o.location=c
+    o.rotation_euler=(Vector(axis).to_track_quat('Z','Y')@Quaternion((0,0,1),spin)).to_euler()
+    z=th*d+.0012; s=r*.170
+    for back in (False,True):
+        _ring(o,'BARBELL',r*.675,r*.150,True,z,ink,back); _ring(o,'STANDARD',r*.675,r*.150,False,z,ink,back)
+        for x,a,b in ((-r*.545,str(lb),'LBS'),(r*.545,KG[lb],'KGS')):
+            _word(o,a,s,(x,s*.47),0,z,ink,back); _word(o,b,s,(x,-s*.47),0,z,ink,back)
+    DISCS.append((o,r,th)); return o
+DISCS=[]; SHUT={}
+def _plate(r,th,m,shut=()):
+    """the plate itself, without its letters. shut: faces (1 front, -1 back) that lie against another
+    plate, which are made flat: only their rim can be seen"""
+    seg=48; hub=r*.255; d=.20; V=[]; F=[]
+    dish=[(.0255,.5),(hub-.001,.5),(hub+.005,.40),(hub+.011,d),(r*.80,d),(r*.845,.44),(r*.862,.5),(r*.980,.5),(r,.40)]; flat=[(.0255,.5),(r*.980,.5),(r,.40)]
+    prof=(flat if 1 in shut else dish)+[(a,-b) for a,b in (flat if -1 in shut else dish)[::-1]]; k=len(prof); nf=len(flat if 1 in shut else dish)
+    for i in range(seg):
+        an=2*math.pi*i/seg; V+=[(a*math.cos(an),a*math.sin(an),b*th) for a,b in prof]
+    F=[(i*k+j,i*k+(j+1)%k,((i+1)%seg)*k+(j+1)%k,((i+1)%seg)*k+j) for i in range(seg) for j in range(k)]      # facing out: the light is measured on the side a face looks to
+    # the ribs: broad at the hub, narrower toward the rim, with sloped sides
+    # their ends follow the slope of the hub and the rim, so nothing is buried: hidden parts would be black
+    a0,a1=(hub+.011,hub+.005),(r*.80,r*.8375); w0,w1=r*.060,r*.036
+    for back in (1,-1):
+        if back in shut: continue
+        for q in range(4):
+            an=(.70,math.pi-.70,math.pi+.70,-.70)[q]; co,si=math.cos(an),math.sin(an); n=len(V)
+            for x,w in ((a0,w0),(a1,w1)):
+                for y,z,e in ((-w,d,0),(-w*.45,.40,1),(w*.45,.40,1),(w,d,0)): V.append((x[e]*co-y*si,x[e]*si+y*co,back*z*th))
+            for y in range(3): f=(n+y,n+4+y,n+5+y,n+1+y); F.append(f if back>0 else f[::-1])
+    me=bpy.data.meshes.new('plate'); me.from_pydata(V,[],F); me.update(); me.materials.append(m); me.shade_smooth(); me.set_sharp_from_angle(angle=.5)
+    # where each point lies on a flat picture of its own face, from -1 to 1 (export.py): the front, the
+    # back, and round the outside of them the edge (side 2)
+    at=me.uv_layers.new(name='plate'); side=me.attributes.new('side','INT','FACE')
+    for f in me.polygons:
+        i=f.index; j=i%k; ring=i<seg*k; b=[V[me.loops[l].vertex_index] for l in f.loop_indices]
+        s=(1 if j<nf else -1) if ring else (1 if b[0][2]>0 else -1); edge=ring and j==nf-1; hole=ring and j==k-1; side.data[i].value=2 if edge else s
+        for l,p in zip(f.loop_indices,b):
+            q=.90/r
+            if edge: q=(.90 if p[2]>0 else .995)/math.hypot(p[0],p[1])
+            if hole and p[2]<0: q*=.6
+            at.data[l].uv=(p[0]*q*(s if not edge and not hole else 1),p[1]*q)
+    return me
+def hide_backs():
+    """In a stack of plates only the outer faces show: flatten every face that has another plate of the
+    same piece right against it, and take its letters off, so a phone has less to draw."""
+    bpy.context.view_layer.update(); gone=0; live=[]
+    for o,r,th in DISCS:
+        try: o.name; live.append((o,r,th,o.matrix_world.translation.copy(),(o.matrix_world.to_3x3()@Vector((0,0,1))).normalized()))
+        except ReferenceError: pass      # taken out of the gym since
+    for o,r,th,c,ax in live:
+        shut=[]
+        for f in (1,-1):
+            p=c+ax*f*th/2
+            for o2,r2,th2,c2,_ in live:
+                if o2 is o or o2.get('grp')!=o.get('grp'): continue
+                v=c2-p; along=v.dot(ax)*f
+                if 0<along<th2/2+.012 and (v-ax*f*along).length<.02 and r2>r*.97: shut.append(f); break      # a smaller plate in front leaves the letters behind it alone
+        if shut:
+            gone+=len(shut); SHUT[o.name]=tuple(shut); o.data=_plate(r,th,o.data.materials[0],shut)
+            for q in [q for q in o.children if q.get('face') in shut]: bpy.data.objects.remove(q)
+    for i,(o,r,*_) in enumerate(live):
+        o['r']=r; o['shut']=list(SHUT.get(o.name,())) or [0]
+        for q in (o,*o.children): q['plate']=i+1
+    print('plates:',len(live),'faces no one can see, made flat:',gone,flush=True)
+# The gym's light and metals, by notes/visual-style.md: for the baked 3D gym (export.py) and the flat pictures (layers.py)
+MATTE=dict(iron=(.034,.034,.037),plate=(.036,.036,.039),paint=(.026,.027,.030),steel=(.23,.228,.222),chrome=(.27,.265,.255),
+           silver=(.20,.20,.205),raised=(.008,.008,.009),brass=(.24,.150,.058),nail=(.10,.092,.082))
+def calmer(style,mats):
+    """the bulbs' orange drawn partway toward a natural warm white, and the bumps made gentler"""
+    k={'day':.55}.get(style,.45)
+    def calm(c): l=.2126*c[0]+.7152*c[1]+.0722*c[2]; return [a+(b-a)*k for a,b in zip(c,(l*1.06,l,l*.90))]
+    for l in {o.data for o in bpy.data.objects if o.type=='LIGHT'}: l.color=calm(l.color)
+    for m in mats:
+        for n in m.node_tree.nodes:
+            if n.type=='BUMP': n.inputs['Strength'].default_value*=.6      # the texture stays, the exaggeration goes
+            if n.type=='BSDF_PRINCIPLED' and m.name.startswith('glow'): e=n.inputs['Emission Color']; e.default_value=(*calm(e.default_value[:3]),1)
+def aged(mats):
+    """for pictures drawn from one spot: worn metals with a soft shine instead of a mirror's"""
+    look={**{k:(v,.35,.60) for k,v in MATTE.items()},'shine':((.102,.0995,.094),.88,.40),'gold':((.184,.0935,.0145),.88,.38),'goldin':((.14,.066,.012),.4,.6)}
+    look['plate']=((.0265,.0265,.0285),.80,.42); look['iron']=((.030,.030,.0325),.80,.44)      # cast iron: dark, but plainly metal
+    look['raised']=((.003,.003,.0035),0,.85)      # letters: always black, whatever the plate is made of
+    for m in mats:
+        base=m.name.split('.')[0]
+        for n in [n for n in m.node_tree.nodes if n.type=='BSDF_PRINCIPLED']:
+            i=n.inputs
+            if base not in look: i['Specular IOR Level'].default_value*=.6; i['Roughness'].default_value=max(.45,i['Roughness'].default_value); continue
+            c,metal,rough=look[base]
+            for nm,v in (('Metallic',metal),('Roughness',rough)):
+                for l in list(i[nm].links): m.node_tree.links.remove(l)
+                i[nm].default_value=v
+            i['Base Color'].default_value=(*c,1); i['Specular IOR Level'].default_value=.06 if base=='raised' else .22
+            for r in [l.from_node for l in i['Base Color'].links if l.from_node.type=='VALTORGB']:
+                for e,v in zip(r.color_ramp.elements,(.85,1.18)): e.color=(*[x*v for x in c],1)
 def woodmat(name,cols,axis=0,rough=.7,bump=.6,paint=None,wear=.5,fine=1):
     """sawn timber: long grain, knots, cracks and dirt; paint=(colour) covers it except where it has worn off"""
     m=bpy.data.materials.new(name); m.use_nodes=True; n=NT(m); b=n.n['Principled BSDF']; L=n.link

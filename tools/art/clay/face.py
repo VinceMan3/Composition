@@ -2,17 +2,20 @@
 # x is out from the middle, y up from between the eyes, z toward you, in meters.
 def rod_(a,b,r0,r1,X=None):
     X=X or (x,y,z); a,b=np.array(a),np.array(b); d=b-a; t=np.clip(((X[0]-a[0])*d[0]+(X[1]-a[1])*d[1]+(X[2]-a[2])*d[2])/(d@d),0,1); return np.sqrt((X[0]-a[0]-t*d[0])**2+(X[1]-a[1]-t*d[1])**2+(X[2]-a[2]-t*d[2])**2)-(r0+(r1-r0)*t)
-f=ell(0,.034,-.011,.0730,.0735,.0890)
+f=ell(0,.034,-.0075,.0725,.0735,.0835)
 f=U(f,ell(0,.034,.030,.0575,.046,.0485),.024)                  # forehead
-f=U(f,ell(0,-.030,.020,.0600,.0700,.0560),.030)                # face
-f=U(f,rod_((.0545,-.0120,-.0080),(.0465,-.0650,.0050),.0115,.0130),.022)      # back of the jaw
-f=U(f,rod_((.0465,-.0650,.0050),(.0170,-.0930,.0530),.0135,.0120),.013)       # and along it to the chin
-f=U(f,ell(0,-.0915,.0590,.0250,.0150,.0190),.014)              # a square chin that stands clear of the neck
-f=U(f,ell(.0410,-.0470,.0330,.0170,.0260,.0190),.024)          # the cheek itself, so the face is full and not drawn
-f=U(f,ell(.0430,-.0200,.0440,.0215,.0170,.0220),.030)          # cheekbone, round and low
-f=C(f,ell(.0740,-.0540,.0620,.0110,.0180,.0160),.030)          # just a hint of a hollow under the bone
+f=U(f,ell(0,-.028,.020,.0575,.0660,.0545),.026)                # face
+f=U(f,rod_((.0575,-.0120,-.0100),(.0545,-.0630,-.0050),.0110,.0112),.016)      # back of the jaw, straight down from the ear to its corner
+f=U(f,rod_((.0545,-.0630,-.0050),(.0220,-.0925,.0530),.0112,.0118),.009)      # and along it to the chin
+f=U(f,ell(0,-.0915,.0600,.0255,.0150,.0190),.012)              # a square chin
+f=U(f,ell(.0115,-.0930,.0585,.0150,.0125,.0165),.014)          # with two corners
+f=U(f,ell(.0400,-.0470,.0330,.0165,.0270,.0185),.028)          # the cheek itself
+f=U(f,ell(.0440,-.0190,.0400,.0205,.0140,.0205),.030)          # cheekbone, high and firm
+f=C(f,ell(.0770,-.0500,.0580,.0130,.0190,.0180),.034)          # a hollow under the bone
+_fl=-.0760-.46*(z+.005)+.009*np.clip(1-(x/.040)**2,0,1)*np.clip((.046-z)/.02,0,1)
+f=C(f,np.maximum(y-_fl,z-.075),.007)                           # flat underneath, from the corner of the jaw to the chin
 f=C(f,ell(.0300,.0065,.0950,.0185,.0105,.0215),.010)           # eye socket
-f=U(f,U(rod_((.0085,.0175,.0765),(.0300,.0215,.0745),.0066,.0070),rod_((.0300,.0215,.0745),(.0500,.0145,.0550),.0070,.0060),.004),.014)      # a level brow
+f=U(f,U(rod_((.0085,.0175,.0765),(.0300,.0215,.0745),.0070,.0076),rod_((.0300,.0215,.0745),(.0505,.0145,.0550),.0076,.0064),.004),.014)      # a level, heavy brow
 xe=x-.0305; ball=np.sqrt(xe**2+(y-.0055)**2+(z-.0625)**2)
 f=U(f,ball-.0124,.0015)                                        # eye
 ye=y-.0050-.08*xe; w_=np.clip(1-(xe/.0150)**2,0,1); gap=np.maximum(ye-.0042*w_,-.0032*w_-ye)

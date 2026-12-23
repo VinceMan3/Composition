@@ -1,0 +1,39 @@
+# The first short: how deep should you squat? SECOND DRAFT, in Vince's own way of talking, waiting for his OK (Dec 23, 2026).
+# say: what the voice reads, and the caption too. see: what is on screen.
+
+title = "How deep should you squat?"
+lift = "squat"
+length = "about 40 seconds"
+
+[[part]]
+say = "Do you really have to squat all the way down? I was curious, so I looked it up."
+see = "Three quarter view from the front. He drops into the squat and the picture holds at the bottom."
+
+[[part]]
+say = "Back in 2019, researchers had seventeen guys squat for ten weeks. About half went all the way down. The rest stopped halfway."
+see = "From the side: one full squat, then one half squat, from the same spot. The study's card: Kubo, Ikebukuro and Yata, 2019, European Journal of Applied Physiology."
+
+[[part]]
+say = "Their quads grew about the same. But check out the glutes: about three times more growth going all the way down. Inner thighs? About double."
+see = "Close on his legs as he comes up. Each muscle lights as it is named, with its number: quads 4.9 and 4.6 percent, glutes 6.7 and 2.2, inner thighs 6.2 and 2.7."
+
+[[part]]
+say = "Now, it's one small study, so take it with a grain of salt."
+see = "The card changes to: What this study can't tell us. 17 people. Men only. 10 weeks."
+
+[[part]]
+say = "But if you can go deep with your heels down and your back flat, go for it. Start light, take your time, and own the bottom."
+see = "From behind, then low from the front: heels flat, back flat, the bar set into his traps. One last clean rep."
+
+[[source]]
+paper = "Effects of squat training with different depths on lower limb muscle volumes"
+by = "Kubo K, Ikebukuro T, Yata H"
+in = "European Journal of Applied Physiology, 2019"
+doi = "10.1007/s00421-019-04181-y"
+read = "abstract, on PubMed"
+says = "17 men, 10 weeks, 2 days a week. Growth, full against half: knee extensors 4.9 and 4.6 percent, glutes 6.7 and 2.2, adductors 6.2 and 2.7. The glutes and adductors differed between the groups. The hamstrings and rectus femoris did not grow in either."
+
+# Still to do before it is final:
+# - Read the whole paper, not only the abstract: were the men new to lifting, and how deep was each squat?
+# - A half squat for him to do: he only has the full one now.
+# - The app colors the inner thighs as helpers (orange). The script does not call them main muscles.

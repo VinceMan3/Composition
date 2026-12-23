@@ -96,10 +96,11 @@ async function readModel(url) {
 const POSE = /* glsl */`
 precision highp float;
 precision highp sampler2D;
-in vec3 position; in vec4 a_kind; in vec4 a_joints; in vec4 a_weights; in vec4 a_flex; in vec4 a_vac;
+in vec3 position; in vec4 normal; in vec4 a_kind; in vec4 a_joints; in vec4 a_weights; in vec4 a_flex; in vec4 a_vac;
 uniform sampler2D uBones;            // one bone's matrix per row, two texels across
 uniform float uFlex[48];              // how hard each part is squeezing (by part number)
 uniform float uFlexScale; uniform float uVac; uniform float uVacScale;
+uniform float uHips; uniform vec2 uThighs;      // which bones the hips and the thighs are
 // dual quaternion skinning: each bone is a turn (r) and a move (d)
 void boneDQ(float i, out vec4 r, out vec4 d) {
   int k = int(i + 0.5);
@@ -127,20 +128,114 @@ vec3 posedAt(out vec4 turn, out float fl) {
   r /= len; d /= len;
   turn = r;
   return mix(carry(r, d, p), straight, taut);
+}
+// ---------- his trunks ----------
+// How far inside the edge of the trunks this spot is just now, in meters; less than 0 is bare skin.
+// Posing trunks barely stretch: they keep their cut and hold on to his hips, and the skin slides out
+// from under them. So a spot is covered only if it is covered when he stands (that comes with the
+// model) and its place now, seen from his hips, is still inside the same lines. The lines are the
+// ones in tools/art/clay/trunks.py; change them in both places.
+float over(float x, float a, float b, float p) { return pow(clamp((x - a) / b, 0.0, 1.3), p); }
+float wrap;      // set by inTrunks: how much further round the sides of the pouch the cloth's color goes
+float slim;      // set by inTrunks: how far inside the slimmer line of a bent hip (see the end of it)
+float inTrunks(vec3 posed, vec3 faces) {
+  slim = 1.0; wrap = 0.0;
+  if (a_kind.y < 100.5 || a_kind.y > 101.5 && a_kind.y < 150.0) return -0.0125;
+  float still = a_kind.w * 0.00025 - 0.012;
+  vec4 r, d; boneDQ(uHips, r, d);
+  vec3 q = posed - 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
+  q += 2.0 * cross(-r.xyz, cross(-r.xyz, q) + r.w * q);
+  float ax = sqrt(q.x * q.x + 0.000225) - 0.015, ay = sqrt(q.x * q.x + 0.000036), f = smoothstep(-0.085, 0.065, q.z);
+  float waist = mix(0.958 + 0.019 * over(ax, 0.0, 0.15, 1.2), 0.931 + 0.046 * over(ax, 0.0, 0.15, 1.35), f);
+  float legs = mix(0.783 + 0.155 * over(ay, 0.044, 0.106, 1.0), 0.781 + 0.160 * over(ay, 0.020, 0.130, 0.94), f);
+  // how far this side's thigh has turned from where it is when he stands
+  vec4 rt, no; boneDQ(position.x > 0.0 ? uThighs.x : uThighs.y, rt, no);
+  float bend = 2.0 * acos(min(1.0, abs(dot(r, rt)))), open = smoothstep(0.35, 1.1, bend);
+  // cloth gives a little, so it goes about half way with him; and the piece between his legs never lets go
+  float now = mix(q.y - legs, still, 0.45), strip = mix(0.016, 0.034, f) + 0.022 * open - ay, k = clamp(0.5 + (now - strip) / 0.05, 0.0, 1.0);
+  now = mix(strip, now, k) + 0.025 * k * (1.0 - k);
+  // when a thigh folds up, the leg opening rides up out of the crease at the front of that hip
+  still -= 0.060 * smoothstep(0.7, 1.7, bend) * smoothstep(0.028, 0.072, abs(position.x)) * smoothstep(-0.02, 0.04, position.z);
+  // As his legs bend or open, the trunks stay a slim V: narrow between his legs, just wide enough for
+  // the pouch, opening out only above the crease, and over his glutes behind. The skin that comes free
+  // is his own; the cloth's surface sinks in behind it there, in skin color, and only fills the hollows.
+  float behind = 1.0 - smoothstep(-0.050, 0.005, q.z), low = max(0.0, q.y - 0.800);
+  slim = mix(0.036 + 0.24 * min(low, 0.050) + 1.15 * max(0.0, q.y - 0.872), 0.024 + 0.95 * low, behind) + 0.15 * (1.0 - open) - ay;
+  // The sides of the pouch are cloth too, all the way round to his body: from the front they hardly
+  // show, so the cut still looks slim, but from the side he must be just as covered.
+  vec3 side = faces + 2.0 * cross(-r.xyz, cross(-r.xyz, faces) + r.w * faces);
+  wrap = 0.045 * open * smoothstep(0.35, 0.75, abs(side.x)) * smoothstep(-0.010, 0.030, q.z) * (1.0 - smoothstep(0.045, 0.075, ay)) * (1.0 - smoothstep(0.880, 0.920, q.y));
+  return min(still, min(now, waist - q.y + 0.004));
+}
+// ---------- where a bar presses into him ----------
+// uBarAt: a point on the bar, and its radius (0: no bar). uBarWay: which way it runs, and how far out from
+// the middle he is soft to it. uBarIn: which way is into him, and how much the muscle beside it swells.
+// The skin under the bar goes down to the bar's own round underside, and what is pushed away rises on both
+// sides of it. The same sums are in touch.js (for the checks): change them in both places.
+uniform vec4 uBarAt; uniform vec4 uBarWay; uniform vec4 uBarIn;
+float pushed(vec3 p) {      // how far out of him this spot moves, in meters (less than 0: in)
+  float R = uBarAt.w; vec3 q = p - uBarAt.xyz;
+  float along = abs(dot(q, uBarWay.xyz)), h = -dot(q, uBarIn.xyz), u = abs(dot(q, cross(uBarWay.xyz, uBarIn.xyz)));
+  float here = (1.0 - smoothstep(uBarWay.w - 0.05, uBarWay.w, along)) * smoothstep(-0.065, -0.040, h) * (1.0 - smoothstep(0.06, 0.09, u));
+  if (here <= 0.0) return 0.0;
+  float near = smoothstep(-R - 0.028, -R + 0.002, h), rim = (u - 2.4 * R) / (1.2 * R), wide = u / 0.040;
+  float up = uBarIn.w * near * (exp(-rim * rim) + 0.8 * exp(-wide * wide));
+  float under = (u < 0.6 * R ? -sqrt(R * R - u * u) : -0.8 * R + 0.75 * (u - 0.6 * R)) - 0.0004, now = h + up;
+  float k = clamp(0.5 + 0.5 * (under - now) / 0.007, 0.0, 1.0);
+  return (mix(under, now, k) - 0.007 * k * (1.0 - k) - h) * here;
+}
+// Where a point is in the end, with his trunks on: inside, how far in from their edge; cloth, 1 for the cloth.
+vec3 bare;      // set by dressedAt: the same spot before a bar pressed it
+vec3 dressedAt(out vec4 turn, out float fl, out float inside, out float cloth) {
+  vec3 p = posedAt(turn, fl), n = normal.xyz + 2.0 * cross(turn.xyz, cross(turn.xyz, normal.xyz) + turn.w * normal.xyz);
+  inside = inTrunks(p, n); cloth = a_kind.y > 150.0 ? 1.0 : 0.0;
+  if (cloth > 0.5) p -= n * (0.009 * smoothstep(0.0, 0.014, -slim) + 0.50 * clamp(-slim, 0.0, 0.055));
+  else inside = min(inside, slim);
+  // the muscle in the fold of his hip (tools/art/clay/hips.py) swells forward as he folds, and fills it
+  if (a_kind.y > 101.5 && a_kind.y < 150.0) {
+    vec4 rp, rt, no; boneDQ(uHips, rp, no); boneDQ(position.x > 0.0 ? uThighs.x : uThighs.y, rt, no);
+    // (only when it folds forward, not when the leg opens out to the side)
+    vec3 leg = vec3(0.0, -1.0, 0.0), hip = vec3(1.0, 0.0, 0.0);
+    leg += 2.0 * cross(rt.xyz, cross(rt.xyz, leg) + rt.w * leg); hip += 2.0 * cross(rp.xyz, cross(rp.xyz, hip) + rp.w * hip);
+    p += n * 0.032 * (1.0 - smoothstep(0.35, 0.65, abs(dot(leg, hip)))) * smoothstep(0.6, 1.6, 2.0 * acos(min(1.0, abs(dot(rp, rt))))) * smoothstep(0.1, 0.8, normal.z) * (1.0 - smoothstep(-0.1, 0.5, normal.y));
+  }
+  bare = p;
+  if (uBarAt.w > 0.0) p -= uBarIn.xyz * pushed(p);
+  return p;
 }`;
+// Which points are drawn: the cloth up to its edge, and the skin a little way in under it.
+const WORN = 'if (vCloth > 0.5 ? vIn < 0.0 : vIn > 0.034) discard;';
 
 const SHADOW_VERT = POSE + /* glsl */`
-uniform mat4 uSun;
-void main() { vec4 t; float f; gl_Position = uSun * vec4(posedAt(t, f), 1.0); }`;
-const SHADOW_FRAG = 'precision mediump float; out vec4 o; void main() { o = vec4(1.0); }';
+uniform mat4 uSun; out float vIn; flat out float vCloth;
+void main() { vec4 t; float f, c; vec3 p = dressedAt(t, f, vIn, c); vCloth = c; gl_Position = uSun * vec4(p, 1.0); }`;
+const SHADOW_FRAG = `precision highp float; in float vIn; flat in float vCloth; out vec4 o; void main() { ${WORN} o = vec4(1.0); }`;
 
 const PICK_VERT = POSE + /* glsl */`
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
-flat out vec2 vKind;
-void main() { vec4 t; float f; vKind = a_kind.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(posedAt(t, f), 1.0); }`;
+flat out vec2 vKind; out float vIn; flat out float vCloth;
+void main() { vec4 t; float f, c; vec3 p = dressedAt(t, f, vIn, c); vKind = a_kind.xy; vCloth = c; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 const PICK_FRAG = /* glsl */`
-precision highp float; flat in vec2 vKind; out vec4 o;
-void main() { o = vec4(floor(vKind + 0.5) / 255.0, 0.0, 1.0); }`;
+precision highp float; flat in vec2 vKind; in float vIn; flat in float vCloth; out vec4 o;
+void main() { ${WORN} o = vec4(floor(vKind + 0.5) / 255.0, 0.0, 1.0); }`;
+
+// for the checks: what shows round his hips that should not. Skin poking out through the cloth
+// well inside its edge, and the inside of him, seen through a hole.
+const FIT_VERT = POSE + /* glsl */`
+uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
+out vec3 vWhere; out float vIn; flat out float vCloth;
+void main() {
+  vec4 t; float f, c; vec3 p = dressedAt(t, f, vIn, c);
+  vCloth = c; vWhere = position;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+}`;
+const FIT_FRAG = /* glsl */`
+precision highp float; in vec3 vWhere; in float vIn; flat in float vCloth; out vec4 o;
+void main() {
+  ${WORN}
+  bool hips = vWhere.y > 0.74 && vWhere.y < 1.02 && abs(vWhere.x) < 0.22;
+  o = vec4(vCloth < 0.5 && vIn > 0.006 ? 1.0 : 0.0, !gl_FrontFacing && hips && vCloth < 0.5 ? 1.0 : 0.0, vCloth, 1.0);
+}`;
 
 // ---------- the clay ----------
 // the bulb's shadow, softened a little, read by the clay and by the floor
@@ -162,17 +257,46 @@ float sunlight(vec3 p, float bias, float spread) {
   return sum / 12.0;
 }`;
 
-const CLAY_VERT = POSE + /* glsl */`
-in vec4 normal; in vec4 a_fiber; in vec4 a_flexn; in vec4 a_side;
+// Which way his skin faces at p (from dressedAt); shut: how little light gets in, where he and a bar meet.
+const FACES = /* glsl */`
+in vec4 a_flexn;
+vec3 facesAt(vec4 r, float fl, vec3 p, out float shut) {
+  vec3 n = normalize(mix(normal.xyz, a_flexn.xyz, clamp(fl, 0.0, 1.0)));
+  n += 2.0 * cross(r.xyz, cross(r.xyz, n) + r.w * n);
+  shut = 0.0;
+  if (uBarAt.w > 0.0) {
+    float d0 = pushed(bare), e = 0.0012;
+    vec3 g = vec3(pushed(bare + vec3(e, 0.0, 0.0)), pushed(bare + vec3(0.0, e, 0.0)), pushed(bare + vec3(0.0, 0.0, e))) - d0;
+    g /= e; n = normalize(n + g * dot(uBarIn.xyz, n) / max(0.3, 1.0 - dot(g, uBarIn.xyz)));
+    vec3 q = p - uBarAt.xyz; float to = length(q - uBarWay.xyz * dot(q, uBarWay.xyz)) - uBarAt.w;
+    if (abs(dot(q, uBarWay.xyz)) < uBarWay.w) shut = exp(-max(to, 0.0) / 0.009);
+  }
+  return n;
+}`;
+
+// For the videos: every point of his skin just as it is drawn, written into a picture, one point a dot
+// (uWhat 0: where it is and how far in from the edge of the trunks; 1: which way it faces and the slim line).
+const TELL_VERT = POSE + FACES + /* glsl */`
+uniform float uWhat; uniform vec2 uGrid; flat out vec4 vOut;
+void main() {
+  vec4 r; float fl, inside, cloth, shut; vec3 p = dressedAt(r, fl, inside, cloth), n = facesAt(r, fl, p, shut);
+  vOut = uWhat < 0.5 ? vec4(p, inside) : vec4(n, slim + wrap);
+  float i = float(gl_VertexID); gl_PointSize = 1.0;
+  gl_Position = vec4((mod(i, uGrid.x) + 0.5) / uGrid.x * 2.0 - 1.0, (floor(i / uGrid.x) + 0.5) / uGrid.y * 2.0 - 1.0, 0.0, 1.0);
+}`;
+const TELL_FRAG = 'precision highp float; flat in vec4 vOut; out vec4 o; void main() { o = vOut; }';
+
+const CLAY_VERT = POSE + FACES + /* glsl */`
+in vec4 a_fiber; in vec4 a_side;
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 uniform sampler2D tHeat; uniform float uSel;
 out vec3 vN; out vec3 vP; out vec3 vRest; out vec3 vFib; out vec4 vHeat; out vec4 vTell; out float vNear;
-out float vMat; out vec2 vVein;
+out float vMat; out vec2 vVein; out float vIn; out float vSlim; flat out float vCloth;
 void main() {
-  vec4 r; float fl;
-  vec3 p = posedAt(r, fl);
-  vec3 n = normalize(mix(normal.xyz, a_flexn.xyz, clamp(fl, 0.0, 1.0)));
-  vN = n + 2.0 * cross(r.xyz, cross(r.xyz, n) + r.w * n);
+  vec4 r; float fl, cloth;
+  vec3 p = dressedAt(r, fl, vIn, cloth);
+  vSlim = slim + wrap; vCloth = cloth;
+  float shut; vN = facesAt(r, fl, p, shut);
   vFib = a_fiber.xyz;
   vP = p; vRest = position;
   // how much this spot belongs to its muscle rather than the one next door: the border
@@ -180,8 +304,8 @@ void main() {
   float own = 0.5 + a_side.y / 504.0;
   vec4 h0 = texelFetch(tHeat, ivec2(int(a_kind.x + 0.5), 0), 0), h1 = texelFetch(tHeat, ivec2(int(a_side.x + 0.5), 0), 0);
   vHeat = mix(vec4(h1.rgb * h1.a, h1.a), vec4(h0.rgb * h0.a, h0.a), a_kind.y > 150.0 ? 1.0 : own);
-  vTell = vec4(uSel < 0.5 ? 0.0 : abs(a_kind.x - uSel) < 0.5 ? own : abs(a_side.x - uSel) < 0.5 ? 1.0 - own : 0.0, a_kind.z / 255.0, a_kind.w / 255.0, fl);
-  vMat = a_kind.y / 100.0;
+  vTell = vec4(uSel < 0.5 ? 0.0 : abs(a_kind.x - uSel) < 0.5 ? own : abs(a_side.x - uSel) < 0.5 ? 1.0 - own : 0.0, a_kind.z / 255.0 * (1.0 - 0.50 * shut), a_kind.y > 100.5 ? 0.0 : a_kind.w / 255.0, fl);
+  vMat = vCloth > 0.5 ? a_kind.y / 100.0 : a_kind.y > 100.5 ? 0.0 : a_kind.y / 100.0;
   vVein = vec2((a_side.z - 128.0) * 0.0645, a_side.w / 252.0 * mix(0.42, 1.0, clamp(fl, 0.0, 1.0)));   // millimeters to one side of it; they rise when the muscle works
   vec4 mv = modelViewMatrix * vec4(p, 1.0);
   vNear = mv.z;
@@ -191,7 +315,7 @@ void main() {
 const CLAY_FRAG = /* glsl */`
 precision highp float;
 in vec3 vN; in vec3 vP; in vec3 vRest; in vec3 vFib; in vec4 vHeat; in vec4 vTell; in float vNear;
-in float vMat; in vec2 vVein;
+in float vMat; in vec2 vVein; in float vIn; in float vSlim; flat in float vCloth;
 uniform vec3 uEye; uniform vec3 uKeyDir; uniform vec3 uFillDir; uniform vec3 uRimDir;
 uniform vec3 uClay; uniform vec3 uDeep; uniform vec3 uHair; uniform vec3 uTrunks; uniform vec3 uRed;
 uniform vec3 uKey; uniform vec3 uFill; uniform vec3 uRim; uniform vec3 uSky; uniform vec3 uGround;
@@ -207,10 +331,18 @@ float n3(vec3 x) {
 }
 float ggx(float nh, float a) { float a2 = a * a, d = nh * nh * (a2 - 1.0) + 1.0; return a2 / (3.14159 * d * d); }
 void main() {
-  bool skin = vMat < 1.5;                 // 0 clay, up to 1 hair, 2 the trunks
-  float hair = skin ? smoothstep(0.35, 0.65, vMat) : 0.0;
+  ${WORN}
+  // how far inside the edge, and which side of it: cloth outside the slim line is skin too
+  float rim = vCloth > 0.5 ? vSlim : min(vIn, vSlim), px = max(fwidth(rim), 1e-5);
+  bool skin = vCloth < 0.5 || vSlim < 0.6 * px;
+  // the skin just inside the edge wears the cloth's color too, so the edge is a clean line at any size
+  float worn = skin ? smoothstep(-0.6, 0.6, rim / px) : 1.0;
+  float hair = vCloth < 0.5 ? smoothstep(0.35, 0.65, vMat) : 0.0;      // vMat: 0 clay, up to 1 hair, 2 the trunks
   float fl = clamp(vTell.w, 0.0, 1.0), cut = vTell.z * uCut, sky = vTell.y;
   vec3 N = normalize(vN), V = normalize(uEye - vP);
+  // where a fold has turned the surface but not its shading (deep in a bent hip), go by the surface itself
+  float away = smoothstep(0.12, 0.40, -dot(N, V));
+  if (away > 0.0) { vec3 G = normalize(cross(dFdx(vP), dFdy(vP))); N = normalize(mix(N, dot(G, V) < 0.0 ? -G : G, away)); }
   if (dot(N, V) < 0.0) N = normalize(N - V * dot(N, V) * 1.02);
   // the hand of the sculptor: a fine, barely there tooth, and the muscle's strands when it is squeezed
   // bare clay at rest; the strands only rise in a muscle that is really working. Each one is a fine
@@ -238,9 +370,15 @@ void main() {
     base *= 1.0 + g * 0.28;
     base *= 1.0 + 0.05 * (n3(vRest * 21.0) - 0.5);                // hand-mixed, never one flat color
   }
+  if (skin) base *= 1.0 - 0.30 * smoothstep(-0.0035, 0.0, rim);    // the hem's own small shadow on him
+  else {                                                          // a sewn hem: a fine line a finger's nail in from the edge
+    float near = clamp(1.4 - uPx * 700.0, 0.0, 1.0), hem = min(vIn, vSlim);
+    base *= 1.0 - near * (0.30 * exp(-pow((hem - 0.0075) / 0.0007, 2.0)) - 0.10 * smoothstep(0.0072, 0.004, hem));
+  }
   float soft = clamp(fwidth(vTell.x) * 0.9, 0.004, 0.2);
   float picked = smoothstep(0.5 - soft, 0.5 + soft, vTell.x) * (skin ? 1.0 : 0.55);
   if (skin && vHeat.a > 0.01) base = mix(base, vHeat.rgb / vHeat.a * (1.0 - 0.45 * cut), smoothstep(0.46, 0.54, vHeat.a) * 0.92);
+  if (skin) { base = mix(base, uTrunks, worn); picked *= 1.0 - 0.45 * worn; }
   base = mix(base, uRed * (1.0 - 0.5 * cut), picked);
 
   float nl = dot(N, uKeyDir), nv = max(dot(N, V), 0.02);
@@ -260,6 +398,11 @@ void main() {
   vec3 H = normalize(uKeyDir + V);
   float fres = 0.04 + 0.96 * pow(1.0 - max(dot(V, H), 0.0), 5.0);
   col += uKey * (ggx(max(dot(N, H), 0.0), rough * rough * 1.6) * fres * max(nl, 0.0) * sun * uSheen * (1.0 - cut));
+  if (worn > 0.5) {      // the cloth has a gloss to it: a sharp glint where the bulb catches it, and a soft sheen all round
+    col += uKey * worn * (ggx(max(dot(N, H), 0.0), 0.16) * 0.016 + pow(max(dot(N, H), 0.0), 9.0) * 0.045) * max(nl, 0.0) * sun * uSheen;
+    vec3 Hf = normalize(uFillDir + V);
+    col += uFill * worn * pow(max(dot(N, Hf), 0.0), 14.0) * 0.10 * sky;
+  }
   float edge = pow(1.0 - nv, 2.6);
   col += uRim * edge * smoothstep(-0.15, 0.75, dot(N, uRimDir)) * (0.25 + 0.75 * sky) * (skin ? vec3(1.0) : 0.32 * uTrunks / max(uTrunks.r, max(uTrunks.g, uTrunks.b)));
   // the rest steps back while one muscle is lit up, and the picked one has an edge that glows
@@ -348,6 +491,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   const height = box.max.y - box.min.y;
   // ----- the skeleton: bone matrices go to the shader as a small float picture -----
   const rig = makeSkeleton(info.bones);
+  const boneAt = name => Math.max(0, info.bones.findIndex(b => b.name === name));
   const boneTex = new THREE.DataTexture(rig.mats, 2, rig.n, THREE.RGBAFormat, THREE.FloatType);
   boneTex.needsUpdate = true;
   const flex = new Float32Array(48);
@@ -380,8 +524,14 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   // ----- what every pass needs to pose him -----
   const pose = {
     uBones: { value: boneTex }, uFlex: { value: flex }, uFlexScale: { value: info.flexScale || 0 },
-    uVac: { value: 0 }, uVacScale: { value: info.vacScale || 0 },
+    uVac: { value: 0 }, uVacScale: { value: info.vacScale || 0 }, uHips: { value: boneAt('pelvis') }, uThighs: { value: new THREE.Vector2(boneAt('thigh.l'), boneAt('thigh.r')) },
+    uBarAt: { value: new THREE.Vector4() }, uBarWay: { value: new THREE.Vector4() }, uBarIn: { value: new THREE.Vector4() },
   };
+  // a bar that presses into him, as lifts.js gives it ({ c, a, r, into, soft, swell }); null or no `into`: none
+  function press(b) {
+    if (!b?.into) { pose.uBarAt.value.w = 0; return; }
+    pose.uBarAt.value.set(b.c.x, b.c.y, b.c.z, b.r); pose.uBarWay.value.set(b.a.x, b.a.y, b.a.z, b.soft); pose.uBarIn.value.set(b.into.x, b.into.y, b.into.z, b.swell);
+  }
   const SUN_SIZE = 1024;
   const sunMap = new THREE.DepthTexture(SUN_SIZE, SUN_SIZE, THREE.UnsignedIntType);
   sunMap.minFilter = sunMap.magFilter = THREE.NearestFilter;
@@ -598,6 +748,26 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
 
   // ----- which muscle is where: drawn only when somebody asks -----
+  // For the videos (tools/art/clay/liftrec.py): every point of his skin as it is drawn right now, four numbers
+  // each, as TELL_VERT says, and what never changes about them.
+  let telling = null;
+  function skinNow() {
+    const n = geo.attributes.position.count, w = 512, h = Math.ceil(n / w);
+    if (!telling) {
+      const mat = raw({ vertexShader: TELL_VERT, fragmentShader: TELL_FRAG, depthTest: false, depthWrite: false, uniforms: { ...pose, uWhat: { value: 0 }, uGrid: { value: new THREE.Vector2(w, h) } } });
+      const all = new THREE.BufferGeometry(); for (const k in geo.attributes) all.setAttribute(k, geo.attributes[k]);      // (without the triangles, so each point is drawn once)
+      const dots = new THREE.Points(all, mat), only = new THREE.Scene(); dots.frustumCulled = false; only.add(dots);
+      telling = { mat, only, onto: new THREE.WebGLRenderTarget(w, h, { type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false }) };
+    }
+    const read = what => {
+      telling.mat.uniforms.uWhat.value = what;
+      renderer.setRenderTarget(telling.onto); renderer.render(telling.only, camera);
+      const px = new Float32Array(w * h * 4); renderer.readRenderTargetPixels(telling.onto, 0, 0, w, h, px);
+      renderer.setRenderTarget(null);
+      return px.subarray(0, n * 4);
+    };
+    return { at: read(0), faces: read(1), triangles: geo.index.array, kind: geo.attributes.a_kind.array, side: geo.attributes.a_side.array };
+  }
   function drawTaps() {
     if (!target || tapFresh) return;
     ghost.material = pickMat;
@@ -658,8 +828,32 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
   }
   const partRect = partId => (partId && partRects().get(partId)) || null;
 
+  // For the checks: how the trunks fit as he is posed now, seen from `yaw` and `pitch` (degrees; under
+  // 0 is from below). In square millimeters: covered skin that shows, holes, and cloth in view.
+  let fitting = null;
+  function fit(yaw, pitch) {
+    const N = 480, R = 0.30;
+    fitting ||= {
+      mat: raw({ vertexShader: FIT_VERT, fragmentShader: FIT_FRAG, side: THREE.DoubleSide, uniforms: pose }),
+      to: new THREE.WebGLRenderTarget(N, N, { type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: true }),
+      cam: new THREE.OrthographicCamera(-R, R, R, -R, 0.1, 8), px: new Uint8Array(N * N * 4),
+    };
+    const { mat, to, cam, px: all } = fitting, a = yaw * Math.PI / 180, b = pitch * Math.PI / 180, at = rig.posHead[rig.index('pelvis')];
+    cam.position.set(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(4).add(at);
+    cam.lookAt(at); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+    boneTex.needsUpdate = true;
+    ghost.material = mat;
+    renderer.setRenderTarget(to); renderer.setClearColor(0x000000, 0); renderer.clear();
+    renderer.render(alone, cam);
+    renderer.readRenderTargetPixels(to, 0, 0, N, N, all);
+    renderer.setRenderTarget(null);
+    const one = (2 * R * 1000 / N) ** 2, out = { bare: 0, holes: 0, cloth: 0 };
+    for (let k = 0; k < all.length; k += 4) { if (all[k] > 127) out.bare += one; if (all[k + 1] > 127) out.holes += one; if (all[k + 2] > 127) out.cloth += one; }
+    return out;
+  }
+
   // This week's shading: a color per part, sent as a one-row picture
-  function setHeat(byPart) {
+  function setHeat(byPart, warm = false) {      // warm: his skin keeps its own color (the lifts); without it, bare clay
     heatPx.fill(0);
     if (byPart) for (const [part, css] of byPart) {
       const i = info.parts.indexOf(part) + 1;
@@ -668,7 +862,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
       heatPx.set([lin(r) * 255, lin(g) * 255, lin(b) * 255, 255], i * 4);
     }
     heatTex.needsUpdate = true;
-    u.uWeek.value = byPart ? 1 : 0;
+    u.uWeek.value = byPart && !warm ? 1 : 0;
     queue();
   }
 
@@ -679,7 +873,7 @@ export async function createFigure(canvas, { modelUrl, info, colors = {} } = {})
     removeScenery(obj) { if (scenery === obj) { scene.remove(obj); scenery = sceneryUpdate = null; queue(); } },
     getView() { return { ...view }; },
     select(partId) { selected = partId ? info.parts.indexOf(partId) + 1 : 0; queue(); },
-    rig, flex, posed, center: () => middle.clone(), half, pick, near, pickPiece, partRect, partRects, setColors, setHeat, render, queue, resize: () => { resize(); queue(); },
+    rig, flex, posed, press, skinNow, center: () => middle.clone(), half, pick, near, pickPiece, partRect, partRects, fit, setColors, setHeat, render, queue, resize: () => { resize(); queue(); },
     dispose() { if (target) { target.dispose(); tapTarget.dispose(); } sunTarget.dispose(); geo.dispose(); heatTex.dispose(); renderer.dispose(); },
     onFrame: null,
   };

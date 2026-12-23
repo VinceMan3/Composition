@@ -62,7 +62,7 @@ if ROOM!='planks':
     else:
         bricks=[plain_(f'br{i}',hue(c),.85,bump=.6,scale=70,var=.35) for i,c in enumerate(((.30,.095,.055),(.24,.075,.045),(.36,.13,.075),(.20,.07,.05)))]; mortar=plain_('mortar',hue((.42,.38,.33)),.95,bump=.5,scale=90)
         # the block walls: cream over blue by day, and over deep maroon with the lights down
-        over_=plain_('blockcream',hue((.66,.58,.42)),.6,bump=.25,scale=60,var=.12); low_=plain_('blockblue',(.045,.12,.21) if style=='day' else (.075,.009,.018),.45,bump=.25,scale=60,var=.15); conc=plain_('conc',hue((.27,.27,.265)),.9,bump=.9,scale=9,var=.45)
+        over_=plain_('blockcream',(.87,.85,.70) if style=='day' else (.69,.655,.50),.5,bump=.08,scale=60,var=.05); low_=plain_('blockblue',(.045,.12,.21) if style=='day' else (.075,.009,.018),.45,bump=.08,scale=60,var=.08); conc=plain_('conc',hue((.27,.27,.265)),.9,bump=.9,scale=9,var=.45)
         h_,w_,g_,mt_=dict(brick=(.075,.225,.012,lambda j,u:Rb.choice(bricks)),hall=(.20,.40,.008,lambda j,u:low_ if j<6 else over_),concrete=(1.25,1.25,.012,lambda j,u:conc))[ROOM]
         box((0,WY+.045,1.25),(6.4,.04,2.6),mortar,bev=0); box((-3.135,-.0,1.25),(.03,6.6,2.6),mortar,bev=0); box((3.135,0,1.25),(.03,6.6,2.6),mortar,bev=0)
         course(lambda u,z,a,b,m:slab((u,WY+.02+Rb.uniform(0,.006),z),(a,.04,b),m),6.2,h_,w_,2.45,g_,mt_)

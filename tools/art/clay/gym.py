@@ -24,11 +24,10 @@ NEAR = 1.75      # anything all of whose parts are more than this in front of hi
 def T(area):      # an area's own frame, in the plan
     (x, y), h, _ = AREAS[area]; return Matrix.Translation((x, y, 0)) @ Matrix.Rotation(math.radians(h), 4, 'Z')
 TOA = T(SPACE).inverted()      # the plan, as seen from where he stands now
-_made = [0]
-def made(fn):      # what fn makes: everything there before is marked first (on the object, not by name, see thing())
-    _made[0] += 1; n = _made[0]
-    for o in bpy.data.objects: o['_before'] = n
-    fn(); return [o for o in bpy.data.objects if o.get('_before') != n]
+def made(fn):      # what fn makes. Told apart by a number Blender never gives twice (a name can be used again,
+    # and a mark on the object went wrong when fn called made() itself: his own things moved with the building)
+    before = {o.session_uid for o in bpy.data.objects}
+    fn(); return [o for o in bpy.data.objects if o.session_uid not in before]
 def hold(objs, M):      # things made in some other frame, put where they belong in this one
     e = bpy.data.objects.new('frame', None); bpy.context.collection.objects.link(e); e.matrix_world = M
     for o in objs:
@@ -49,8 +48,8 @@ def kinds():
     MATS['tin'] = plain_('g-tin', hue((.50, .53, .55)), .42, .75, bump=.25, scale=40, var=.22)
     MATS['bricks'] = [plain_(f'g-br{i}', hue(c), .85, bump=.6, scale=70, var=.35) for i, c in enumerate(((.30, .095, .055), (.24, .075, .045), (.36, .13, .075), (.20, .07, .05)))]
     MATS['mortar'] = plain_('g-mortar', hue((.42, .38, .33)), .95, bump=.5, scale=90)
-    MATS['over'] = plain_('g-blockcream', hue((.66, .58, .42)), .6, bump=.25, scale=60, var=.12)
-    MATS['low'] = plain_('g-blockblue', (.045, .12, .21) if style == 'day' else (.075, .009, .018), .45, bump=.25, scale=60, var=.15)
+    MATS['over'] = plain_('g-blockcream', (.85, .82, .74) if style == 'day' else (.68, .64, .54), .5, bump=.08, scale=60, var=.05)
+    MATS['low'] = plain_('g-blockblue', (.045, .12, .21) if style == 'day' else (.075, .009, .018), .45, bump=.08, scale=60, var=.08)
     MATS['conc'] = plain_('g-conc', hue((.27, .27, .265)), .9, bump=.9, scale=9, var=.45)
     for k, fl in dict(brick=(.045, .047, .05), concrete=(.035, .037, .04), tin=(.21, .205, .195)).items():
         MATS['floor-' + k] = plain_('g-floor-' + k, [c * dk for c in fl], .55, bump=.5, scale=160 if k != 'tin' else 14, var=.3)

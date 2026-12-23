@@ -7,6 +7,8 @@ equipment = "barbell, 20 kg, 29 mm shaft; a flat bench"        # ipf_rules
 [body]
 on_the_bench = "head, upper back and hips on the pad; feet flat on the floor"   # ipf_rules
 arch = 9                             # choice: a small arch of the upper back
+feet = "tucked back under the knees, the shins near upright, wide"   # Vince (Dec 23), after real lifters
+toes_out = 30                        # choice: the knees point the same way as the toes
 
 [grip]
 width = 0.80                         # from the middle of one hand to the other; the rules allow up to 81 cm between the forefingers: ipf_rules

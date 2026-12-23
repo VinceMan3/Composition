@@ -10,7 +10,7 @@ put(back&255); put(back>>8&255); put(back>>16)
 i8=lambda v,k=127:np.clip(np.round(v*k),-127,127)&255
 def w3(v,k=127,s=1): [put(np.int64(np.clip(np.round(v[:,c]*k/s)*s,-127,127))&255) for c in range(3)]
 w3(a['N'],127,2); w3(a['NF'],127,2); w3(a['fib'],127,8)
-put(a['part']); put(a['mat']); put(np.round(np.clip(a['ao'],0,1)*127)*2); put(np.round(np.clip(a['groove'],0,1)*255/4)*4 if False else np.clip(np.round(np.clip(a['groove'],0,1)*63)*4,0,255))
+put(a['part']); put(a['mat']); put(np.round(np.clip(a['ao'],0,1)*127)*2); put(np.clip(a['groove'],0,255))
 w=a['w'].copy(); w[:,1:]=np.round(w[:,1:]/4)*4; w[:,0]=255-w[:,1:].sum(1); jn=a['jn'].copy(); jn[w==0]=0
 for c in range(4): put(jn[:,c])
 for c in range(4): put(w[:,c])
