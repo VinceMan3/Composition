@@ -1896,6 +1896,8 @@ with sync_playwright() as p:
         check('3D: This week shades the list too, and the Map tab stays marked', page.get_attribute('.tab[data-tab=map]', 'aria-current') == 'page')
         page.click('.map-part[data-part="soleus"]'); settle(page, 'map'); page.wait_for_timeout(900)
         check('3D: a muscle picked in the list brings the notebook down with its card up', page.locator('.map-dock.is-open').count() == 1 and page.locator('.tc[data-part="soleus"]').count() == 1)
+        # the card slides in: wait for it to come to rest, however busy the computer is
+        page.evaluate("""async () => { let last = '', still = 0; for (let i = 0; i < 300 && still < 8; i++) { await new Promise(r => requestAnimationFrame(r)); const r = document.querySelector('.tc').getBoundingClientRect(), now = [r.left, r.top, r.width].map(v => v.toFixed(1)).join(); still = now === last ? still + 1 : 0; last = now; } }""")
         hides = page.evaluate("""async () => { const c = document.querySelector('.tc'), bad = [];
           for (const x of [-1.1, -.5, 0, .5, 1.1]) for (const y of [-1.1, 0, 1.1]) { c.style.setProperty('--x', x); c.style.setProperty('--y', y); await new Promise(r => requestAnimationFrame(r));
             for (const q of ['.tc-name', '.tc-team', '.tc-badge', '.tc-flip.on-front']) { const r = c.querySelector(q).getBoundingClientRect(), e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (!e || !e.closest(q === '.tc-name' ? '.tc-stripe' : q)) bad.push([q, x, y, e && e.className]); } }

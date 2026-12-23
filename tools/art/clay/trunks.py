@@ -55,8 +55,8 @@ def sew(H, out, tris=34000):
     x, y, z = h[..., 0], h[..., 1], h[..., 2]
     mid = (np.abs(x) < .012) & (np.abs(y - .872) < .004) & (soft > 0); zf = z[mid].max()      # how far forward the cloth is there
     low = ease((.862 - y) / .055)      # it hangs low, and gets slimmer and flatter toward the bottom
-    q = np.sqrt((x / (.036 - .012 * low)) ** 2 + ((y - .843) / .046) ** 2 + ((z - (zf - .013)) / (.028 - .006 * low)) ** 2) + 1e-6
-    pouch = np.maximum((1 - q) * .037, -.03); k = .024
+    q = np.sqrt((x / (.030 - .009 * low)) ** 2 + ((y - .843) / .046) ** 2 + ((z - (zf - .013)) / (.028 - .006 * low)) ** 2) + 1e-6
+    pouch = np.maximum((1 - q) * .037, -.03); k = .015
     m = np.clip(.5 + .5 * (pouch - soft) / k, 0, 1); soft = soft * (1 - m) + pouch * m + k * m * (1 - m)
     # the folds, as detail on the surface: fanning from where the cloth is pulled, and gathered at the hip
     ax = np.abs(x); f = front(h); deep = ease((c - .006) / .012)

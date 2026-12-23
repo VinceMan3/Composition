@@ -27,7 +27,7 @@ def fill(a,bones,parts):
         N=np.stack([np.bincount(F.ravel(),np.repeat(fn[:,k],3),len(P)) for k in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-12
         g=parts.index('glute-max')+1; k=len(P); fib=np.tile([0,1.,0],(k,1)); fib-=(fib*N).sum(1,keepdims=True)*N; fib/=np.linalg.norm(fib,axis=1,keepdims=True)+1e-9
         jn=np.tile([pel,th,0,0],(k,1)); w=np.tile([128,127,0,0],(k,1))
-        add=dict(P=P,N=N,NF=N,fib=fib,part=np.full(k,g),mat=np.zeros(k),ao=np.full(k,.62),groove=np.zeros(k),jn=jn,w=w,flex=np.zeros((k,a['flex'].shape[1])),vac=np.zeros((k,a['vac'].shape[1])),side=np.full(k,g),sure=np.ones(k),vein=np.zeros(k),veinm=np.zeros(k))
+        add=dict(P=P,N=N,NF=N,fib=fib,part=np.full(k,g),mat=np.full(k,102),ao=np.full(k,.62),groove=np.zeros(k),jn=jn,w=w,flex=np.zeros((k,a['flex'].shape[1])),vac=np.zeros((k,a['vac'].shape[1])),side=np.full(k,g),sure=np.ones(k),vein=np.zeros(k),veinm=np.zeros(k))
         for q,v in add.items(): new[q].append(np.asarray(v).astype(a[q].dtype))
         new['T'].append((F+n).astype(a['T'].dtype)); n+=k
     o={k:np.concatenate(v) for k,v in new.items()}; u,at=np.unique(o['T'].ravel(),return_index=True); seq=u[np.argsort(at)]; inv=np.zeros(n,int); inv[seq]=np.arange(len(seq))      # points in the order the triangles use them, as pack.py wants

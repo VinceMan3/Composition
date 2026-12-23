@@ -129,13 +129,45 @@ def arc(o,word,r,size,at,ink,z,flip=False):
         if ch==' ': continue
         cu=bpy.data.curves.new('t','FONT'); cu.font=f; cu.body=ch; cu.size=size; cu.extrude=.0022; cu.align_x='CENTER'; cu.align_y='CENTER'; q=bpy.data.objects.new('t',cu); bpy.context.collection.objects.link(q); q.parent=o
         an=(at-a) if not flip else (at+a); q.location=(r*math.cos(an),r*math.sin(an),z); q.rotation_euler=(0,0,an-math.pi/2 if not flip else an+math.pi/2); cu.materials.append(ink)
-TH={45:.043,35:.036,25:.032}; RAD={45:.225,35:.19,25:.155}
+TH={45:.043,35:.036,25:.032}; RAD={45:.225,35:.19,25:.155}; KG={45:'20.4',35:'15.9',25:'11.3'}
+def _word(o,txt,size,at,turn,z,ink,back):
+    """a raised word or number, flat on the face of o (or on its back, turned to read right there)"""
+    f=bpy.data.fonts.get('Arial Bold') or bpy.data.fonts.load('C:/Windows/Fonts/arialbd.ttf')
+    cu=bpy.data.curves.new('t','FONT'); cu.font=f; cu.body=txt; cu.size=size; cu.extrude=.0026; cu.resolution_u=2; cu.align_x='CENTER'; cu.align_y='CENTER'; cu.materials.append(ink)
+    q=bpy.data.objects.new('t',cu); bpy.context.collection.objects.link(q); q.parent=o; x,y=at
+    q.location=(-x,y,-z) if back else (x,y,z); q.rotation_euler=(0,math.pi,-turn) if back else (0,0,turn)
+def _ring(o,word,r,size,top,z,ink,back):
+    """a word bent round the plate: over the top, or under the hole and still reading left to right"""
+    W=[size*{'L':.74,'I':.40,'M':.95,'W':1.05}.get(ch,.82) for ch in word]; t=-sum(W)/2
+    for ch,w in zip(word,W):
+        a=(t+w/2)/r; t+=w; an=math.pi/2-a if top else -math.pi/2+a
+        _word(o,ch,size,(r*math.cos(an),r*math.sin(an)),an-math.pi/2 if top else an+math.pi/2,z,ink,back)
 def disc(c,axis,lb,m,ink,spin=0):
-    """a plate with a real hole; c is its middle"""
-    r,th=RAD[lb],TH[lb]; o=plate(c,axis,r,m,th=th); 
-    q=Vector(axis).to_track_quat('Z','Y'); from mathutils import Quaternion
-    o.rotation_euler=(q@Quaternion((0,0,1),spin)).to_euler(); z=th*.2+.001
-    arc(o,"YORK",r*.60,r*.235,math.pi/2,ink,z); arc(o,f"{lb} LBS",r*.60,r*.19,-math.pi/2,ink,z,True)
+    """an old cast iron plate, c its middle: a thick rim, a deep dish, a raised hub with a real hole, four
+    ribs across the dish, and raised letters on both faces: BARBELL, STANDARD, and the pounds and kilos"""
+    from mathutils import Quaternion
+    r,th=RAD[lb],TH[lb]; seg=64; hub=r*.255; d=.20      # d: how high the dish lies, as a part of the thickness
+    pr=[(.0255,.44),(.029,.5),(hub-.006,.5),(hub,.45),(hub+.006,d+.03),(hub+.012,d),(r*.80,d),(r*.825,d+.03),(r*.85,.46),(r*.865,.5),(r*.975,.5),(r*.993,.46),(r,.38)]
+    prof=pr+[(a,-b) for a,b in pr[::-1]]; k=len(prof); V=[]; F=[]
+    for i in range(seg):
+        an=2*math.pi*i/seg; V+=[(a*math.cos(an),a*math.sin(an),b*th) for a,b in prof]
+    F=[(i*k+j,((i+1)%seg)*k+j,((i+1)%seg)*k+(j+1)%k,i*k+(j+1)%k) for i in range(seg) for j in range(k)]
+    # the ribs: broad at the hub, narrower toward the rim, with sloped sides
+    a0,a1=hub-.004,r*.845; w0,w1=r*.060,r*.036
+    for back in (1,-1):
+        for q in range(4):
+            an=(.70,math.pi-.70,math.pi+.70,-.70)[q]; co,si=math.cos(an),math.sin(an); n=len(V)
+            for x,w in ((a0,w0),(a1,w1)):
+                for y,z in ((-w,d-.02),(-w*.45,.40),(w*.45,.40),(w,d-.02)): V.append((x*co-y*si,x*si+y*co,back*z*th))
+            for y in range(3): f=(n+y,n+4+y,n+5+y,n+1+y); F.append(f if back>0 else f[::-1])
+    me=bpy.data.meshes.new('plate'); me.from_pydata(V,[],F); me.update(); me.materials.append(m); me.shade_smooth(); me.set_sharp_from_angle(angle=.5)
+    o=bpy.data.objects.new('plate',me); bpy.context.collection.objects.link(o); o.location=c
+    o.rotation_euler=(Vector(axis).to_track_quat('Z','Y')@Quaternion((0,0,1),spin)).to_euler()
+    z=th*d+.0012; s=r*.170
+    for back in (False,True):
+        _ring(o,'BARBELL',r*.675,r*.150,True,z,ink,back); _ring(o,'STANDARD',r*.675,r*.150,False,z,ink,back)
+        for x,a,b in ((-r*.545,str(lb),'LBS'),(r*.545,KG[lb],'KGS')):
+            _word(o,a,s,(x,s*.47),0,z,ink,back); _word(o,b,s,(x,-s*.47),0,z,ink,back)
     return o
 def woodmat(name,cols,axis=0,rough=.7,bump=.6,paint=None,wear=.5,fine=1):
     """sawn timber: long grain, knots, cracks and dirt; paint=(colour) covers it except where it has worn off"""

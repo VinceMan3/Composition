@@ -96,7 +96,7 @@ async function readModel(url) {
 const POSE = /* glsl */`
 precision highp float;
 precision highp sampler2D;
-in vec3 position; in vec4 a_kind; in vec4 a_joints; in vec4 a_weights; in vec4 a_flex; in vec4 a_vac;
+in vec3 position; in vec4 normal; in vec4 a_kind; in vec4 a_joints; in vec4 a_weights; in vec4 a_flex; in vec4 a_vac;
 uniform sampler2D uBones;            // one bone's matrix per row, two texels across
 uniform float uFlex[48];              // how hard each part is squeezing (by part number)
 uniform float uFlexScale; uniform float uVac; uniform float uVacScale;
@@ -139,7 +139,7 @@ float over(float x, float a, float b, float p) { return pow(clamp((x - a) / b, 0
 float slim;      // set by inTrunks: how far inside the slimmer line of a bent hip (see the end of it)
 float inTrunks(vec3 posed) {
   slim = 1.0;
-  if (a_kind.y < 100.5) return -0.0125;
+  if (a_kind.y < 100.5 || a_kind.y > 101.5 && a_kind.y < 150.0) return -0.0125;
   float still = a_kind.w * 0.00025 - 0.012;
   vec4 r, d; boneDQ(uHips, r, d);
   vec3 q = posed - 2.0 * (r.w * d.xyz - d.w * r.xyz + cross(r.xyz, d.xyz));
@@ -157,23 +157,39 @@ float inTrunks(vec3 posed) {
   still -= 0.060 * smoothstep(0.7, 1.7, bend) * smoothstep(0.028, 0.072, abs(position.x)) * smoothstep(-0.02, 0.04, position.z);
   // As his legs bend or open, the trunks stay a slim V: narrow between his legs, just wide enough for
   // the pouch, opening out only above the crease, and over his glutes behind. The skin that comes free
-  // is drawn on the cloth's own smooth surface, in skin color: the model under there is only hollows.
+  // is his own; the cloth's surface sinks in behind it there, in skin color, and only fills the hollows.
   float behind = 1.0 - smoothstep(-0.050, 0.005, q.z), low = max(0.0, q.y - 0.800);
-  slim = mix(0.024 + 0.24 * min(low, 0.050) + 1.15 * max(0.0, q.y - 0.872), 0.024 + 0.95 * low, behind) + 0.15 * (1.0 - open) - ay;
+  slim = mix(0.036 + 0.24 * min(low, 0.050) + 1.15 * max(0.0, q.y - 0.872), 0.024 + 0.95 * low, behind) + 0.15 * (1.0 - open) - ay;
   return min(still, min(now, waist - q.y + 0.004));
+}
+// Where a point is in the end, with his trunks on: inside, how far in from their edge; cloth, 1 for the cloth.
+vec3 dressedAt(out vec4 turn, out float fl, out float inside, out float cloth) {
+  vec3 p = posedAt(turn, fl), n = normal.xyz + 2.0 * cross(turn.xyz, cross(turn.xyz, normal.xyz) + turn.w * normal.xyz);
+  inside = inTrunks(p); cloth = a_kind.y > 150.0 ? 1.0 : 0.0;
+  if (cloth > 0.5) p -= n * (0.009 * smoothstep(0.0, 0.014, -slim) + 0.50 * clamp(-slim, 0.0, 0.055));
+  else inside = min(inside, slim);
+  // the muscle in the fold of his hip (tools/art/clay/hips.py) swells forward as he folds, and fills it
+  if (a_kind.y > 101.5 && a_kind.y < 150.0) {
+    vec4 rp, rt, no; boneDQ(uHips, rp, no); boneDQ(position.x > 0.0 ? uThighs.x : uThighs.y, rt, no);
+    // (only when it folds forward, not when the leg opens out to the side)
+    vec3 leg = vec3(0.0, -1.0, 0.0), hip = vec3(1.0, 0.0, 0.0);
+    leg += 2.0 * cross(rt.xyz, cross(rt.xyz, leg) + rt.w * leg); hip += 2.0 * cross(rp.xyz, cross(rp.xyz, hip) + rp.w * hip);
+    p += n * 0.044 * (1.0 - smoothstep(0.35, 0.65, abs(dot(leg, hip)))) * smoothstep(0.6, 1.6, 2.0 * acos(min(1.0, abs(dot(rp, rt))))) * smoothstep(0.1, 0.8, normal.z) * (1.0 - smoothstep(-0.1, 0.5, normal.y));
+  }
+  return p;
 }`;
 // Which points are drawn: the cloth up to its edge, and the skin a little way in under it.
 const WORN = 'if (vCloth > 0.5 ? vIn < 0.0 : vIn > 0.034) discard;';
 
 const SHADOW_VERT = POSE + /* glsl */`
 uniform mat4 uSun; out float vIn; flat out float vCloth;
-void main() { vec4 t; float f; vec3 p = posedAt(t, f); vIn = inTrunks(p); vCloth = a_kind.y > 150.0 ? 1.0 : 0.0; gl_Position = uSun * vec4(p, 1.0); }`;
+void main() { vec4 t; float f, c; vec3 p = dressedAt(t, f, vIn, c); vCloth = c; gl_Position = uSun * vec4(p, 1.0); }`;
 const SHADOW_FRAG = `precision highp float; in float vIn; flat in float vCloth; out vec4 o; void main() { ${WORN} o = vec4(1.0); }`;
 
 const PICK_VERT = POSE + /* glsl */`
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 flat out vec2 vKind; out float vIn; flat out float vCloth;
-void main() { vec4 t; float f; vec3 p = posedAt(t, f); vKind = a_kind.xy; vIn = inTrunks(p); vCloth = a_kind.y > 150.0 ? 1.0 : 0.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
+void main() { vec4 t; float f, c; vec3 p = dressedAt(t, f, vIn, c); vKind = a_kind.xy; vCloth = c; gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0); }`;
 const PICK_FRAG = /* glsl */`
 precision highp float; flat in vec2 vKind; in float vIn; flat in float vCloth; out vec4 o;
 void main() { ${WORN} o = vec4(floor(vKind + 0.5) / 255.0, 0.0, 1.0); }`;
@@ -184,8 +200,8 @@ const FIT_VERT = POSE + /* glsl */`
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 out vec3 vWhere; out float vIn; flat out float vCloth;
 void main() {
-  vec4 t; float f; vec3 p = posedAt(t, f);
-  vIn = inTrunks(p); vCloth = a_kind.y > 150.0 ? 1.0 : 0.0; vWhere = position;
+  vec4 t; float f, c; vec3 p = dressedAt(t, f, vIn, c);
+  vCloth = c; vWhere = position;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }`;
 const FIT_FRAG = /* glsl */`
@@ -217,15 +233,15 @@ float sunlight(vec3 p, float bias, float spread) {
 }`;
 
 const CLAY_VERT = POSE + /* glsl */`
-in vec4 normal; in vec4 a_fiber; in vec4 a_flexn; in vec4 a_side;
+in vec4 a_fiber; in vec4 a_flexn; in vec4 a_side;
 uniform mat4 modelViewMatrix; uniform mat4 projectionMatrix;
 uniform sampler2D tHeat; uniform float uSel;
 out vec3 vN; out vec3 vP; out vec3 vRest; out vec3 vFib; out vec4 vHeat; out vec4 vTell; out float vNear;
 out float vMat; out vec2 vVein; out float vIn; out float vSlim; flat out float vCloth;
 void main() {
-  vec4 r; float fl;
-  vec3 p = posedAt(r, fl);
-  vIn = inTrunks(p); vSlim = slim; vCloth = a_kind.y > 150.0 ? 1.0 : 0.0;
+  vec4 r; float fl, cloth;
+  vec3 p = dressedAt(r, fl, vIn, cloth);
+  vSlim = slim; vCloth = cloth;
   vec3 n = normalize(mix(normal.xyz, a_flexn.xyz, clamp(fl, 0.0, 1.0)));
   vN = n + 2.0 * cross(r.xyz, cross(r.xyz, n) + r.w * n);
   vFib = a_fiber.xyz;

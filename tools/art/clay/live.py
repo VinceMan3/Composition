@@ -96,6 +96,9 @@ hk=onhead&(P[:,1]>B[hb]['head'][1]+.02); Wb[hk]=0; Wb[hk,hb]=1
 fing=np.array([any(s in n_ for s in('index','middle','ring','pinky','thumb','hand','toes')) for n_ in names]); fw=Wb[:,fing].sum(1)
 S1=smooth(Wb,6); S2=smooth(S1,34)
 mix=np.clip(fw*1.6,0,1)[:,None]; Wb=S2*(1-mix)+smooth(Wb,2)*mix
+# the jaw is bone, part of the skull: down to its flat underside it goes with the head and never with the neck
+_e=lambda t:(lambda t:t*t*(3-2*t))(np.clip(t,0,1)); jaw=_e((h_[:,1]-1.606+.0760+.46*(z_+.005)+.013)/.011)*_e((z_+.030)/.018)*_e((.10-np.abs(h_[:,0]))/.01)*(np.linalg.norm((h_-[0,1.60,.01])/[.10,.16,.13],axis=1)<1)
+jaw=smooth(jaw,5)[:,None]; Wb=Wb*(1-jaw); Wb[:,hb]+=jaw[:,0]
 taut=smooth((fx0[q][...,3]*W).sum(1),10); taut=np.where(onhead,0,taut)
 flex=smooth(np.stack([(fx0[q][...,c]*W).sum(1) for c in range(3)],1),14); vac=smooth(np.stack([(va0[q][...,c]*W).sum(1) for c in range(3)],1),6)
 flex[onhead]=0

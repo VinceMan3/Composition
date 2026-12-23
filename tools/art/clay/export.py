@@ -138,6 +138,22 @@ mats = {m for p in pieces.values() for m in p.data.materials if m}
 for m in mats:
     nd = m.node_tree.nodes.get('bake') or m.node_tree.nodes.new('ShaderNodeTexImage'); nd.name = 'bake'; nd.interpolation = 'Linear'
     nd.select = True; m.node_tree.nodes.active = nd
+# A baked picture freezes whatever it shows. A reflection only looks right from the one spot it was
+# seen from, so none is baked: shiny things turned plain light the moment you moved, and single tiles
+# lit up. Nothing here gets a gloss, and metal is given the plain color it has in a dull light.
+# The app adds a soft highlight that moves with you (METAL in app/figure/gym3d.js: the same colors).
+MATTE = dict(iron=(.034, .034, .037), paint=(.026, .027, .030), steel=(.23, .228, .222), chrome=(.27, .265, .255),
+             silver=(.20, .20, .205), raised=(.008, .008, .009), brass=(.24, .150, .058), nail=(.10, .092, .082))
+bk.use_pass_glossy = False; bk.use_pass_transmission = False
+for m in mats:
+    for b in [n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED']:
+        i = b.inputs; i['Specular IOR Level'].default_value = 0
+        for l in list(i['Metallic'].links): m.node_tree.links.remove(l)
+        i['Metallic'].default_value = 0; c = MATTE.get(re.sub(r'\.\d{3}$', '', m.name))
+        if not c: continue
+        i['Base Color'].default_value = (*c, 1)
+        for r in [l.from_node for l in i['Base Color'].links if l.from_node.type == 'VALTORGB']:      # worn a little lighter and darker
+            for e, v in zip(r.color_ramp.elements, (.80, 1.22)): e.color = (*[x * v for x in c], 1)
 for a in ATLASES:
     kind = a.split('-', 1)[1]; kind = None if kind == 'main' else kind; size = SIZE if a == 'light-main' else WSIZE
     for g, p in pieces.items(): p.hide_render = not shown(g, kind); p.hide_set(p.hide_render)
